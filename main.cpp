@@ -1,0 +1,52 @@
+#include "src/Core/GameManager.hpp"
+#include "src/Map/LdtkWorldLoader.hpp"
+
+#include <SFML/Graphics.hpp>
+
+#include <algorithm>
+#include <optional>
+#include <string>
+
+int main(int argc, char** argv)
+{
+    if (argc > 1 && std::string(argv[1]) == "--validate-map")
+    {
+        MapRuntime map;
+        HeroSpawn heroSpawn;
+        LdtkWorldLoader loader;
+        return loader.loadFromFile("Assets/map.ldtk", map, heroSpawn) ? 0 : 1;
+    }
+
+    if (argc > 1 && std::string(argv[1]) == "--validate-runtime")
+    {
+        GameManager game;
+        return game.initialize() ? 0 : 1;
+    }
+
+    sf::RenderWindow window(sf::VideoMode({1280, 768}), "LDtk IntGrid Runtime");
+    window.setFramerateLimit(144);
+
+    GameManager game;
+    if (!game.initialize())
+    {
+        return 1;
+    }
+
+    sf::Clock clock;
+    while (window.isOpen())
+    {
+        while (const std::optional event = window.pollEvent())
+        {
+            game.handleEvent(*event, window);
+        }
+
+        const float dt = std::min(clock.restart().asSeconds(), 0.05f);
+        game.update(dt);
+
+        window.clear(sf::Color(64, 70, 91));
+        game.render(window);
+        window.display();
+    }
+
+    return 0;
+}

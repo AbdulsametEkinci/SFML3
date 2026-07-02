@@ -1,0 +1,52 @@
+# Visual Studio local state
+.vs/
+ipch/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.opendb
+
+# Visual Studio and MSVC build output
+/x64/
+/x86/
+/Win32/
+/ARM/
+/ARM64/
+/Debug/
+/Release/
+/SFML3/x64/
+/SFML3/Debug/
+/SFML3/Release/
+*.obj
+*.pch
+*.pdb
+*.idb
+*.ilk
+*.ipdb
+*.iobj
+*.tlog
+*.lastbuildstate
+*.recipe
+*.log
+*.exe
+
+# CMake build artifacts, in case the project gains CMake support later
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+cmake-build-*/
+out/
+build/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+Thumbs.db
+Desktop.ini
+.DS_Store
