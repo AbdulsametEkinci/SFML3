@@ -20,8 +20,4 @@ public:
         const Hero& hero,
         const std::vector<std::unique_ptr<StaticEntity>>& staticEntities,
         bool debugOverlay) const;
-
-private:
-    void drawTile(sf::RenderTarget& target, const TextureManager& textures, const VisualTile& tile) const;
-    void drawDebug(sf::RenderTarget& target, const MapRuntime& map, const Hero& hero) const;
 };

@@ -14,6 +14,7 @@ public:
     void draw(sf::RenderTarget& target) const override;
 
     [[nodiscard]] sf::FloatRect getWorldCollisionRect() const override;
+    [[nodiscard]] CollisionShape getCollisionShape() const override;
     [[nodiscard]] float getSortY() const override;
 
     void setVelocity(sf::Vector2f velocity);
@@ -25,6 +26,8 @@ public:
 private:
     const sf::Texture* m_texture = nullptr;
     sf::IntRect m_textureRect;
+    sf::Vector2f m_scale{1.0f, 1.0f};
+    CollisionShape m_collisionShape = CollisionShape::Rectangle;
     sf::FloatRect m_collisionLocalRect;
     sf::Vector2f m_velocity;
     float m_speed = 220.0f;

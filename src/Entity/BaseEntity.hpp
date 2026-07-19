@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../Map/MapRuntime.hpp"
+
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/System/Vector2.hpp>
@@ -16,6 +18,7 @@ public:
     void setPosition(sf::Vector2f position);
 
     [[nodiscard]] virtual sf::FloatRect getWorldCollisionRect() const = 0;
+    [[nodiscard]] virtual CollisionShape getCollisionShape() const = 0;
     [[nodiscard]] virtual float getSortY() const = 0;
 
 protected:

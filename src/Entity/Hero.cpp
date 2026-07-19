@@ -5,6 +5,8 @@
 Hero::Hero(const HeroSpawn& spawn, const sf::Texture* texture)
     : m_texture(texture),
       m_textureRect(spawn.textureRect),
+      m_scale(spawn.scale),
+      m_collisionShape(spawn.collisionShape),
       m_collisionLocalRect(spawn.collisionLocalRect)
 {
     m_position = spawn.position;
@@ -23,6 +25,7 @@ void Hero::draw(sf::RenderTarget& target) const
     }
 
     sf::Sprite sprite(*m_texture, m_textureRect);
+    sprite.setScale(m_scale);
     sprite.setPosition(m_position);
     target.draw(sprite);
 }
@@ -33,6 +36,11 @@ sf::FloatRect Hero::getWorldCollisionRect() const
         {m_position.x + m_collisionLocalRect.position.x, m_position.y + m_collisionLocalRect.position.y},
         m_collisionLocalRect.size,
     };
+}
+
+CollisionShape Hero::getCollisionShape() const
+{
+    return m_collisionShape;
 }
 
 float Hero::getSortY() const

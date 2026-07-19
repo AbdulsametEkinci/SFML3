@@ -35,6 +35,12 @@ struct LayerDefInfo
     std::map<int, RawCellInfo> rawValues;
 };
 
+struct CollisionArea
+{
+    CollisionShape shape = CollisionShape::Rectangle;
+    sf::FloatRect localRect;
+};
+
 std::string toLower(std::string value)
 {
     std::transform(
@@ -281,23 +287,46 @@ std::map<int, int> readEntityDefinitionTilesets(const SimpleJson::Value& root)
     return tilesets;
 }
 
-sf::FloatRect fallbackHeroCollision()
+CollisionArea fallbackHeroCollision()
 {
-    return {{32.0f, 64.0f}, {32.0f, 20.0f}};
+    return {CollisionShape::Rectangle, {{32.0f, 64.0f}, {32.0f, 20.0f}}};
 }
 
-sf::FloatRect fallbackEntityCollision(const sf::IntRect& tileRect)
+CollisionArea fallbackEntityCollision(const sf::IntRect& tileRect)
 {
     const float width = static_cast<float>(tileRect.size.x);
     const float height = static_cast<float>(tileRect.size.y);
-    return {{width * 0.35f, height * 0.75f}, {width * 0.3f, height * 0.18f}};
+    return {CollisionShape::Rectangle, {{width * 0.35f, height * 0.75f}, {width * 0.3f, height * 0.18f}}};
 }
 
-sf::FloatRect parseCollisionRect(
+CollisionShape collisionShapeFromTagName(const std::string& tagName)
+{
+    if (contains(tagName, "elliptic") || contains(tagName, "ellipse") || contains(tagName, "oval"))
+    {
+        return CollisionShape::Ellipse;
+    }
+
+    return CollisionShape::Rectangle;
+}
+
+const char* collisionShapeName(CollisionShape shape)
+{
+    switch (shape)
+    {
+    case CollisionShape::Rectangle:
+        return "rectangle";
+    case CollisionShape::Ellipse:
+        return "ellipse";
+    }
+
+    return "unknown";
+}
+
+CollisionArea parseCollisionArea(
     const SimpleJson::Value& root,
     int tilesetUid,
     const sf::IntRect& entityTileRect,
-    sf::FloatRect fallback)
+    CollisionArea fallback)
 {
     for (const SimpleJson::Value& tileset : root.get("defs").get("tilesets").asArray())
     {
@@ -321,6 +350,8 @@ sf::FloatRect parseCollisionRect(
         int minY = std::numeric_limits<int>::max();
         int maxX = std::numeric_limits<int>::lowest();
         int maxY = std::numeric_limits<int>::lowest();
+        CollisionShape shape = fallback.shape;
+        bool foundTaggedTile = false;
 
         for (const SimpleJson::Value& enumTag : tileset.get("enumTags").asArray())
         {
@@ -343,32 +374,41 @@ sf::FloatRect parseCollisionRect(
                 const int tileRight = tileX + tileSize;
                 const int tileBottom = tileY + tileSize;
 
-                const int heroLeft = entityTileRect.position.x;
-                const int heroTop = entityTileRect.position.y;
-                const int heroRight = entityTileRect.position.x + entityTileRect.size.x;
-                const int heroBottom = entityTileRect.position.y + entityTileRect.size.y;
+                const int entityLeft = entityTileRect.position.x;
+                const int entityTop = entityTileRect.position.y;
+                const int entityRight = entityTileRect.position.x + entityTileRect.size.x;
+                const int entityBottom = entityTileRect.position.y + entityTileRect.size.y;
 
-                const int left = std::max(tileX, heroLeft);
-                const int top = std::max(tileY, heroTop);
-                const int right = std::min(tileRight, heroRight);
-                const int bottom = std::min(tileBottom, heroBottom);
+                const int left = std::max(tileX, entityLeft);
+                const int top = std::max(tileY, entityTop);
+                const int right = std::min(tileRight, entityRight);
+                const int bottom = std::min(tileBottom, entityBottom);
                 if (left >= right || top >= bottom)
                 {
                     continue;
                 }
 
-                minX = std::min(minX, left - heroLeft);
-                minY = std::min(minY, top - heroTop);
-                maxX = std::max(maxX, right - heroLeft);
-                maxY = std::max(maxY, bottom - heroTop);
+                if (!foundTaggedTile)
+                {
+                    shape = collisionShapeFromTagName(tagName);
+                    foundTaggedTile = true;
+                }
+
+                minX = std::min(minX, left - entityLeft);
+                minY = std::min(minY, top - entityTop);
+                maxX = std::max(maxX, right - entityLeft);
+                maxY = std::max(maxY, bottom - entityTop);
             }
         }
 
         if (minX < maxX && minY < maxY)
         {
             return {
-                {static_cast<float>(minX), static_cast<float>(minY)},
-                {static_cast<float>(maxX - minX), static_cast<float>(maxY - minY)},
+                shape,
+                {
+                    {static_cast<float>(minX), static_cast<float>(minY)},
+                    {static_cast<float>(maxX - minX), static_cast<float>(maxY - minY)},
+                },
             };
         }
 
@@ -378,9 +418,9 @@ sf::FloatRect parseCollisionRect(
     return fallback;
 }
 
-sf::FloatRect parseHeroCollisionRect(const SimpleJson::Value& root, int tilesetUid, const sf::IntRect& heroTileRect)
+CollisionArea parseHeroCollisionArea(const SimpleJson::Value& root, int tilesetUid, const sf::IntRect& heroTileRect)
 {
-    return parseCollisionRect(root, tilesetUid, heroTileRect, fallbackHeroCollision());
+    return parseCollisionArea(root, tilesetUid, heroTileRect, fallbackHeroCollision());
 }
 
 std::map<int, LayerDefInfo> readLayerDefs(const SimpleJson::Value& root)
@@ -591,6 +631,14 @@ sf::Vector2f visualSize(const sf::IntRect& textureRect, sf::Vector2f scale)
     };
 }
 
+sf::Vector2f collisionCenter(sf::Vector2f position, const sf::FloatRect& localRect, sf::Vector2f scale)
+{
+    return {
+        position.x + (localRect.position.x + localRect.size.x * 0.5f) * scale.x,
+        position.y + (localRect.position.y + localRect.size.y * 0.5f) * scale.y,
+    };
+}
+
 sf::Vector2f topLeftFromStandingPoint(
     const SimpleJson::Value& entity,
     sf::Vector2f standingPoint,
@@ -730,8 +778,12 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                     outHeroSpawn.textureRect,
                     outHeroSpawn.tilesetUid);
                 outHeroSpawn.scale = readEntityScale(entity, outHeroSpawn.textureRect, outHeroSpawn.scale);
-                outHeroSpawn.collisionLocalRect =
-                    parseHeroCollisionRect(root, outHeroSpawn.tilesetUid, outHeroSpawn.textureRect);
+                const CollisionArea collision =
+                    parseHeroCollisionArea(root, outHeroSpawn.tilesetUid, outHeroSpawn.textureRect);
+                outHeroSpawn.collisionShape = collision.shape;
+                outHeroSpawn.collisionLocalRect = collision.localRect;
+                outHeroSpawn.standingPoint =
+                    collisionCenter(outHeroSpawn.position, outHeroSpawn.collisionLocalRect, {1.0f, 1.0f});
                 continue;
             }
 
@@ -741,11 +793,14 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
             spawn.currentLevel = entityLevel;
             readEntityVisual(entity, entityTileRects, entityTilesets, spawn.textureRect, spawn.tilesetUid);
             spawn.scale = readEntityScale(entity, spawn.textureRect, spawn.scale);
-            spawn.collisionLocalRect = parseCollisionRect(
+            const CollisionArea collision = parseCollisionArea(
                 root,
                 spawn.tilesetUid,
                 spawn.textureRect,
                 fallbackEntityCollision(spawn.textureRect));
+            spawn.collisionShape = collision.shape;
+            spawn.collisionLocalRect = collision.localRect;
+            spawn.standingPoint = collisionCenter(spawn.position, spawn.collisionLocalRect, spawn.scale);
             outMap.entitySpawns.push_back(std::move(spawn));
         }
     }
@@ -758,14 +813,18 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
 
     std::cout << "[LDtk] Hero spawn=(" << outHeroSpawn.position.x << ", " << outHeroSpawn.position.y
               << ") tileset=" << outHeroSpawn.tilesetUid << "\n";
-    std::cout << "[LDtk] Hero collision local rect=(" << outHeroSpawn.collisionLocalRect.position.x << ", "
+    std::cout << "[LDtk] Hero collision shape=" << collisionShapeName(outHeroSpawn.collisionShape) << " local rect=("
+              << outHeroSpawn.collisionLocalRect.position.x << ", "
               << outHeroSpawn.collisionLocalRect.position.y << ", " << outHeroSpawn.collisionLocalRect.size.x
               << ", " << outHeroSpawn.collisionLocalRect.size.y << ")\n";
     std::cout << "[LDtk] Static entity spawns=" << outMap.entitySpawns.size() << "\n";
     for (const EntitySpawn& spawn : outMap.entitySpawns)
     {
         std::cout << "[LDtk] Entity " << spawn.identifier << " level=" << spawn.currentLevel << " position=("
-                  << spawn.position.x << ", " << spawn.position.y << ") tileset=" << spawn.tilesetUid << "\n";
+                  << spawn.position.x << ", " << spawn.position.y << ") tileset=" << spawn.tilesetUid
+                  << " collision shape=" << collisionShapeName(spawn.collisionShape) << " local rect=("
+                  << spawn.collisionLocalRect.position.x << ", " << spawn.collisionLocalRect.position.y << ", "
+                  << spawn.collisionLocalRect.size.x << ", " << spawn.collisionLocalRect.size.y << ")\n";
     }
     return true;
 }

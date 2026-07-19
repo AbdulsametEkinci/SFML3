@@ -16,6 +16,7 @@ public:
     void draw(sf::RenderTarget& target) const override;
 
     [[nodiscard]] sf::FloatRect getWorldCollisionRect() const override;
+    [[nodiscard]] CollisionShape getCollisionShape() const override;
     [[nodiscard]] float getSortY() const override;
 
     [[nodiscard]] int getCurrentLevel() const;
@@ -28,5 +29,6 @@ private:
     sf::IntRect m_textureRect;
     sf::Vector2f m_scale{1.0f, 1.0f};
     sf::Vector2f m_standingLocalOffset;
+    CollisionShape m_collisionShape = CollisionShape::Rectangle;
     sf::FloatRect m_collisionLocalRect;
 };

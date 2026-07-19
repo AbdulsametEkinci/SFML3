@@ -160,7 +160,7 @@ void GameManager::update(float dt)
     m_hero->setVelocity({input.x * m_hero->getSpeed(), input.y * m_hero->getSpeed()});
     if (const CollisionMask* mask = TerrainAlgorithms::findCollisionMask(m_map, m_hero->currentLevel))
     {
-        GridCollision::moveHeroWithCollision(*m_hero, dt, *mask, m_map.gridSize);
+        GridCollision::moveHeroWithCollision(*m_hero, dt, *mask, m_map.gridSize, m_staticEntities);
     }
 
     m_hero->update(dt);

@@ -149,6 +149,7 @@ struct HeroSpawn
     int currentLevel = 0;
     int tilesetUid = -1;
     sf::IntRect textureRect;
-    sf::Vector2f scale{2.0f, 2.0f};
+    sf::Vector2f scale{1.0f, 1.0f};
+    CollisionShape collisionShape = CollisionShape::Rectangle;
     sf::FloatRect collisionLocalRect{{32.0f, 64.0f}, {32.0f, 20.0f}};
 };

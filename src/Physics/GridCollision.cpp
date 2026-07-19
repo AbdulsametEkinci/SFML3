@@ -9,11 +9,148 @@ std::size_t cellIndex(const CollisionMask& mask, int x, int y)
 {
     return static_cast<std::size_t>(y * mask.width + x);
 }
+
+bool rectIntersectsEllipse(const sf::FloatRect& rect, const sf::FloatRect& ellipse)
+{
+    if (rect.size.x <= 0.0f || rect.size.y <= 0.0f || ellipse.size.x <= 0.0f || ellipse.size.y <= 0.0f)
+    {
+        return false;
+    }
+
+    const float radiusX = ellipse.size.x * 0.5f;
+    const float radiusY = ellipse.size.y * 0.5f;
+    if (radiusX <= 0.0f || radiusY <= 0.0f)
+    {
+        return false;
+    }
+
+    const sf::Vector2f center{
+        ellipse.position.x + radiusX,
+        ellipse.position.y + radiusY,
+    };
+    const float closestX = std::clamp(center.x, rect.position.x, rect.position.x + rect.size.x);
+    const float closestY = std::clamp(center.y, rect.position.y, rect.position.y + rect.size.y);
+    const float dx = (closestX - center.x) / radiusX;
+    const float dy = (closestY - center.y) / radiusY;
+    return dx * dx + dy * dy <= 1.0f;
+}
+
+bool rectsOverlap(const sf::FloatRect& lhs, const sf::FloatRect& rhs)
+{
+    return lhs.position.x < rhs.position.x + rhs.size.x && lhs.position.x + lhs.size.x > rhs.position.x &&
+           lhs.position.y < rhs.position.y + rhs.size.y && lhs.position.y + lhs.size.y > rhs.position.y;
+}
+
+sf::Vector2f rectCenter(const sf::FloatRect& rect)
+{
+    return {
+        rect.position.x + rect.size.x * 0.5f,
+        rect.position.y + rect.size.y * 0.5f,
+    };
+}
+
+bool pointInsideCollisionArea(sf::Vector2f point, const sf::FloatRect& rect, CollisionShape shape)
+{
+    if (shape == CollisionShape::Rectangle)
+    {
+        return point.x >= rect.position.x && point.x <= rect.position.x + rect.size.x && point.y >= rect.position.y &&
+               point.y <= rect.position.y + rect.size.y;
+    }
+
+    const float radiusX = rect.size.x * 0.5f;
+    const float radiusY = rect.size.y * 0.5f;
+    if (radiusX <= 0.0f || radiusY <= 0.0f)
+    {
+        return false;
+    }
+
+    const sf::Vector2f center = rectCenter(rect);
+    const float dx = (point.x - center.x) / radiusX;
+    const float dy = (point.y - center.y) / radiusY;
+    return dx * dx + dy * dy <= 1.0f;
+}
+
+bool ellipsesOverlap(const sf::FloatRect& lhs, const sf::FloatRect& rhs)
+{
+    constexpr int sampleCount = 32;
+    constexpr float pi = 3.14159265358979323846f;
+
+    const sf::Vector2f lhsCenter = rectCenter(lhs);
+    const sf::Vector2f rhsCenter = rectCenter(rhs);
+    const sf::Vector2f lhsRadius{lhs.size.x * 0.5f, lhs.size.y * 0.5f};
+    const sf::Vector2f rhsRadius{rhs.size.x * 0.5f, rhs.size.y * 0.5f};
+
+    if (pointInsideCollisionArea(lhsCenter, rhs, CollisionShape::Ellipse) ||
+        pointInsideCollisionArea(rhsCenter, lhs, CollisionShape::Ellipse))
+    {
+        return true;
+    }
+
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        const float angle = static_cast<float>(i) * 2.0f * pi / static_cast<float>(sampleCount);
+        const float cosValue = std::cos(angle);
+        const float sinValue = std::sin(angle);
+        const sf::Vector2f lhsPoint{lhsCenter.x + cosValue * lhsRadius.x, lhsCenter.y + sinValue * lhsRadius.y};
+        const sf::Vector2f rhsPoint{rhsCenter.x + cosValue * rhsRadius.x, rhsCenter.y + sinValue * rhsRadius.y};
+
+        if (pointInsideCollisionArea(lhsPoint, rhs, CollisionShape::Ellipse) ||
+            pointInsideCollisionArea(rhsPoint, lhs, CollisionShape::Ellipse))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool collisionAreasOverlap(
+    const sf::FloatRect& lhsRect,
+    CollisionShape lhsShape,
+    const sf::FloatRect& rhsRect,
+    CollisionShape rhsShape)
+{
+    if (!rectsOverlap(lhsRect, rhsRect))
+    {
+        return false;
+    }
+
+    if (lhsShape == CollisionShape::Rectangle && rhsShape == CollisionShape::Rectangle)
+    {
+        return true;
+    }
+
+    if (lhsShape == CollisionShape::Ellipse && rhsShape == CollisionShape::Ellipse)
+    {
+        return ellipsesOverlap(lhsRect, rhsRect);
+    }
+
+    if (lhsShape == CollisionShape::Ellipse)
+    {
+        return rectIntersectsEllipse(rhsRect, lhsRect);
+    }
+
+    return rectIntersectsEllipse(lhsRect, rhsRect);
+}
+
+bool cellIntersectsCollisionArea(int x, int y, int gridSize, const sf::FloatRect& rect, CollisionShape shape)
+{
+    if (shape == CollisionShape::Rectangle)
+    {
+        return true;
+    }
+
+    const sf::FloatRect cellRect{
+        {static_cast<float>(x * gridSize), static_cast<float>(y * gridSize)},
+        {static_cast<float>(gridSize), static_cast<float>(gridSize)},
+    };
+    return rectIntersectsEllipse(cellRect, rect);
+}
 }
 
 namespace GridCollision
 {
-bool canOccupyRect(const sf::FloatRect& rect, const CollisionMask& mask, int gridSize)
+bool canOccupyArea(const sf::FloatRect& rect, CollisionShape shape, const CollisionMask& mask, int gridSize)
 {
     if (gridSize <= 0 || mask.width <= 0 || mask.height <= 0 || rect.size.x <= 0.0f || rect.size.y <= 0.0f)
     {
@@ -42,6 +179,11 @@ bool canOccupyRect(const sf::FloatRect& rect, const CollisionMask& mask, int gri
                 return false;
             }
 
+            if (!cellIntersectsCollisionArea(x, y, gridSize, rect, shape))
+            {
+                continue;
+            }
+
             if (!mask.walkable[idx] || mask.blocked[idx])
             {
                 return false;
@@ -52,20 +194,61 @@ bool canOccupyRect(const sf::FloatRect& rect, const CollisionMask& mask, int gri
     return true;
 }
 
-void moveHeroWithCollision(Hero& hero, float dt, const CollisionMask& mask, int gridSize)
+bool canOccupyRect(const sf::FloatRect& rect, const CollisionMask& mask, int gridSize)
+{
+    return canOccupyArea(rect, CollisionShape::Rectangle, mask, gridSize);
+}
+
+bool overlapsStaticEntity(const Hero& hero, const std::vector<std::unique_ptr<StaticEntity>>& staticEntities)
+{
+    const sf::FloatRect heroRect = hero.getWorldCollisionRect();
+    const CollisionShape heroShape = hero.getCollisionShape();
+
+    for (const std::unique_ptr<StaticEntity>& entity : staticEntities)
+    {
+        if (!entity || entity->getCurrentLevel() != hero.currentLevel)
+        {
+            continue;
+        }
+
+        if (collisionAreasOverlap(heroRect, heroShape, entity->getWorldCollisionRect(), entity->getCollisionShape()))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool canOccupyWorldArea(
+    const Hero& hero,
+    const CollisionMask& mask,
+    int gridSize,
+    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities)
+{
+    return canOccupyArea(hero.getWorldCollisionRect(), hero.getCollisionShape(), mask, gridSize) &&
+           !overlapsStaticEntity(hero, staticEntities);
+}
+
+void moveHeroWithCollision(
+    Hero& hero,
+    float dt,
+    const CollisionMask& mask,
+    int gridSize,
+    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities)
 {
     const sf::Vector2f start = hero.getPosition();
     const sf::Vector2f velocity = hero.getVelocity();
 
     hero.setPosition({start.x + velocity.x * dt, start.y});
-    if (!canOccupyRect(hero.getWorldCollisionRect(), mask, gridSize))
+    if (!canOccupyWorldArea(hero, mask, gridSize, staticEntities))
     {
         hero.setPosition(start);
     }
 
     const sf::Vector2f afterX = hero.getPosition();
     hero.setPosition({afterX.x, afterX.y + velocity.y * dt});
-    if (!canOccupyRect(hero.getWorldCollisionRect(), mask, gridSize))
+    if (!canOccupyWorldArea(hero, mask, gridSize, staticEntities))
     {
         hero.setPosition(afterX);
     }

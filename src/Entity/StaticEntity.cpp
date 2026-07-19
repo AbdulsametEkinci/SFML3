@@ -20,6 +20,7 @@ StaticEntity::StaticEntity(const EntitySpawn& spawn, const sf::Texture* texture)
       m_textureRect(spawn.textureRect),
       m_scale(spawn.scale),
       m_standingLocalOffset(spawn.standingPoint - spawn.position),
+      m_collisionShape(spawn.collisionShape),
       m_collisionLocalRect(scaledRect(spawn.collisionLocalRect, spawn.scale))
 {
     m_position = spawn.position;
@@ -48,6 +49,11 @@ sf::FloatRect StaticEntity::getWorldCollisionRect() const
         {m_position.x + m_collisionLocalRect.position.x, m_position.y + m_collisionLocalRect.position.y},
         m_collisionLocalRect.size,
     };
+}
+
+CollisionShape StaticEntity::getCollisionShape() const
+{
+    return m_collisionShape;
 }
 
 float StaticEntity::getSortY() const

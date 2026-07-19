@@ -65,13 +65,28 @@
     <ClCompile Include="src\Entity\StaticEntity.cpp">
       <Filter>Source Files\Entity</Filter>
     </ClCompile>
+    <ClCompile Include="src\Map\CollisionMaskBuilder.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
     <ClCompile Include="src\Map\LdtkWorldLoader.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Map\MapDebugRenderer.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
     <ClCompile Include="src\Map\MapRenderer.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
+    <ClCompile Include="src\Map\OccluderGroupBuilder.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Map\RenderPlan.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
     <ClCompile Include="src\Map\TerrainAlgorithms.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Map\TerrainGeometry.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
     <ClCompile Include="src\Map\TextureManager.cpp">
@@ -103,13 +118,25 @@
     <ClInclude Include="src\Map\LdtkWorldLoader.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
+    <ClInclude Include="src\Map\MapDebugRenderer.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
     <ClInclude Include="src\Map\MapRenderer.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\MapRuntime.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
+    <ClInclude Include="src\Map\RenderPlan.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
     <ClInclude Include="src\Map\TerrainAlgorithms.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Map\TerrainBuilders.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Map\TerrainGeometry.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\TextureManager.hpp">
