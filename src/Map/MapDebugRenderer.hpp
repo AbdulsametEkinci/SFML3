@@ -1,8 +1,8 @@
 #pragma once
 
 #include "MapRuntime.hpp"
+#include "../Entity/BaseEntity.hpp"
 #include "../Entity/Hero.hpp"
-#include "../Entity/StaticEntity.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
@@ -16,5 +16,5 @@ public:
         sf::RenderTarget& target,
         const MapRuntime& map,
         const Hero& hero,
-        const std::vector<std::unique_ptr<StaticEntity>>& staticEntities);
+        const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities);
 };

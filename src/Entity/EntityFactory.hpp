@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Hero.hpp"
-#include "StaticEntity.hpp"
+#include "SceneEntity.hpp"
 #include "../Map/TextureManager.hpp"
 
 #include <memory>
@@ -13,7 +13,7 @@ public:
         const HeroSpawn& spawn,
         const TextureManager& textures);
 
-    [[nodiscard]] static std::unique_ptr<StaticEntity> createStaticEntity(
+    [[nodiscard]] static std::unique_ptr<SceneEntity> createEntity(
         const EntitySpawn& spawn,
         const TextureManager& textures);
 };

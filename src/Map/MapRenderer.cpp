@@ -38,10 +38,10 @@ void drawPackage(
                 drawTile(target, textures, *command.tile);
             }
             break;
-        case MapRender::PackageDrawCommandKind::StaticEntity:
-            if (command.staticEntity)
+        case MapRender::PackageDrawCommandKind::SceneEntity:
+            if (command.sceneEntity)
             {
-                command.staticEntity->draw(target);
+                command.sceneEntity->draw(target);
             }
             break;
         }
@@ -54,13 +54,13 @@ void MapRenderer::draw(
     const MapRuntime& map,
     const TextureManager& textures,
     const Hero& hero,
-    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities,
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
     bool debugOverlay) const
 {
     const std::vector<MapRender::DynamicDrawActor> dynamicActors = {
         {&hero, hero.currentLevel, hero.getSortY(), 0},
     };
-    const MapRender::RenderScene scene{map, staticEntities, dynamicActors, hero.currentLevel};
+    const MapRender::RenderScene scene{map, sceneEntities, dynamicActors, hero.currentLevel};
     const MapRender::RenderPlanner planner;
     const MapRender::RenderPlan plan = planner.build(scene);
 
@@ -87,10 +87,10 @@ void MapRenderer::draw(
                 drawPackage(target, textures, *command.package, plan);
             }
             break;
-        case MapRender::DrawCommandKind::StaticEntity:
-            if (command.staticEntity)
+        case MapRender::DrawCommandKind::SceneEntity:
+            if (command.sceneEntity)
             {
-                command.staticEntity->draw(target);
+                command.sceneEntity->draw(target);
             }
             break;
         case MapRender::DrawCommandKind::DynamicEntity:
@@ -104,6 +104,6 @@ void MapRenderer::draw(
 
     if (debugOverlay)
     {
-        MapDebugRenderer::draw(target, map, hero, staticEntities);
+        MapDebugRenderer::draw(target, map, hero, sceneEntities);
     }
 }

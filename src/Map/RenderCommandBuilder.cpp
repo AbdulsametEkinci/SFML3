@@ -11,12 +11,12 @@ RenderCommandBuilder::RenderCommandBuilder(const RenderOrderPolicy& orderPolicy)
 
 std::vector<DrawCommand> RenderCommandBuilder::build(
     const std::vector<const OccluderGroup*>& packages,
-    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities,
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
     const std::vector<DynamicDrawActor>& dynamicActors,
     const PackageEntityOwners& packageEntityOwners) const
 {
     std::vector<DrawCommand> commands;
-    commands.reserve(packages.size() + staticEntities.size() + dynamicActors.size());
+    commands.reserve(packages.size() + sceneEntities.size() + dynamicActors.size());
 
     for (const OccluderGroup* package : packages)
     {
@@ -35,7 +35,7 @@ std::vector<DrawCommand> RenderCommandBuilder::build(
     }
 
     std::size_t staticOrder = 0;
-    for (const std::unique_ptr<StaticEntity>& entity : staticEntities)
+    for (const std::unique_ptr<BaseEntity>& entity : sceneEntities)
     {
         if (!entity)
         {
@@ -48,11 +48,11 @@ std::vector<DrawCommand> RenderCommandBuilder::build(
         }
 
         DrawCommand command;
-        command.kind = DrawCommandKind::StaticEntity;
+        command.kind = DrawCommandKind::SceneEntity;
         command.sortY = entity->getSortY();
         command.level = entity->getCurrentLevel();
         command.stableOrder = staticOrder++;
-        command.staticEntity = entity.get();
+        command.sceneEntity = entity.get();
         commands.push_back(command);
     }
 

@@ -199,19 +199,38 @@ bool canOccupyRect(const sf::FloatRect& rect, const CollisionMask& mask, int gri
     return canOccupyArea(rect, CollisionShape::Rectangle, mask, gridSize);
 }
 
-bool overlapsStaticEntity(const Hero& hero, const std::vector<std::unique_ptr<StaticEntity>>& staticEntities)
+bool overlapsEntity(const BaseEntity& lhs, const BaseEntity& rhs)
 {
-    const sf::FloatRect heroRect = hero.getWorldCollisionRect();
-    const CollisionShape heroShape = hero.getCollisionShape();
-
-    for (const std::unique_ptr<StaticEntity>& entity : staticEntities)
+    if (&lhs == &rhs || lhs.getCurrentLevel() != rhs.getCurrentLevel())
     {
-        if (!entity || entity->getCurrentLevel() != hero.currentLevel)
+        return false;
+    }
+
+    return collisionAreasOverlap(
+        lhs.getWorldCollisionRect(),
+        lhs.getCollisionShape(),
+        rhs.getWorldCollisionRect(),
+        rhs.getCollisionShape());
+}
+
+bool overlapsSceneEntity(
+    const BaseEntity& entity,
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+    const BaseEntity* extraBlocker)
+{
+    if (extraBlocker && overlapsEntity(entity, *extraBlocker))
+    {
+        return true;
+    }
+
+    for (const std::unique_ptr<BaseEntity>& blocker : sceneEntities)
+    {
+        if (!blocker)
         {
             continue;
         }
 
-        if (collisionAreasOverlap(heroRect, heroShape, entity->getWorldCollisionRect(), entity->getCollisionShape()))
+        if (overlapsEntity(entity, *blocker))
         {
             return true;
         }
@@ -221,13 +240,39 @@ bool overlapsStaticEntity(const Hero& hero, const std::vector<std::unique_ptr<St
 }
 
 bool canOccupyWorldArea(
-    const Hero& hero,
+    const BaseEntity& entity,
     const CollisionMask& mask,
     int gridSize,
-    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities)
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+    const BaseEntity* extraBlocker)
 {
-    return canOccupyArea(hero.getWorldCollisionRect(), hero.getCollisionShape(), mask, gridSize) &&
-           !overlapsStaticEntity(hero, staticEntities);
+    return canOccupyArea(entity.getWorldCollisionRect(), entity.getCollisionShape(), mask, gridSize) &&
+           !overlapsSceneEntity(entity, sceneEntities, extraBlocker);
+}
+
+void moveEntityWithCollision(
+    BaseEntity& entity,
+    sf::Vector2f velocity,
+    float dt,
+    const CollisionMask& mask,
+    int gridSize,
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+    const BaseEntity* extraBlocker)
+{
+    const sf::Vector2f start = entity.getPosition();
+
+    entity.setPosition({start.x + velocity.x * dt, start.y});
+    if (!canOccupyWorldArea(entity, mask, gridSize, sceneEntities, extraBlocker))
+    {
+        entity.setPosition(start);
+    }
+
+    const sf::Vector2f afterX = entity.getPosition();
+    entity.setPosition({afterX.x, afterX.y + velocity.y * dt});
+    if (!canOccupyWorldArea(entity, mask, gridSize, sceneEntities, extraBlocker))
+    {
+        entity.setPosition(afterX);
+    }
 }
 
 void moveHeroWithCollision(
@@ -235,22 +280,8 @@ void moveHeroWithCollision(
     float dt,
     const CollisionMask& mask,
     int gridSize,
-    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities)
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities)
 {
-    const sf::Vector2f start = hero.getPosition();
-    const sf::Vector2f velocity = hero.getVelocity();
-
-    hero.setPosition({start.x + velocity.x * dt, start.y});
-    if (!canOccupyWorldArea(hero, mask, gridSize, staticEntities))
-    {
-        hero.setPosition(start);
-    }
-
-    const sf::Vector2f afterX = hero.getPosition();
-    hero.setPosition({afterX.x, afterX.y + velocity.y * dt});
-    if (!canOccupyWorldArea(hero, mask, gridSize, staticEntities))
-    {
-        hero.setPosition(afterX);
-    }
+    moveEntityWithCollision(hero, hero.getVelocity(), dt, mask, gridSize, sceneEntities);
 }
 }

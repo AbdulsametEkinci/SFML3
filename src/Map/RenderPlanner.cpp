@@ -42,17 +42,17 @@ RenderPlan RenderPlanner::build(const RenderScene& scene) const
     const OcclusionOwnershipResolver ownershipResolver(orderPolicy);
     PackageOwnership ownership = ownershipResolver.resolve(
         packages,
-        scene.staticEntities,
+        scene.sceneEntities,
         scene.contextLevel,
         scene.map.gridSize);
 
     const RenderCommandBuilder commandBuilder(orderPolicy);
     std::vector<DrawCommand> commands =
-        commandBuilder.build(packages, scene.staticEntities, scene.dynamicActors, ownership.entityOwners);
+        commandBuilder.build(packages, scene.sceneEntities, scene.dynamicActors, ownership.entityOwners);
 
     const PackageRenderListBuilder packageListBuilder(orderPolicy);
     PackageDrawCommandsByPackage packageCommands =
-        packageListBuilder.build(packages, scene.staticEntities, ownership);
+        packageListBuilder.build(packages, scene.sceneEntities, ownership);
 
     return RenderPlan(std::move(ownership.tileOwners), std::move(commands), std::move(packageCommands));
 }

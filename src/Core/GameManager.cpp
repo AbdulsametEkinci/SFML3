@@ -1,6 +1,7 @@
 #include "GameManager.hpp"
 
 #include "../Entity/EntityFactory.hpp"
+#include "../Entity/EntityAnimationResources.hpp"
 #include "../Entity/HeroAnimationResources.hpp"
 #include "../Map/LdtkWorldLoader.hpp"
 #include "../Map/TerrainAlgorithms.hpp"
@@ -8,6 +9,7 @@
 
 #include <SFML/Window/Keyboard.hpp>
 
+#include <cstdlib>
 #include <cmath>
 #include <iostream>
 #include <set>
@@ -16,11 +18,38 @@ namespace
 {
 bool loadHeroAnimationTextures(TextureManager& textures)
 {
-    return textures.load(HeroAnimationResources::idleTextureId, HeroAnimationResources::idlePath)
-           && textures.load(HeroAnimationResources::runTextureId, HeroAnimationResources::runPath)
+    return textures.load(HeroAnimationResources::runTextureId, HeroAnimationResources::runPath)
            && textures.load(HeroAnimationResources::guardTextureId, HeroAnimationResources::guardPath)
            && textures.load(HeroAnimationResources::attack1TextureId, HeroAnimationResources::attack1Path)
            && textures.load(HeroAnimationResources::attack2TextureId, HeroAnimationResources::attack2Path);
+}
+
+bool loadSceneEntityAnimationTextures(TextureManager& textures)
+{
+    return textures.load(EntityAnimationResources::Sheep::moveTextureId, EntityAnimationResources::Sheep::movePath);
+}
+
+unsigned int wanderSeedFor(const EntitySpawn& spawn)
+{
+    const auto x = static_cast<unsigned int>(std::abs(static_cast<int>(spawn.position.x)));
+    const auto y = static_cast<unsigned int>(std::abs(static_cast<int>(spawn.position.y)));
+    const auto name = static_cast<unsigned int>(spawn.identifier.size());
+    return x * 73856093u ^ y * 19349663u ^ name * 83492791u;
+}
+
+WanderController::Settings wanderSettingsFor(const EntitySpawn& spawn)
+{
+    if (spawn.identifier == "AI_Unit")
+    {
+        return {0.45f, 1.25f, 0.2f};
+    }
+
+    return {0.8f, 2.2f, 0.45f};
+}
+
+bool shouldWander(const EntitySpawn& spawn)
+{
+    return spawn.identifier == "Sheep" || spawn.identifier == "AI_Unit";
 }
 }
 
@@ -61,7 +90,7 @@ bool GameManager::initialize()
         }
     }
 
-    if (!loadHeroAnimationTextures(m_textures))
+    if (!loadHeroAnimationTextures(m_textures) || !loadSceneEntityAnimationTextures(m_textures))
     {
         return false;
     }
@@ -78,19 +107,30 @@ bool GameManager::initialize()
               << heroSpawn.standingPoint.y << ") draw=(" << heroSpawn.position.x << ", " << heroSpawn.position.y
               << ") currentLevel=" << heroSpawn.currentLevel << "\n";
 
-    m_staticEntities.clear();
+    m_sceneEntities.clear();
+    m_wanderingEntities.clear();
     for (const EntitySpawn& spawn : m_map.entitySpawns)
     {
-        std::unique_ptr<StaticEntity> entity = EntityFactory::createStaticEntity(spawn, m_textures);
+        std::unique_ptr<SceneEntity> entity = EntityFactory::createEntity(spawn, m_textures);
         if (!entity)
         {
             return false;
         }
 
-        std::cout << "[GameManager] Static entity " << spawn.identifier << " created stand=("
+        std::cout << "[GameManager] Scene entity " << spawn.identifier << " created stand=("
                   << spawn.standingPoint.x << ", " << spawn.standingPoint.y << ") draw=("
                   << spawn.position.x << ", " << spawn.position.y << ") currentLevel=" << spawn.currentLevel << "\n";
-        m_staticEntities.push_back(std::move(entity));
+
+        if (shouldWander(spawn))
+        {
+            m_wanderingEntities.push_back(
+                {
+                    entity.get(),
+                    WanderController(wanderSeedFor(spawn), wanderSettingsFor(spawn)),
+                });
+        }
+
+        m_sceneEntities.push_back(std::move(entity));
     }
 
     m_loaded = true;
@@ -178,10 +218,39 @@ void GameManager::update(float dt)
     m_hero->setVelocity({input.x * m_hero->getSpeed(), input.y * m_hero->getSpeed()});
     if (const CollisionMask* mask = TerrainAlgorithms::findCollisionMask(m_map, m_hero->currentLevel))
     {
-        GridCollision::moveHeroWithCollision(*m_hero, dt, *mask, m_map.gridSize, m_staticEntities);
+        GridCollision::moveHeroWithCollision(*m_hero, dt, *mask, m_map.gridSize, m_sceneEntities);
     }
 
     m_hero->update(dt);
+
+    for (WanderingSceneEntity& wanderer : m_wanderingEntities)
+    {
+        if (!wanderer.entity)
+        {
+            continue;
+        }
+
+        wanderer.controller.update(*wanderer.entity, dt);
+        if (const CollisionMask* mask = TerrainAlgorithms::findCollisionMask(m_map, wanderer.entity->getCurrentLevel()))
+        {
+            GridCollision::moveEntityWithCollision(
+                *wanderer.entity,
+                wanderer.entity->getVelocity(),
+                dt,
+                *mask,
+                m_map.gridSize,
+                m_sceneEntities,
+                m_hero.get());
+        }
+    }
+
+    for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
+    {
+        if (entity)
+        {
+            entity->update(dt);
+        }
+    }
 }
 
 void GameManager::render(sf::RenderTarget& target) const
@@ -191,5 +260,5 @@ void GameManager::render(sf::RenderTarget& target) const
         return;
     }
 
-    m_renderer.draw(target, m_map, m_textures, *m_hero, m_staticEntities, m_debugOverlay);
+    m_renderer.draw(target, m_map, m_textures, *m_hero, m_sceneEntities, m_debugOverlay);
 }

@@ -2,7 +2,6 @@
 
 #include "MapRuntime.hpp"
 #include "../Entity/BaseEntity.hpp"
-#include "../Entity/StaticEntity.hpp"
 
 #include <cstddef>
 #include <map>
@@ -14,7 +13,7 @@ namespace MapRender
 enum class DrawCommandKind
 {
     Package,
-    StaticEntity,
+    SceneEntity,
     DynamicEntity
 };
 
@@ -33,14 +32,14 @@ struct DrawCommand
     int level = 0;
     std::size_t stableOrder = 0;
     const OccluderGroup* package = nullptr;
-    const StaticEntity* staticEntity = nullptr;
+    const BaseEntity* sceneEntity = nullptr;
     const BaseEntity* dynamicEntity = nullptr;
 };
 
 enum class PackageDrawCommandKind
 {
     Tile,
-    StaticEntity
+    SceneEntity
 };
 
 struct PackageDrawCommand
@@ -50,11 +49,11 @@ struct PackageDrawCommand
     float sortY = 0.0f;
     std::size_t stableOrder = 0;
     const VisualTile* tile = nullptr;
-    const StaticEntity* staticEntity = nullptr;
+    const BaseEntity* sceneEntity = nullptr;
 };
 
 using PackageTileOwners = std::map<const VisualTile*, const OccluderGroup*>;
-using PackageEntityOwners = std::map<const StaticEntity*, const OccluderGroup*>;
+using PackageEntityOwners = std::map<const BaseEntity*, const OccluderGroup*>;
 using PackageDrawCommandsByPackage = std::map<const OccluderGroup*, std::vector<PackageDrawCommand>>;
 
 class RenderPlan

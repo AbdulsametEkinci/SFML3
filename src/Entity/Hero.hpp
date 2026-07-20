@@ -29,6 +29,7 @@ public:
     [[nodiscard]] sf::FloatRect getWorldCollisionRect() const override;
     [[nodiscard]] CollisionShape getCollisionShape() const override;
     [[nodiscard]] float getSortY() const override;
+    [[nodiscard]] int getCurrentLevel() const override;
 
     void setVelocity(sf::Vector2f velocity);
     [[nodiscard]] sf::Vector2f getVelocity() const;

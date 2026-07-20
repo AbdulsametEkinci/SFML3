@@ -18,7 +18,7 @@ int commandKindPriority(MapRender::DrawCommandKind kind)
     {
     case MapRender::DrawCommandKind::Package:
         return 0;
-    case MapRender::DrawCommandKind::StaticEntity:
+    case MapRender::DrawCommandKind::SceneEntity:
         return 1;
     case MapRender::DrawCommandKind::DynamicEntity:
         return 2;
@@ -33,7 +33,7 @@ int packageCommandKindPriority(MapRender::PackageDrawCommandKind kind)
     {
     case MapRender::PackageDrawCommandKind::Tile:
         return 0;
-    case MapRender::PackageDrawCommandKind::StaticEntity:
+    case MapRender::PackageDrawCommandKind::SceneEntity:
         return 1;
     }
 

@@ -17,7 +17,7 @@ GridPos cellAtPoint(sf::Vector2f point, int gridSize)
     };
 }
 
-sf::Vector2f entityStandingPoint(const StaticEntity& entity)
+sf::Vector2f entityStandingPoint(const BaseEntity& entity)
 {
     const sf::FloatRect collision = entity.getWorldCollisionRect();
     return {
@@ -26,7 +26,7 @@ sf::Vector2f entityStandingPoint(const StaticEntity& entity)
     };
 }
 
-bool packageContainsEntityAnchor(const OccluderGroup& package, const StaticEntity& entity, int gridSize)
+bool packageContainsEntityAnchor(const OccluderGroup& package, const BaseEntity& entity, int gridSize)
 {
     if (entity.getCurrentLevel() <= package.targetLevel)
     {
@@ -60,13 +60,13 @@ OcclusionOwnershipResolver::OcclusionOwnershipResolver(const RenderOrderPolicy& 
 
 PackageOwnership OcclusionOwnershipResolver::resolve(
     const std::vector<const OccluderGroup*>& packages,
-    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities,
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
     int contextLevel,
     int gridSize) const
 {
     return {
         collectTileOwners(packages, contextLevel),
-        collectEntityOwners(packages, staticEntities, contextLevel, gridSize),
+        collectEntityOwners(packages, sceneEntities, contextLevel, gridSize),
     };
 }
 
@@ -97,13 +97,13 @@ PackageTileOwners OcclusionOwnershipResolver::collectTileOwners(
 
 PackageEntityOwners OcclusionOwnershipResolver::collectEntityOwners(
     const std::vector<const OccluderGroup*>& packages,
-    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities,
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
     int contextLevel,
     int gridSize) const
 {
     PackageEntityOwners owners;
 
-    for (const std::unique_ptr<StaticEntity>& entity : staticEntities)
+    for (const std::unique_ptr<BaseEntity>& entity : sceneEntities)
     {
         if (!entity || entity->getCurrentLevel() <= contextLevel)
         {

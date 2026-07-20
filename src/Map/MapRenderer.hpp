@@ -2,8 +2,8 @@
 
 #include "MapRuntime.hpp"
 #include "TextureManager.hpp"
+#include "../Entity/BaseEntity.hpp"
 #include "../Entity/Hero.hpp"
-#include "../Entity/StaticEntity.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
@@ -18,6 +18,6 @@ public:
         const MapRuntime& map,
         const TextureManager& textures,
         const Hero& hero,
-        const std::vector<std::unique_ptr<StaticEntity>>& staticEntities,
+        const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
         bool debugOverlay) const;
 };

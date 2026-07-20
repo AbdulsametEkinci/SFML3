@@ -59,13 +59,22 @@
     <ClCompile Include="src\Entity\BaseEntity.cpp">
       <Filter>Source Files\Entity</Filter>
     </ClCompile>
+    <ClCompile Include="src\Entity\CollisionBody.cpp">
+      <Filter>Source Files\Entity</Filter>
+    </ClCompile>
     <ClCompile Include="src\Entity\EntityFactory.cpp">
       <Filter>Source Files\Entity</Filter>
     </ClCompile>
     <ClCompile Include="src\Entity\Hero.cpp">
       <Filter>Source Files\Entity</Filter>
     </ClCompile>
-    <ClCompile Include="src\Entity\StaticEntity.cpp">
+    <ClCompile Include="src\Entity\SceneEntity.cpp">
+      <Filter>Source Files\Entity</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Entity\SpriteRenderer.cpp">
+      <Filter>Source Files\Entity</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Entity\WanderController.cpp">
       <Filter>Source Files\Entity</Filter>
     </ClCompile>
     <ClCompile Include="src\Map\CollisionMaskBuilder.cpp">
@@ -130,6 +139,12 @@
     <ClInclude Include="src\Entity\BaseEntity.hpp">
       <Filter>Header Files\Entity</Filter>
     </ClInclude>
+    <ClInclude Include="src\Entity\CollisionBody.hpp">
+      <Filter>Header Files\Entity</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Entity\EntityAnimationResources.hpp">
+      <Filter>Header Files\Entity</Filter>
+    </ClInclude>
     <ClInclude Include="src\Entity\EntityFactory.hpp">
       <Filter>Header Files\Entity</Filter>
     </ClInclude>
@@ -139,7 +154,13 @@
     <ClInclude Include="src\Entity\HeroAnimationResources.hpp">
       <Filter>Header Files\Entity</Filter>
     </ClInclude>
-    <ClInclude Include="src\Entity\StaticEntity.hpp">
+    <ClInclude Include="src\Entity\SceneEntity.hpp">
+      <Filter>Header Files\Entity</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Entity\SpriteRenderer.hpp">
+      <Filter>Header Files\Entity</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Entity\WanderController.hpp">
       <Filter>Header Files\Entity</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\LdtkWorldLoader.hpp">

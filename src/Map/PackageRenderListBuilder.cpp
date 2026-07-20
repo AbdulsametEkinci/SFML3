@@ -11,7 +11,7 @@ PackageRenderListBuilder::PackageRenderListBuilder(const RenderOrderPolicy& orde
 
 PackageDrawCommandsByPackage PackageRenderListBuilder::build(
     const std::vector<const OccluderGroup*>& packages,
-    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities,
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
     const PackageOwnership& ownership) const
 {
     PackageDrawCommandsByPackage commandsByPackage;
@@ -22,7 +22,7 @@ PackageDrawCommandsByPackage PackageRenderListBuilder::build(
             continue;
         }
 
-        commandsByPackage.emplace(package, buildPackageCommands(*package, staticEntities, ownership));
+        commandsByPackage.emplace(package, buildPackageCommands(*package, sceneEntities, ownership));
     }
 
     return commandsByPackage;
@@ -30,11 +30,11 @@ PackageDrawCommandsByPackage PackageRenderListBuilder::build(
 
 std::vector<PackageDrawCommand> PackageRenderListBuilder::buildPackageCommands(
     const OccluderGroup& package,
-    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities,
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
     const PackageOwnership& ownership) const
 {
     std::vector<PackageDrawCommand> commands;
-    commands.reserve(package.visualTiles.size() + staticEntities.size());
+    commands.reserve(package.visualTiles.size() + sceneEntities.size());
 
     for (const VisualTile* tile : package.visualTiles)
     {
@@ -51,9 +51,9 @@ std::vector<PackageDrawCommand> PackageRenderListBuilder::buildPackageCommands(
         commands.push_back(command);
     }
 
-    for (std::size_t i = 0; i < staticEntities.size(); ++i)
+    for (std::size_t i = 0; i < sceneEntities.size(); ++i)
     {
-        const std::unique_ptr<StaticEntity>& entity = staticEntities[i];
+        const std::unique_ptr<BaseEntity>& entity = sceneEntities[i];
         if (!entity)
         {
             continue;
@@ -63,11 +63,11 @@ std::vector<PackageDrawCommand> PackageRenderListBuilder::buildPackageCommands(
         if (owner != ownership.entityOwners.end() && owner->second == &package)
         {
             PackageDrawCommand command;
-            command.kind = PackageDrawCommandKind::StaticEntity;
+            command.kind = PackageDrawCommandKind::SceneEntity;
             command.level = entity->getCurrentLevel();
             command.sortY = entity->getSortY();
             command.stableOrder = i;
-            command.staticEntity = entity.get();
+            command.sceneEntity = entity.get();
             commands.push_back(command);
         }
     }

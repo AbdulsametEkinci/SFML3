@@ -73,7 +73,7 @@ void MapDebugRenderer::draw(
     sf::RenderTarget& target,
     const MapRuntime& map,
     const Hero& hero,
-    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities)
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities)
 {
     if (const CollisionMask* mask = TerrainAlgorithms::findCollisionMask(map, hero.currentLevel))
     {
@@ -130,7 +130,7 @@ void MapDebugRenderer::draw(
         target.draw(sortLine);
     }
 
-    for (const std::unique_ptr<StaticEntity>& entity : staticEntities)
+    for (const std::unique_ptr<BaseEntity>& entity : sceneEntities)
     {
         if (!entity)
         {

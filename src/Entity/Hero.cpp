@@ -65,6 +65,11 @@ float Hero::getSortY() const
     return rect.position.y + rect.size.y * 0.5f;
 }
 
+int Hero::getCurrentLevel() const
+{
+    return currentLevel;
+}
+
 void Hero::setVelocity(sf::Vector2f velocity)
 {
     m_velocity = velocity;
