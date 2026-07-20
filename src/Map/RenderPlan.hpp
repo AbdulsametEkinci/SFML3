@@ -55,27 +55,24 @@ struct PackageDrawCommand
 
 using PackageTileOwners = std::map<const VisualTile*, const OccluderGroup*>;
 using PackageEntityOwners = std::map<const StaticEntity*, const OccluderGroup*>;
+using PackageDrawCommandsByPackage = std::map<const OccluderGroup*, std::vector<PackageDrawCommand>>;
 
 class RenderPlan
 {
 public:
-    [[nodiscard]] static RenderPlan build(
-        const MapRuntime& map,
-        const std::vector<std::unique_ptr<StaticEntity>>& staticEntities,
-        const std::vector<DynamicDrawActor>& dynamicActors,
-        int contextLevel);
+    RenderPlan() = default;
+    RenderPlan(
+        PackageTileOwners tileOwners,
+        std::vector<DrawCommand> commands,
+        PackageDrawCommandsByPackage packageCommands);
 
     [[nodiscard]] const std::vector<DrawCommand>& commands() const;
     [[nodiscard]] bool ownsTile(const VisualTile& tile) const;
-    [[nodiscard]] std::vector<PackageDrawCommand> packageCommandsFor(
-        const OccluderGroup& package,
-        const std::vector<std::unique_ptr<StaticEntity>>& staticEntities) const;
+    [[nodiscard]] const std::vector<PackageDrawCommand>& packageCommandsFor(const OccluderGroup& package) const;
 
 private:
-    [[nodiscard]] bool packageOwnsTile(const OccluderGroup& package, const VisualTile& tile) const;
-
     PackageTileOwners m_tileOwners;
-    PackageEntityOwners m_entityOwners;
     std::vector<DrawCommand> m_commands;
+    PackageDrawCommandsByPackage m_packageCommands;
 };
 }

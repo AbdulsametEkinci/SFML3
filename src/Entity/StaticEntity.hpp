@@ -5,12 +5,13 @@
 
 #include <SFML/Graphics/Texture.hpp>
 
+#include <memory>
 #include <string>
 
 class StaticEntity : public BaseEntity
 {
 public:
-    StaticEntity(const EntitySpawn& spawn, const sf::Texture* texture);
+    StaticEntity(const EntitySpawn& spawn, std::shared_ptr<const sf::Texture> texture);
 
     void update(float dt) override;
     void draw(sf::RenderTarget& target) const override;
@@ -25,7 +26,7 @@ public:
 private:
     std::string m_identifier;
     int m_currentLevel = 0;
-    const sf::Texture* m_texture = nullptr;
+    std::shared_ptr<const sf::Texture> m_texture;
     sf::IntRect m_textureRect;
     sf::Vector2f m_scale{1.0f, 1.0f};
     sf::Vector2f m_standingLocalOffset;

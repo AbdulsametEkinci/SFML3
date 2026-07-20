@@ -53,6 +53,9 @@
     <ClCompile Include="src\Core\GameManager.cpp">
       <Filter>Source Files\Core</Filter>
     </ClCompile>
+    <ClCompile Include="src\Entity\AnimationPlayer.cpp">
+      <Filter>Source Files\Entity</Filter>
+    </ClCompile>
     <ClCompile Include="src\Entity\BaseEntity.cpp">
       <Filter>Source Files\Entity</Filter>
     </ClCompile>
@@ -80,7 +83,22 @@
     <ClCompile Include="src\Map\OccluderGroupBuilder.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
+    <ClCompile Include="src\Map\OcclusionOwnershipResolver.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Map\PackageRenderListBuilder.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Map\RenderCommandBuilder.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Map\RenderOrderPolicy.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
     <ClCompile Include="src\Map\RenderPlan.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Map\RenderPlanner.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
     <ClCompile Include="src\Map\TerrainAlgorithms.cpp">
@@ -100,6 +118,12 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\Entity\AnimationClip.hpp">
+      <Filter>Header Files\Entity</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Entity\AnimationPlayer.hpp">
+      <Filter>Header Files\Entity</Filter>
+    </ClInclude>
     <ClInclude Include="src\Core\GameManager.hpp">
       <Filter>Header Files\Core</Filter>
     </ClInclude>
@@ -110,6 +134,9 @@
       <Filter>Header Files\Entity</Filter>
     </ClInclude>
     <ClInclude Include="src\Entity\Hero.hpp">
+      <Filter>Header Files\Entity</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Entity\HeroAnimationResources.hpp">
       <Filter>Header Files\Entity</Filter>
     </ClInclude>
     <ClInclude Include="src\Entity\StaticEntity.hpp">
@@ -127,7 +154,22 @@
     <ClInclude Include="src\Map\MapRuntime.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
+    <ClInclude Include="src\Map\OcclusionOwnershipResolver.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Map\PackageRenderListBuilder.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Map\RenderCommandBuilder.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Map\RenderOrderPolicy.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
     <ClInclude Include="src\Map\RenderPlan.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Map\RenderPlanner.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\TerrainAlgorithms.hpp">

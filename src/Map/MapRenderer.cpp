@@ -1,7 +1,7 @@
 #include "MapRenderer.hpp"
 
 #include "MapDebugRenderer.hpp"
-#include "RenderPlan.hpp"
+#include "RenderPlanner.hpp"
 
 #include <SFML/Graphics/Sprite.hpp>
 
@@ -11,7 +11,7 @@ namespace
 {
 void drawTile(sf::RenderTarget& target, const TextureManager& textures, const VisualTile& tile)
 {
-    const sf::Texture* texture = textures.get(tile.tilesetUid);
+    std::shared_ptr<const sf::Texture> texture = textures.get(tile.tilesetUid);
     if (!texture)
     {
         return;
@@ -26,10 +26,9 @@ void drawPackage(
     sf::RenderTarget& target,
     const TextureManager& textures,
     const OccluderGroup& package,
-    const MapRender::RenderPlan& plan,
-    const std::vector<std::unique_ptr<StaticEntity>>& staticEntities)
+    const MapRender::RenderPlan& plan)
 {
-    for (const MapRender::PackageDrawCommand& command : plan.packageCommandsFor(package, staticEntities))
+    for (const MapRender::PackageDrawCommand& command : plan.packageCommandsFor(package))
     {
         switch (command.kind)
         {
@@ -61,8 +60,9 @@ void MapRenderer::draw(
     const std::vector<MapRender::DynamicDrawActor> dynamicActors = {
         {&hero, hero.currentLevel, hero.getSortY(), 0},
     };
-    const MapRender::RenderPlan plan =
-        MapRender::RenderPlan::build(map, staticEntities, dynamicActors, hero.currentLevel);
+    const MapRender::RenderScene scene{map, staticEntities, dynamicActors, hero.currentLevel};
+    const MapRender::RenderPlanner planner;
+    const MapRender::RenderPlan plan = planner.build(scene);
 
     for (const TerrainLevel& level : map.levels)
     {
@@ -84,7 +84,7 @@ void MapRenderer::draw(
         case MapRender::DrawCommandKind::Package:
             if (command.package)
             {
-                drawPackage(target, textures, *command.package, plan, staticEntities);
+                drawPackage(target, textures, *command.package, plan);
             }
             break;
         case MapRender::DrawCommandKind::StaticEntity:

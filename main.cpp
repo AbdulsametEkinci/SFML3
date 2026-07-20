@@ -24,7 +24,7 @@ int main(int argc, char** argv)
     }
 
     sf::RenderWindow window(sf::VideoMode({1280, 768}), "LDtk IntGrid Runtime");
-    window.setFramerateLimit(144);
+    window.setFramerateLimit(240);
 
     GameManager game;
     if (!game.initialize())

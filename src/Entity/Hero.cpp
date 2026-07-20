@@ -2,10 +2,17 @@
 
 #include <SFML/Graphics/Sprite.hpp>
 
-Hero::Hero(const HeroSpawn& spawn, const sf::Texture* texture)
-    : m_texture(texture),
+#include <utility>
+
+Hero::Hero(const HeroSpawn& spawn, std::shared_ptr<const sf::Texture> texture)
+    : m_texture(std::move(texture)),
       m_textureRect(spawn.textureRect),
       m_scale(spawn.scale),
+      m_spawnVisualSize(
+          {
+              static_cast<float>(spawn.textureRect.size.x) * spawn.scale.x,
+              static_cast<float>(spawn.textureRect.size.y) * spawn.scale.y,
+          }),
       m_collisionShape(spawn.collisionShape),
       m_collisionLocalRect(spawn.collisionLocalRect)
 {
@@ -13,8 +20,17 @@ Hero::Hero(const HeroSpawn& spawn, const sf::Texture* texture)
     currentLevel = spawn.currentLevel;
 }
 
-void Hero::update(float)
+void Hero::update(float dt)
 {
+    const Animation::Clip& clip = activeMovementClip();
+    if (!clip.isValid())
+    {
+        return;
+    }
+
+    m_animationPlayer.play(clip);
+    m_animationPlayer.update(dt);
+    applyAnimationFrame();
 }
 
 void Hero::draw(sf::RenderTarget& target) const
@@ -26,7 +42,7 @@ void Hero::draw(sf::RenderTarget& target) const
 
     sf::Sprite sprite(*m_texture, m_textureRect);
     sprite.setScale(m_scale);
-    sprite.setPosition(m_position);
+    sprite.setPosition(drawPosition());
     target.draw(sprite);
 }
 
@@ -62,4 +78,51 @@ sf::Vector2f Hero::getVelocity() const
 float Hero::getSpeed() const
 {
     return m_speed;
+}
+
+void Hero::setAnimations(AnimationSet animations)
+{
+    m_animations = std::move(animations);
+
+    if (m_animations.idle.isValid())
+    {
+        m_animationPlayer.play(m_animations.idle, true);
+        applyAnimationFrame();
+    }
+}
+
+const Animation::Clip& Hero::activeMovementClip() const
+{
+    const bool moving = m_velocity.x != 0.0f || m_velocity.y != 0.0f;
+    if (moving && m_animations.run.isValid())
+    {
+        return m_animations.run;
+    }
+
+    return m_animations.idle;
+}
+
+void Hero::applyAnimationFrame()
+{
+    std::shared_ptr<const sf::Texture> texture = m_animationPlayer.currentTexture();
+    if (!texture)
+    {
+        return;
+    }
+
+    m_texture = std::move(texture);
+    m_textureRect = m_animationPlayer.currentFrameRect();
+}
+
+sf::Vector2f Hero::drawPosition() const
+{
+    const sf::Vector2f currentSize{
+        static_cast<float>(m_textureRect.size.x) * m_scale.x,
+        static_cast<float>(m_textureRect.size.y) * m_scale.y,
+    };
+
+    return {
+        m_position.x - (currentSize.x - m_spawnVisualSize.x) * 0.5f,
+        m_position.y - (currentSize.y - m_spawnVisualSize.y) * 0.5f,
+    };
 }

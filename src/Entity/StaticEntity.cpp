@@ -2,6 +2,8 @@
 
 #include <SFML/Graphics/Sprite.hpp>
 
+#include <utility>
+
 namespace
 {
 sf::FloatRect scaledRect(const sf::FloatRect& rect, sf::Vector2f scale)
@@ -13,10 +15,10 @@ sf::FloatRect scaledRect(const sf::FloatRect& rect, sf::Vector2f scale)
 }
 }
 
-StaticEntity::StaticEntity(const EntitySpawn& spawn, const sf::Texture* texture)
+StaticEntity::StaticEntity(const EntitySpawn& spawn, std::shared_ptr<const sf::Texture> texture)
     : m_identifier(spawn.identifier),
       m_currentLevel(spawn.currentLevel),
-      m_texture(texture),
+      m_texture(std::move(texture)),
       m_textureRect(spawn.textureRect),
       m_scale(spawn.scale),
       m_standingLocalOffset(spawn.standingPoint - spawn.position),

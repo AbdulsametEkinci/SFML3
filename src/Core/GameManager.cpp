@@ -1,6 +1,7 @@
 #include "GameManager.hpp"
 
 #include "../Entity/EntityFactory.hpp"
+#include "../Entity/HeroAnimationResources.hpp"
 #include "../Map/LdtkWorldLoader.hpp"
 #include "../Map/TerrainAlgorithms.hpp"
 #include "../Physics/GridCollision.hpp"
@@ -10,6 +11,18 @@
 #include <cmath>
 #include <iostream>
 #include <set>
+
+namespace
+{
+bool loadHeroAnimationTextures(TextureManager& textures)
+{
+    return textures.load(HeroAnimationResources::idleTextureId, HeroAnimationResources::idlePath)
+           && textures.load(HeroAnimationResources::runTextureId, HeroAnimationResources::runPath)
+           && textures.load(HeroAnimationResources::guardTextureId, HeroAnimationResources::guardPath)
+           && textures.load(HeroAnimationResources::attack1TextureId, HeroAnimationResources::attack1Path)
+           && textures.load(HeroAnimationResources::attack2TextureId, HeroAnimationResources::attack2Path);
+}
+}
 
 bool GameManager::initialize()
 {
@@ -46,6 +59,11 @@ bool GameManager::initialize()
             std::cerr << "[GameManager] Missing required tileset " << tileset.uid << "\n";
             return false;
         }
+    }
+
+    if (!loadHeroAnimationTextures(m_textures))
+    {
+        return false;
     }
 
 //    heroSpawn.position.x += 192.0f;
