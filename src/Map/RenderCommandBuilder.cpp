@@ -86,6 +86,18 @@ std::vector<DrawCommand> RenderCommandBuilder::build(
         command.stableOrder = actor.stableOrder;
         command.dynamicEntity = actor.entity;
 
+        const auto beforeAnchorOrder = sceneCommandOrders.find(actor.drawBefore);
+        if (actor.drawBefore && beforeAnchorOrder != sceneCommandOrders.end())
+        {
+            command.orderBand = DrawOrderBand::SceneEntity;
+            command.level = actor.drawBefore->getCurrentLevel();
+            command.sortY = actor.drawBefore->getSortY();
+            command.orderGroup = beforeAnchorOrder->second;
+            command.orderWithinGroup = -1;
+            commands.push_back(command);
+            continue;
+        }
+
         std::optional<DrawCommand> anchoredCommand;
         const auto anchorOrder = sceneCommandOrders.find(actor.drawAfter);
         if (actor.drawAfter && anchorOrder != sceneCommandOrders.end())
@@ -97,22 +109,6 @@ std::vector<DrawCommand> RenderCommandBuilder::build(
             candidate.orderGroup = anchorOrder->second;
             candidate.orderWithinGroup = 1;
             anchoredCommand = candidate;
-        }
-
-        if (actor.drawAfterPackage &&
-            std::find(packages.begin(), packages.end(), actor.drawAfterPackage) != packages.end())
-        {
-            DrawCommand candidate = command;
-            candidate.orderBand = DrawOrderBand::Package;
-            candidate.level = actor.drawAfterPackage->targetLevel;
-            candidate.sortY = actor.drawAfterPackage->sortY;
-            candidate.orderGroup = actor.drawAfterPackage->stableOrder;
-            candidate.orderWithinGroup = 1;
-
-            if (!anchoredCommand || m_orderPolicy.drawCommandDrawsBefore(*anchoredCommand, candidate))
-            {
-                anchoredCommand = candidate;
-            }
         }
 
         if (anchoredCommand)

@@ -169,6 +169,7 @@
     <ClCompile Include="src\Map\TextureManager.cpp" />
     <ClCompile Include="src\Map\TraversalGeometry.cpp" />
     <ClCompile Include="src\Physics\GridCollision.cpp" />
+    <ClCompile Include="src\Physics\TraversalSystem.cpp" />
     <ClCompile Include="src\Utility\SimpleJson.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -200,6 +201,7 @@
     <ClInclude Include="src\Map\TextureManager.hpp" />
     <ClInclude Include="src\Map\TraversalGeometry.hpp" />
     <ClInclude Include="src\Physics\GridCollision.hpp" />
+    <ClInclude Include="src\Physics\TraversalSystem.hpp" />
     <ClInclude Include="src\Utility\SimpleJson.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

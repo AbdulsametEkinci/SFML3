@@ -5,7 +5,6 @@
 #include "../Entity/HeroAnimationResources.hpp"
 #include "../Map/LdtkWorldLoader.hpp"
 #include "../Map/TerrainAlgorithms.hpp"
-#include "../Map/TraversalGeometry.hpp"
 #include "../Physics/GridCollision.hpp"
 
 #include <SFML/Window/Keyboard.hpp>
@@ -13,8 +12,6 @@
 #include <cstdlib>
 #include <cmath>
 #include <iostream>
-#include <limits>
-#include <optional>
 #include <set>
 #include <string>
 
@@ -54,105 +51,6 @@ WanderController::Settings wanderSettingsFor(const EntitySpawn& spawn)
 bool shouldWander(const EntitySpawn& spawn)
 {
     return spawn.identifier == "Sheep" || spawn.identifier == "AI_Unit";
-}
-
-sf::Vector2f collisionCenter(const BaseEntity& entity)
-{
-    const sf::FloatRect collision = entity.getWorldCollisionRect();
-    return {
-        collision.position.x + collision.size.x * 0.5f,
-        collision.position.y + collision.size.y * 0.5f,
-    };
-}
-
-sf::FloatRect translatedCollision(const BaseEntity& entity, sf::Vector2f displacement)
-{
-    sf::FloatRect collision = entity.getWorldCollisionRect();
-    collision.position += displacement;
-    return collision;
-}
-
-bool rectsOverlap(const sf::FloatRect& lhs, const sf::FloatRect& rhs)
-{
-    return lhs.position.x < rhs.position.x + rhs.size.x && lhs.position.x + lhs.size.x > rhs.position.x &&
-           lhs.position.y < rhs.position.y + rhs.size.y && lhs.position.y + lhs.size.y > rhs.position.y;
-}
-
-GridPos cellAtPoint(sf::Vector2f point, int gridSize)
-{
-    if (gridSize <= 0)
-    {
-        return {};
-    }
-
-    return {
-        static_cast<int>(std::floor(point.x / static_cast<float>(gridSize))),
-        static_cast<int>(std::floor(point.y / static_cast<float>(gridSize))),
-    };
-}
-
-bool cellsAreNear(GridPos lhs, GridPos rhs)
-{
-    return std::abs(lhs.x - rhs.x) <= 1 && std::abs(lhs.y - rhs.y) <= 1;
-}
-
-float distanceSquared(sf::Vector2f lhs, sf::Vector2f rhs)
-{
-    const sf::Vector2f delta = lhs - rhs;
-    return delta.x * delta.x + delta.y * delta.y;
-}
-
-sf::Vector2f normalizedOrZero(sf::Vector2f vector)
-{
-    const float length = std::sqrt(vector.x * vector.x + vector.y * vector.y);
-    if (length <= 0.0001f)
-    {
-        return {};
-    }
-
-    return {vector.x / length, vector.y / length};
-}
-
-float signedDepthTowardInterior(
-    const LineSegment& boundary,
-    sf::Vector2f interiorReference,
-    sf::Vector2f point)
-{
-    const float referenceSide = TraversalGeometry::sideOf(boundary, interiorReference);
-    const float direction = referenceSide >= 0.0f ? 1.0f : -1.0f;
-    return TraversalGeometry::sideOf(boundary, point) * direction;
-}
-
-bool movesTowardInterior(
-    const LineSegment& boundary,
-    sf::Vector2f interiorReference,
-    sf::Vector2f currentPoint,
-    sf::Vector2f candidatePoint)
-{
-    constexpr float movementEpsilon = 0.001f;
-    return signedDepthTowardInterior(boundary, interiorReference, candidatePoint) >
-           signedDepthTowardInterior(boundary, interiorReference, currentPoint) + movementEpsilon;
-}
-
-bool pointIsBelowOffset(const TraversalSurface& surface, sf::Vector2f point)
-{
-    constexpr float tolerance = 0.001f;
-    return TraversalGeometry::sideOf(surface.offset, point) >= -tolerance;
-}
-
-bool outsideThrough(const LineSegment& boundary, sf::Vector2f interiorReference, sf::Vector2f point)
-{
-    constexpr float tolerance = 0.5f;
-    return signedDepthTowardInterior(boundary, interiorReference, point) < -tolerance;
-}
-
-bool collisionHitsSideWall(
-    const sf::FloatRect& collision,
-    CollisionShape shape,
-    const TraversalSurface& surface)
-{
-    return TraversalGeometry::overlaps(collision, shape, surface.sideA) ||
-           TraversalGeometry::overlaps(collision, shape, surface.sideB);
 }
 }
 
@@ -212,8 +110,7 @@ bool GameManager::initialize()
 
     m_sceneEntities.clear();
     m_wanderingEntities.clear();
-    m_traversalEntities.clear();
-    m_activeTraversals.clear();
+    m_traversalSystem.clear();
     for (const EntitySpawn& spawn : m_map.entitySpawns)
     {
         std::unique_ptr<SceneEntity> entity = EntityFactory::createEntity(spawn, m_textures);
@@ -237,7 +134,7 @@ bool GameManager::initialize()
 
         if (entity->hasTraversalSurface())
         {
-            m_traversalEntities.push_back(entity.get());
+            m_traversalSystem.registerSurface(*entity);
         }
 
         m_sceneEntities.push_back(std::move(entity));
@@ -270,7 +167,7 @@ void GameManager::handleEvent(const sf::Event& event, sf::RenderWindow& window)
         {
             if (m_hero && TerrainAlgorithms::findCollisionMask(m_map, 0))
             {
-                m_activeTraversals.erase(m_hero.get());
+                m_traversalSystem.cancel(*m_hero);
                 m_hero->setCurrentLevel(0);
                 std::cout << "[Debug] Hero currentLevel=0\n";
             }
@@ -279,7 +176,7 @@ void GameManager::handleEvent(const sf::Event& event, sf::RenderWindow& window)
         {
             if (m_hero && TerrainAlgorithms::findCollisionMask(m_map, 1))
             {
-                m_activeTraversals.erase(m_hero.get());
+                m_traversalSystem.cancel(*m_hero);
                 m_hero->setCurrentLevel(1);
                 std::cout << "[Debug] Hero currentLevel=1\n";
             }
@@ -288,7 +185,7 @@ void GameManager::handleEvent(const sf::Event& event, sf::RenderWindow& window)
         {
             if (m_hero && TerrainAlgorithms::findCollisionMask(m_map, 2))
             {
-                m_activeTraversals.erase(m_hero.get());
+                m_traversalSystem.cancel(*m_hero);
                 m_hero->setCurrentLevel(2);
                 std::cout << "[Debug] Hero currentLevel=2\n";
             }
@@ -368,8 +265,8 @@ void GameManager::render(sf::RenderTarget& target) const
             m_hero->getCurrentLevel(),
             m_hero->getSortY(),
             0,
-            findTraversalRenderAfterAnchor(*m_hero),
-            findTraversalRenderAfterPackage(*m_hero),
+            nullptr,
+            m_traversalSystem.renderAfterAnchor(*m_hero),
         });
 
     std::size_t stableOrder = 1;
@@ -383,102 +280,13 @@ void GameManager::render(sf::RenderTarget& target) const
                     wanderer.entity->getCurrentLevel(),
                     wanderer.entity->getSortY(),
                     stableOrder++,
-                    findTraversalRenderAfterAnchor(*wanderer.entity),
-                    findTraversalRenderAfterPackage(*wanderer.entity),
+                    nullptr,
+                    m_traversalSystem.renderAfterAnchor(*wanderer.entity),
                 });
         }
     }
 
     m_renderer.draw(target, m_map, m_textures, *m_hero, m_sceneEntities, dynamicActors, m_debugOverlay);
-}
-
-const BaseEntity* GameManager::findTraversalRenderAfterAnchor(const BaseEntity& actor) const
-{
-    const auto active = m_activeTraversals.find(&actor);
-    if (active == m_activeTraversals.end() || !active->second.anchor)
-    {
-        return nullptr;
-    }
-
-    return active->second.anchor;
-}
-
-const OccluderGroup* GameManager::findTraversalRenderAfterPackage(const BaseEntity& actor) const
-{
-    const auto active = m_activeTraversals.find(&actor);
-    if (active == m_activeTraversals.end() || !active->second.anchor)
-    {
-        return nullptr;
-    }
-
-    const std::optional<TraversalSurface> surface = active->second.anchor->getWorldTraversalSurface();
-    if (!surface)
-    {
-        return nullptr;
-    }
-
-    return findTraversalExitPackage(*surface, active->second.anchor->getCurrentLevel());
-}
-
-const OccluderGroup* GameManager::findTraversalExitPackage(const TraversalSurface& surface, int lowerLevel) const
-{
-    const int upperLevel = lowerLevel + 1;
-    const sf::Vector2f entranceMidpoint = TraversalGeometry::midpoint(surface.entrance);
-    const sf::Vector2f exitMidpoint = TraversalGeometry::midpoint(surface.exit);
-    const sf::Vector2f exitDirection = normalizedOrZero(exitMidpoint - entranceMidpoint);
-    const sf::Vector2f samplePoint = exitMidpoint + exitDirection * (static_cast<float>(m_map.gridSize) * 0.5f);
-    const GridPos sampleCell = cellAtPoint(samplePoint, m_map.gridSize);
-
-    const OccluderGroup* bestPackage = nullptr;
-    float bestDistance = std::numeric_limits<float>::max();
-    for (const OccluderGroup& package : m_map.occluderGroups)
-    {
-        if (package.targetLevel != lowerLevel || package.sourceLevel != upperLevel)
-        {
-            continue;
-        }
-
-        for (const VisualTile* tile : package.visualTiles)
-        {
-            if (!tile || tile->levelIndex != upperLevel || !cellsAreNear(tile->cell, sampleCell))
-            {
-                continue;
-            }
-
-            const sf::Vector2f tileCenter{
-                tile->position.x + static_cast<float>(m_map.gridSize) * 0.5f,
-                tile->position.y + static_cast<float>(m_map.gridSize) * 0.5f,
-            };
-            const float distance = distanceSquared(samplePoint, tileCenter);
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                bestPackage = &package;
-            }
-        }
-    }
-
-    if (bestPackage)
-    {
-        return bestPackage;
-    }
-
-    for (const OccluderGroup& package : m_map.occluderGroups)
-    {
-        if (package.targetLevel != lowerLevel || package.sourceLevel != upperLevel)
-        {
-            continue;
-        }
-
-        const float distance = std::abs(package.sortY - exitMidpoint.y);
-        if (distance < bestDistance)
-        {
-            bestDistance = distance;
-            bestPackage = &package;
-        }
-    }
-
-    return bestPackage;
 }
 
 void GameManager::moveDynamicEntity(
@@ -487,35 +295,13 @@ void GameManager::moveDynamicEntity(
     float dt,
     const BaseEntity* extraBlocker)
 {
-    const auto active = m_activeTraversals.find(&entity);
-    if (active != m_activeTraversals.end())
+    if (m_traversalSystem.moveIfActive(entity, velocity, dt))
     {
-        if (active->second.anchor)
-        {
-            if (const std::optional<TraversalSurface> surface = active->second.anchor->getWorldTraversalSurface())
-            {
-                moveEntityOnTraversal(entity, velocity, dt, *surface);
-                updateTraversalExit(entity, active->second);
-                return;
-            }
-        }
-
-        m_activeTraversals.erase(active);
+        return;
     }
 
-    if (const SceneEntity* entry = findTraversalEntry(entity, velocity, dt))
+    if (m_traversalSystem.tryEnter(entity, velocity, dt))
     {
-        const int entryLevel = entity.getCurrentLevel();
-        ActiveTraversal& traversal = m_activeTraversals[&entity];
-        traversal.anchor = entry;
-        traversal.entryLevel = entryLevel;
-
-        entity.setCurrentLevel(entry->getCurrentLevel());
-        if (const std::optional<TraversalSurface> surface = entry->getWorldTraversalSurface())
-        {
-            moveEntityOnTraversal(entity, velocity, dt, *surface);
-            updateTraversalExit(entity, traversal);
-        }
         return;
     }
 
@@ -559,170 +345,5 @@ bool GameManager::canOccupyMapCollision(
 
 bool GameManager::hitsTraversalGroundBarrier(const BaseEntity& entity) const
 {
-    for (const SceneEntity* anchor : m_traversalEntities)
-    {
-        if (!anchor || entity.getCurrentLevel() != anchor->getCurrentLevel())
-        {
-            continue;
-        }
-
-        const std::optional<TraversalSurface> surface = anchor->getWorldTraversalSurface();
-        if (!surface || !rectsOverlap(entity.getWorldCollisionRect(), surface->bounds))
-        {
-            continue;
-        }
-
-        if (TraversalGeometry::overlaps(entity.getWorldCollisionRect(), entity.getCollisionShape(), surface->offset) ||
-            TraversalGeometry::overlaps(entity.getWorldCollisionRect(), entity.getCollisionShape(), surface->ground))
-        {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-const SceneEntity* GameManager::findTraversalEntry(
-    const BaseEntity& entity,
-    sf::Vector2f velocity,
-    float dt) const
-{
-    if (velocity.x == 0.0f && velocity.y == 0.0f)
-    {
-        return nullptr;
-    }
-
-    const sf::Vector2f currentCenter = collisionCenter(entity);
-    const sf::Vector2f displacement{velocity.x * dt, velocity.y * dt};
-    const sf::FloatRect candidateCollision = translatedCollision(entity, displacement);
-    const sf::Vector2f candidateCenter{
-        candidateCollision.position.x + candidateCollision.size.x * 0.5f,
-        candidateCollision.position.y + candidateCollision.size.y * 0.5f,
-    };
-
-    for (const SceneEntity* anchor : m_traversalEntities)
-    {
-        if (!anchor)
-        {
-            continue;
-        }
-
-        const std::optional<TraversalSurface> surface = anchor->getWorldTraversalSurface();
-        if (!surface || !rectsOverlap(candidateCollision, surface->bounds))
-        {
-            continue;
-        }
-
-        if (!TraversalGeometry::overlaps(candidateCollision, entity.getCollisionShape(), *surface))
-        {
-            continue;
-        }
-
-        const int lowerLevel = anchor->getCurrentLevel();
-        if (entity.getCurrentLevel() == lowerLevel)
-        {
-            if (!pointIsBelowOffset(*surface, candidateCenter))
-            {
-                continue;
-            }
-
-            const bool touchesEntrance =
-                TraversalGeometry::overlaps(candidateCollision, entity.getCollisionShape(), surface->entrance);
-            const bool crossesEntrance =
-                outsideThrough(surface->entrance, TraversalGeometry::midpoint(surface->exit), currentCenter) &&
-                !outsideThrough(surface->entrance, TraversalGeometry::midpoint(surface->exit), candidateCenter);
-            if ((touchesEntrance || crossesEntrance) &&
-                movesTowardInterior(surface->entrance, TraversalGeometry::midpoint(surface->exit), currentCenter, candidateCenter))
-            {
-                return anchor;
-            }
-        }
-        else if (entity.getCurrentLevel() == lowerLevel + 1)
-        {
-            const bool touchesExit =
-                TraversalGeometry::overlaps(candidateCollision, entity.getCollisionShape(), surface->exit);
-            const bool crossesExit =
-                outsideThrough(surface->exit, TraversalGeometry::midpoint(surface->entrance), currentCenter) &&
-                !outsideThrough(surface->exit, TraversalGeometry::midpoint(surface->entrance), candidateCenter);
-            if ((touchesExit || crossesExit) &&
-                movesTowardInterior(surface->exit, TraversalGeometry::midpoint(surface->entrance), currentCenter, candidateCenter))
-            {
-                return anchor;
-            }
-        }
-    }
-
-    return nullptr;
-}
-
-void GameManager::moveEntityOnTraversal(
-    BaseEntity& entity,
-    sf::Vector2f velocity,
-    float dt,
-    const TraversalSurface& surface) const
-{
-    const auto canOccupyTraversal = [&entity, &surface]()
-    {
-        return !collisionHitsSideWall(entity.getWorldCollisionRect(), entity.getCollisionShape(), surface);
-    };
-
-    const sf::Vector2f start = entity.getPosition();
-
-    entity.setPosition({start.x + velocity.x * dt, start.y});
-    if (!canOccupyTraversal())
-    {
-        entity.setPosition(start);
-    }
-
-    const sf::Vector2f afterX = entity.getPosition();
-    entity.setPosition({afterX.x, afterX.y + velocity.y * dt});
-    if (!canOccupyTraversal())
-    {
-        entity.setPosition(afterX);
-    }
-}
-
-void GameManager::updateTraversalExit(BaseEntity& entity, ActiveTraversal& traversal)
-{
-    if (!traversal.anchor)
-    {
-        m_activeTraversals.erase(&entity);
-        return;
-    }
-
-    const std::optional<TraversalSurface> surface = traversal.anchor->getWorldTraversalSurface();
-    if (!surface)
-    {
-        m_activeTraversals.erase(&entity);
-        return;
-    }
-
-    const int lowerLevel = traversal.anchor->getCurrentLevel();
-    const sf::Vector2f center = collisionCenter(entity);
-    const bool overlapsSurface =
-        TraversalGeometry::overlaps(entity.getWorldCollisionRect(), entity.getCollisionShape(), *surface);
-    entity.setCurrentLevel(lowerLevel);
-
-    if (overlapsSurface)
-    {
-        return;
-    }
-
-    const int upperLevel = lowerLevel + 1;
-    if (outsideThrough(surface->exit, TraversalGeometry::midpoint(surface->entrance), center))
-    {
-        entity.setCurrentLevel(upperLevel);
-        m_activeTraversals.erase(&entity);
-        return;
-    }
-
-    if (outsideThrough(surface->entrance, TraversalGeometry::midpoint(surface->exit), center))
-    {
-        entity.setCurrentLevel(lowerLevel);
-        m_activeTraversals.erase(&entity);
-        return;
-    }
-
-    entity.setCurrentLevel(traversal.entryLevel);
-    m_activeTraversals.erase(&entity);
+    return m_traversalSystem.hitsGroundBarrier(entity);
 }

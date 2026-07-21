@@ -30,8 +30,8 @@ struct DynamicDrawActor
     int level = 0;
     float sortY = 0.0f;
     std::size_t stableOrder = 0;
+    const BaseEntity* drawBefore = nullptr;
     const BaseEntity* drawAfter = nullptr;
-    const OccluderGroup* drawAfterPackage = nullptr;
 };
 
 struct DrawCommand

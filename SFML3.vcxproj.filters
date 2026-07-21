@@ -125,6 +125,9 @@
     <ClCompile Include="src\Physics\GridCollision.cpp">
       <Filter>Source Files\Physics</Filter>
     </ClCompile>
+    <ClCompile Include="src\Physics\TraversalSystem.cpp">
+      <Filter>Source Files\Physics</Filter>
+    </ClCompile>
     <ClCompile Include="src\Utility\SimpleJson.cpp">
       <Filter>Source Files\Utility</Filter>
     </ClCompile>
@@ -212,6 +215,9 @@
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Physics\GridCollision.hpp">
+      <Filter>Header Files\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Physics\TraversalSystem.hpp">
       <Filter>Header Files\Physics</Filter>
     </ClInclude>
     <ClInclude Include="src\Utility\SimpleJson.hpp">
