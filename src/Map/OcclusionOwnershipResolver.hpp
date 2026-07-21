@@ -21,7 +21,7 @@ public:
 
     [[nodiscard]] PackageOwnership resolve(
         const std::vector<const OccluderGroup*>& packages,
-        const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+        const std::vector<const BaseEntity*>& sceneEntities,
         int contextLevel,
         int gridSize) const;
 
@@ -31,7 +31,7 @@ private:
         int contextLevel) const;
     [[nodiscard]] PackageEntityOwners collectEntityOwners(
         const std::vector<const OccluderGroup*>& packages,
-        const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+        const std::vector<const BaseEntity*>& sceneEntities,
         int contextLevel,
         int gridSize) const;
 

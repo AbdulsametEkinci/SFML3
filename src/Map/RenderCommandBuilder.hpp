@@ -15,7 +15,7 @@ public:
 
     [[nodiscard]] std::vector<DrawCommand> build(
         const std::vector<const OccluderGroup*>& packages,
-        const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+        const std::vector<const BaseEntity*>& sceneEntities,
         const std::vector<DynamicDrawActor>& dynamicActors,
         const PackageEntityOwners& packageEntityOwners) const;
 

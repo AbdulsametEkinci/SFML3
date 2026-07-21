@@ -21,6 +21,8 @@ public:
     [[nodiscard]] virtual CollisionShape getCollisionShape() const = 0;
     [[nodiscard]] virtual float getSortY() const = 0;
     [[nodiscard]] virtual int getCurrentLevel() const = 0;
+    virtual void setCurrentLevel(int level) = 0;
+    [[nodiscard]] virtual bool blocksMovement() const = 0;
 
 protected:
     sf::Vector2f m_position;

@@ -1,11 +1,15 @@
 #include "MapDebugRenderer.hpp"
 
 #include "TerrainAlgorithms.hpp"
+#include "TraversalGeometry.hpp"
+#include "../Entity/SceneEntity.hpp"
 
 #include <SFML/Graphics/CircleShape.hpp>
+#include <SFML/Graphics/ConvexShape.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace
 {
@@ -66,6 +70,37 @@ void drawSortMarker(sf::RenderTarget& target, float sortY, const sf::FloatRect& 
     marker.setPosition({anchor.position.x + anchor.size.x * 0.5f - width * 0.5f, sortY - 1.0f});
     marker.setFillColor(color);
     target.draw(marker);
+}
+
+void drawHorizontalSegment(sf::RenderTarget& target, const LineSegment& segment, sf::Color color)
+{
+    sf::RectangleShape line;
+    line.setSize({std::abs(segment.end.x - segment.start.x), 2.0f});
+    line.setPosition({std::min(segment.start.x, segment.end.x), segment.start.y - 1.0f});
+    line.setFillColor(color);
+    target.draw(line);
+}
+
+void drawTraversalSurface(
+    sf::RenderTarget& target,
+    const TraversalSurface& surface,
+    bool active)
+{
+    const auto points = TraversalGeometry::polygon(surface);
+    sf::ConvexShape polygon;
+    polygon.setPointCount(points.size());
+    for (std::size_t i = 0; i < points.size(); ++i)
+    {
+        polygon.setPoint(i, points[i]);
+    }
+
+    polygon.setFillColor(active ? sf::Color(64, 255, 168, 68) : sf::Color(64, 196, 255, 42));
+    polygon.setOutlineColor(active ? sf::Color(64, 255, 168, 230) : sf::Color(64, 196, 255, 190));
+    polygon.setOutlineThickness(2.0f);
+    target.draw(polygon);
+
+    drawHorizontalSegment(target, surface.offset, sf::Color(255, 216, 64, 230));
+    drawHorizontalSegment(target, surface.ground, sf::Color(255, 112, 64, 230));
 }
 }
 
@@ -151,6 +186,19 @@ void MapDebugRenderer::draw(
             entity->getSortY(),
             collision,
             currentLevel ? sf::Color(32, 224, 255, 210) : sf::Color(120, 148, 255, 120));
+
+        const auto* sceneEntity = dynamic_cast<const SceneEntity*>(entity.get());
+        if (sceneEntity)
+        {
+            const std::optional<TraversalSurface> surface = sceneEntity->getWorldTraversalSurface();
+            if (surface)
+            {
+                const bool active =
+                    sceneEntity->getCurrentLevel() == hero.getCurrentLevel() &&
+                    TraversalGeometry::overlaps(hero.getWorldCollisionRect(), hero.getCollisionShape(), *surface);
+                drawTraversalSurface(target, *surface, active);
+            }
+        }
     }
 
     const sf::FloatRect collision = hero.getWorldCollisionRect();

@@ -10,7 +10,7 @@ namespace MapRender
 struct RenderScene
 {
     const MapRuntime& map;
-    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities;
+    const std::vector<const BaseEntity*>& sceneEntities;
     const std::vector<DynamicDrawActor>& dynamicActors;
     int contextLevel = 0;
 };

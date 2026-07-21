@@ -7,7 +7,10 @@ SceneEntity::SceneEntity(const EntitySpawn& spawn, std::shared_ptr<const sf::Tex
       m_currentLevel(spawn.currentLevel),
       m_renderer(std::move(texture), spawn.textureRect, spawn.scale),
       m_collision(spawn.collisionShape, spawn.collisionLocalRect, spawn.scale),
-      m_standingLocalOffset(spawn.standingPoint - spawn.position)
+      m_scale(spawn.scale),
+      m_standingLocalOffset(spawn.standingPoint - spawn.position),
+      m_traversalSurface(spawn.traversalSurface),
+      m_blocksMovement(spawn.blocksMovement)
 {
     m_position = spawn.position;
 }
@@ -55,9 +58,57 @@ int SceneEntity::getCurrentLevel() const
     return m_currentLevel;
 }
 
+void SceneEntity::setCurrentLevel(int level)
+{
+    m_currentLevel = level;
+}
+
+bool SceneEntity::blocksMovement() const
+{
+    return m_blocksMovement;
+}
+
 const std::string& SceneEntity::getIdentifier() const
 {
     return m_identifier;
+}
+
+bool SceneEntity::hasTraversalSurface() const
+{
+    return m_traversalSurface.has_value();
+}
+
+std::optional<TraversalSurface> SceneEntity::getWorldTraversalSurface() const
+{
+    if (!m_traversalSurface)
+    {
+        return std::nullopt;
+    }
+
+    const auto toWorld = [this](sf::Vector2f local)
+    {
+        return sf::Vector2f{
+            m_position.x + local.x * m_scale.x,
+            m_position.y + local.y * m_scale.y,
+        };
+    };
+
+    TraversalSurface world = *m_traversalSurface;
+    world.sideA.start = toWorld(world.sideA.start);
+    world.sideA.end = toWorld(world.sideA.end);
+    world.sideB.start = toWorld(world.sideB.start);
+    world.sideB.end = toWorld(world.sideB.end);
+    world.entrance.start = toWorld(world.entrance.start);
+    world.entrance.end = toWorld(world.entrance.end);
+    world.exit.start = toWorld(world.exit.start);
+    world.exit.end = toWorld(world.exit.end);
+    world.offset.start = toWorld(world.offset.start);
+    world.offset.end = toWorld(world.offset.end);
+    world.ground.start = toWorld(world.ground.start);
+    world.ground.end = toWorld(world.ground.end);
+    world.bounds.position = toWorld(world.bounds.position);
+    world.bounds.size = {world.bounds.size.x * m_scale.x, world.bounds.size.y * m_scale.y};
+    return world;
 }
 
 void SceneEntity::setVelocity(sf::Vector2f velocity)

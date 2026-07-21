@@ -70,6 +70,16 @@ int Hero::getCurrentLevel() const
     return currentLevel;
 }
 
+void Hero::setCurrentLevel(int level)
+{
+    currentLevel = level;
+}
+
+bool Hero::blocksMovement() const
+{
+    return true;
+}
+
 void Hero::setVelocity(sf::Vector2f velocity)
 {
     m_velocity = velocity;

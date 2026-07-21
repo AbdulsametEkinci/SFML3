@@ -38,11 +38,20 @@ RenderPlan RenderPlanner::build(const RenderScene& scene) const
 {
     const RenderOrderPolicy orderPolicy;
     const std::vector<const OccluderGroup*> packages = collectPackages(scene.map, orderPolicy);
+    std::vector<const BaseEntity*> packageableEntities = scene.sceneEntities;
+    packageableEntities.reserve(scene.sceneEntities.size() + scene.dynamicActors.size());
+    for (const DynamicDrawActor& actor : scene.dynamicActors)
+    {
+        if (actor.entity && !actor.drawAfter && !actor.drawAfterPackage)
+        {
+            packageableEntities.push_back(actor.entity);
+        }
+    }
 
     const OcclusionOwnershipResolver ownershipResolver(orderPolicy);
     PackageOwnership ownership = ownershipResolver.resolve(
         packages,
-        scene.sceneEntities,
+        packageableEntities,
         scene.contextLevel,
         scene.map.gridSize);
 
@@ -52,7 +61,7 @@ RenderPlan RenderPlanner::build(const RenderScene& scene) const
 
     const PackageRenderListBuilder packageListBuilder(orderPolicy);
     PackageDrawCommandsByPackage packageCommands =
-        packageListBuilder.build(packages, scene.sceneEntities, ownership);
+        packageListBuilder.build(packages, packageableEntities, ownership);
 
     return RenderPlan(std::move(ownership.tileOwners), std::move(commands), std::move(packageCommands));
 }

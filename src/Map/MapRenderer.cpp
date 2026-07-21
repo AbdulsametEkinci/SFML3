@@ -5,6 +5,7 @@
 
 #include <SFML/Graphics/Sprite.hpp>
 
+#include <set>
 #include <vector>
 
 namespace
@@ -55,12 +56,31 @@ void MapRenderer::draw(
     const TextureManager& textures,
     const Hero& hero,
     const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+    const std::vector<MapRender::DynamicDrawActor>& dynamicActors,
     bool debugOverlay) const
 {
-    const std::vector<MapRender::DynamicDrawActor> dynamicActors = {
-        {&hero, hero.currentLevel, hero.getSortY(), 0},
-    };
-    const MapRender::RenderScene scene{map, sceneEntities, dynamicActors, hero.currentLevel};
+    std::set<const BaseEntity*> dynamicSceneEntitySet;
+    for (const MapRender::DynamicDrawActor& actor : dynamicActors)
+    {
+        if (actor.entity)
+        {
+            dynamicSceneEntitySet.insert(actor.entity);
+        }
+    }
+
+    std::vector<const BaseEntity*> packageableSceneEntities;
+    packageableSceneEntities.reserve(sceneEntities.size());
+    for (const std::unique_ptr<BaseEntity>& entity : sceneEntities)
+    {
+        if (!entity || dynamicSceneEntitySet.find(entity.get()) != dynamicSceneEntitySet.end())
+        {
+            continue;
+        }
+
+        packageableSceneEntities.push_back(entity.get());
+    }
+
+    const MapRender::RenderScene scene{map, packageableSceneEntities, dynamicActors, hero.currentLevel};
     const MapRender::RenderPlanner planner;
     const MapRender::RenderPlan plan = planner.build(scene);
 

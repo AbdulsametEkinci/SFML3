@@ -30,6 +30,8 @@ public:
     [[nodiscard]] CollisionShape getCollisionShape() const override;
     [[nodiscard]] float getSortY() const override;
     [[nodiscard]] int getCurrentLevel() const override;
+    void setCurrentLevel(int level) override;
+    [[nodiscard]] bool blocksMovement() const override;
 
     void setVelocity(sf::Vector2f velocity);
     [[nodiscard]] sf::Vector2f getVelocity() const;

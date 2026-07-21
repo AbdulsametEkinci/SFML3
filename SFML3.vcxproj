@@ -167,6 +167,7 @@
     <ClCompile Include="src\Map\TerrainAlgorithms.cpp" />
     <ClCompile Include="src\Map\TerrainGeometry.cpp" />
     <ClCompile Include="src\Map\TextureManager.cpp" />
+    <ClCompile Include="src\Map\TraversalGeometry.cpp" />
     <ClCompile Include="src\Physics\GridCollision.cpp" />
     <ClCompile Include="src\Utility\SimpleJson.cpp" />
   </ItemGroup>
@@ -197,6 +198,7 @@
     <ClInclude Include="src\Map\TerrainBuilders.hpp" />
     <ClInclude Include="src\Map\TerrainGeometry.hpp" />
     <ClInclude Include="src\Map\TextureManager.hpp" />
+    <ClInclude Include="src\Map\TraversalGeometry.hpp" />
     <ClInclude Include="src\Physics\GridCollision.hpp" />
     <ClInclude Include="src\Utility\SimpleJson.hpp" />
   </ItemGroup>

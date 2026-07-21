@@ -1,6 +1,7 @@
 #include "LdtkWorldLoader.hpp"
 
 #include "TerrainAlgorithms.hpp"
+#include "TraversalGeometry.hpp"
 #include "../Utility/SimpleJson.hpp"
 
 #include <SFML/Graphics/Rect.hpp>
@@ -12,6 +13,7 @@
 #include <iostream>
 #include <limits>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -418,6 +420,37 @@ CollisionArea parseCollisionArea(
     return fallback;
 }
 
+std::optional<TraversalSurface> makeTraversalSurface(
+    const std::string& identifier,
+    const sf::IntRect& entityTileRect)
+{
+    if (identifier != "Ramp" || entityTileRect.size.x <= 0 || entityTileRect.size.y <= 0)
+    {
+        return std::nullopt;
+    }
+
+    constexpr float rampEdgeSpacing = 64.0f;
+    const float width = static_cast<float>(entityTileRect.size.x);
+    const float height = static_cast<float>(entityTileRect.size.y);
+    const float edgeSpacing = std::min(rampEdgeSpacing, height);
+    const float offsetY = height - edgeSpacing;
+
+    const sf::Vector2f upperRight{width, 0.0f};
+    const sf::Vector2f lowerRight{width, edgeSpacing};
+    const sf::Vector2f lowerLeft{0.0f, height};
+    const sf::Vector2f upperLeft{0.0f, offsetY};
+
+    return TraversalSurface{
+        LineSegment{upperRight, upperLeft},
+        LineSegment{lowerRight, lowerLeft},
+        LineSegment{upperLeft, lowerLeft},
+        LineSegment{upperRight, lowerRight},
+        LineSegment{{0.0f, offsetY}, {width, offsetY}},
+        LineSegment{{0.0f, height}, {width, height}},
+        sf::FloatRect{{0.0f, 0.0f}, {width, height}},
+    };
+}
+
 CollisionArea parseHeroCollisionArea(const SimpleJson::Value& root, int tilesetUid, const sf::IntRect& heroTileRect)
 {
     return parseCollisionArea(root, tilesetUid, heroTileRect, fallbackHeroCollision());
@@ -793,6 +826,8 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
             spawn.currentLevel = entityLevel;
             readEntityVisual(entity, entityTileRects, entityTilesets, spawn.textureRect, spawn.tilesetUid);
             spawn.scale = readEntityScale(entity, spawn.textureRect, spawn.scale);
+            spawn.traversalSurface = makeTraversalSurface(spawn.identifier, spawn.textureRect);
+            spawn.blocksMovement = !spawn.traversalSurface.has_value();
             const CollisionArea collision = parseCollisionArea(
                 root,
                 spawn.tilesetUid,
@@ -801,6 +836,14 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
             spawn.collisionShape = collision.shape;
             spawn.collisionLocalRect = collision.localRect;
             spawn.standingPoint = collisionCenter(spawn.position, spawn.collisionLocalRect, spawn.scale);
+            if (spawn.traversalSurface)
+            {
+                const sf::Vector2f offsetMidpoint = TraversalGeometry::midpoint(spawn.traversalSurface->offset);
+                spawn.standingPoint = {
+                    spawn.position.x + offsetMidpoint.x * spawn.scale.x,
+                    spawn.position.y + offsetMidpoint.y * spawn.scale.y,
+                };
+            }
             outMap.entitySpawns.push_back(std::move(spawn));
         }
     }
@@ -824,7 +867,9 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                   << spawn.position.x << ", " << spawn.position.y << ") tileset=" << spawn.tilesetUid
                   << " collision shape=" << collisionShapeName(spawn.collisionShape) << " local rect=("
                   << spawn.collisionLocalRect.position.x << ", " << spawn.collisionLocalRect.position.y << ", "
-                  << spawn.collisionLocalRect.size.x << ", " << spawn.collisionLocalRect.size.y << ")\n";
+                  << spawn.collisionLocalRect.size.x << ", " << spawn.collisionLocalRect.size.y << ")"
+                  << " traversal=" << (spawn.traversalSurface ? "yes" : "no")
+                  << " blocksMovement=" << (spawn.blocksMovement ? "yes" : "no") << "\n";
     }
     return true;
 }

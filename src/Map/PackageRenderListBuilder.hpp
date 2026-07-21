@@ -16,13 +16,13 @@ public:
 
     [[nodiscard]] PackageDrawCommandsByPackage build(
         const std::vector<const OccluderGroup*>& packages,
-        const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+        const std::vector<const BaseEntity*>& sceneEntities,
         const PackageOwnership& ownership) const;
 
 private:
     [[nodiscard]] std::vector<PackageDrawCommand> buildPackageCommands(
         const OccluderGroup& package,
-        const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+        const std::vector<const BaseEntity*>& sceneEntities,
         const PackageOwnership& ownership) const;
     [[nodiscard]] bool packageOwnsTile(
         const PackageTileOwners& tileOwners,

@@ -201,7 +201,7 @@ bool canOccupyRect(const sf::FloatRect& rect, const CollisionMask& mask, int gri
 
 bool overlapsEntity(const BaseEntity& lhs, const BaseEntity& rhs)
 {
-    if (&lhs == &rhs || lhs.getCurrentLevel() != rhs.getCurrentLevel())
+    if (&lhs == &rhs || !rhs.blocksMovement() || lhs.getCurrentLevel() != rhs.getCurrentLevel())
     {
         return false;
     }

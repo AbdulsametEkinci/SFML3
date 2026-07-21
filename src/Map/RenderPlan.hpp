@@ -17,19 +17,31 @@ enum class DrawCommandKind
     DynamicEntity
 };
 
+enum class DrawOrderBand
+{
+    Package,
+    SceneEntity,
+    DynamicEntity
+};
+
 struct DynamicDrawActor
 {
     const BaseEntity* entity = nullptr;
     int level = 0;
     float sortY = 0.0f;
     std::size_t stableOrder = 0;
+    const BaseEntity* drawAfter = nullptr;
+    const OccluderGroup* drawAfterPackage = nullptr;
 };
 
 struct DrawCommand
 {
     DrawCommandKind kind = DrawCommandKind::Package;
+    DrawOrderBand orderBand = DrawOrderBand::Package;
     float sortY = 0.0f;
     int level = 0;
+    std::size_t orderGroup = 0;
+    int orderWithinGroup = 0;
     std::size_t stableOrder = 0;
     const OccluderGroup* package = nullptr;
     const BaseEntity* sceneEntity = nullptr;

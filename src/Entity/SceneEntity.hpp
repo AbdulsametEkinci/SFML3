@@ -8,6 +8,7 @@
 #include "../Map/MapRuntime.hpp"
 
 #include <memory>
+#include <optional>
 #include <string>
 
 class SceneEntity : public BaseEntity
@@ -28,7 +29,11 @@ public:
     [[nodiscard]] CollisionShape getCollisionShape() const override;
     [[nodiscard]] float getSortY() const override;
     [[nodiscard]] int getCurrentLevel() const override;
+    void setCurrentLevel(int level) override;
+    [[nodiscard]] bool blocksMovement() const override;
     [[nodiscard]] const std::string& getIdentifier() const;
+    [[nodiscard]] bool hasTraversalSurface() const;
+    [[nodiscard]] std::optional<TraversalSurface> getWorldTraversalSurface() const;
 
     void setVelocity(sf::Vector2f velocity);
     [[nodiscard]] sf::Vector2f getVelocity() const;
@@ -46,10 +51,13 @@ private:
     int m_currentLevel = 0;
     SpriteRenderer m_renderer;
     CollisionBody m_collision;
+    sf::Vector2f m_scale{1.0f, 1.0f};
     sf::Vector2f m_standingLocalOffset;
+    std::optional<TraversalSurface> m_traversalSurface;
     AnimationSet m_animations;
     Animation::Player m_animationPlayer;
     sf::Vector2f m_velocity;
     float m_speed = 80.0f;
     bool m_hasAnimations = false;
+    bool m_blocksMovement = true;
 };

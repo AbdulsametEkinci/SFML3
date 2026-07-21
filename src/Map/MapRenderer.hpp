@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MapRuntime.hpp"
+#include "RenderPlan.hpp"
 #include "TextureManager.hpp"
 #include "../Entity/BaseEntity.hpp"
 #include "../Entity/Hero.hpp"
@@ -19,5 +20,6 @@ public:
         const TextureManager& textures,
         const Hero& hero,
         const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+        const std::vector<MapRender::DynamicDrawActor>& dynamicActors,
         bool debugOverlay) const;
 };

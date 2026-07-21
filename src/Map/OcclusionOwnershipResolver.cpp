@@ -60,7 +60,7 @@ OcclusionOwnershipResolver::OcclusionOwnershipResolver(const RenderOrderPolicy& 
 
 PackageOwnership OcclusionOwnershipResolver::resolve(
     const std::vector<const OccluderGroup*>& packages,
-    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+    const std::vector<const BaseEntity*>& sceneEntities,
     int contextLevel,
     int gridSize) const
 {
@@ -97,13 +97,13 @@ PackageTileOwners OcclusionOwnershipResolver::collectTileOwners(
 
 PackageEntityOwners OcclusionOwnershipResolver::collectEntityOwners(
     const std::vector<const OccluderGroup*>& packages,
-    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+    const std::vector<const BaseEntity*>& sceneEntities,
     int contextLevel,
     int gridSize) const
 {
     PackageEntityOwners owners;
 
-    for (const std::unique_ptr<BaseEntity>& entity : sceneEntities)
+    for (const BaseEntity* entity : sceneEntities)
     {
         if (!entity || entity->getCurrentLevel() <= contextLevel)
         {
@@ -117,7 +117,7 @@ PackageEntityOwners OcclusionOwnershipResolver::collectEntityOwners(
                 continue;
             }
 
-            const auto inserted = owners.emplace(entity.get(), package);
+            const auto inserted = owners.emplace(entity, package);
             if (!inserted.second && m_orderPolicy.packageIsBetterOwner(*package, *inserted.first->second, contextLevel))
             {
                 inserted.first->second = package;

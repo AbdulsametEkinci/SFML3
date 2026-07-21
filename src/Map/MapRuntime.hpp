@@ -4,6 +4,7 @@
 #include <SFML/System/Vector2.hpp>
 
 #include <cstddef>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -25,6 +26,23 @@ struct GridPos
 {
     int x = 0;
     int y = 0;
+};
+
+struct LineSegment
+{
+    sf::Vector2f start;
+    sf::Vector2f end;
+};
+
+struct TraversalSurface
+{
+    LineSegment sideA;
+    LineSegment sideB;
+    LineSegment entrance;
+    LineSegment exit;
+    LineSegment offset;
+    LineSegment ground;
+    sf::FloatRect bounds;
 };
 
 inline bool operator==(const GridPos& lhs, const GridPos& rhs)
@@ -127,6 +145,8 @@ struct EntitySpawn
     sf::Vector2f scale{1.0f, 1.0f};
     CollisionShape collisionShape = CollisionShape::Rectangle;
     sf::FloatRect collisionLocalRect{{0.0f, 0.0f}, {0.0f, 0.0f}};
+    std::optional<TraversalSurface> traversalSurface;
+    bool blocksMovement = true;
 };
 
 struct MapRuntime

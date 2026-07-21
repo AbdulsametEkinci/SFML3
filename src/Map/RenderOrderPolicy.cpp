@@ -12,21 +12,6 @@ int packageContextPriority(const OccluderGroup& package, int contextLevel)
     return package.targetLevel < contextLevel ? 1 : 2;
 }
 
-int commandKindPriority(MapRender::DrawCommandKind kind)
-{
-    switch (kind)
-    {
-    case MapRender::DrawCommandKind::Package:
-        return 0;
-    case MapRender::DrawCommandKind::SceneEntity:
-        return 1;
-    case MapRender::DrawCommandKind::DynamicEntity:
-        return 2;
-    }
-
-    return 0;
-}
-
 int packageCommandKindPriority(MapRender::PackageDrawCommandKind kind)
 {
     switch (kind)
@@ -115,11 +100,19 @@ bool RenderOrderPolicy::drawCommandDrawsBefore(const DrawCommand& lhs, const Dra
         return lhs.sortY < rhs.sortY;
     }
 
-    const int lhsPriority = commandKindPriority(lhs.kind);
-    const int rhsPriority = commandKindPriority(rhs.kind);
-    if (lhsPriority != rhsPriority)
+    if (lhs.orderBand != rhs.orderBand)
     {
-        return lhsPriority < rhsPriority;
+        return lhs.orderBand < rhs.orderBand;
+    }
+
+    if (lhs.orderGroup != rhs.orderGroup)
+    {
+        return lhs.orderGroup < rhs.orderGroup;
+    }
+
+    if (lhs.orderWithinGroup != rhs.orderWithinGroup)
+    {
+        return lhs.orderWithinGroup < rhs.orderWithinGroup;
     }
 
     return lhs.stableOrder < rhs.stableOrder;

@@ -12,6 +12,12 @@
 namespace GridCollision
 {
 [[nodiscard]] bool canOccupyRect(const sf::FloatRect& rect, const CollisionMask& mask, int gridSize);
+[[nodiscard]] bool canOccupyWorldArea(
+    const BaseEntity& entity,
+    const CollisionMask& mask,
+    int gridSize,
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+    const BaseEntity* extraBlocker = nullptr);
 void moveEntityWithCollision(
     BaseEntity& entity,
     sf::Vector2f velocity,
