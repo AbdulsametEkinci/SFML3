@@ -32,23 +32,7 @@ private:
         WanderController controller;
     };
 
-    void moveDynamicEntity(
-        BaseEntity& entity,
-        sf::Vector2f velocity,
-        float dt,
-        const BaseEntity* extraBlocker = nullptr);
-    void moveEntityWithMapCollision(
-        BaseEntity& entity,
-        sf::Vector2f velocity,
-        float dt,
-        const CollisionMask& mask,
-        const BaseEntity* extraBlocker = nullptr) const;
-    [[nodiscard]] bool canOccupyMapCollision(
-        const BaseEntity& entity,
-        const CollisionMask& mask,
-        const BaseEntity* extraBlocker) const;
-    [[nodiscard]] bool hitsTraversalGroundBarrier(const BaseEntity& entity) const;
-
+    [[nodiscard]] std::vector<MapRender::DynamicDrawActor> buildDynamicDrawActors() const;
     MapRuntime m_map;
     TextureManager m_textures;
     MapRenderer m_renderer;

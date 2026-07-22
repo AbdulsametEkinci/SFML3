@@ -2,7 +2,6 @@
 
 #include "MapRuntime.hpp"
 #include "../Entity/BaseEntity.hpp"
-#include "../Entity/Hero.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
@@ -15,6 +14,7 @@ public:
     static void draw(
         sf::RenderTarget& target,
         const MapRuntime& map,
-        const Hero& hero,
+        const BaseEntity& focusEntity,
+        int contextLevel,
         const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities);
 };

@@ -5,7 +5,7 @@
 #include "../Entity/HeroAnimationResources.hpp"
 #include "../Map/LdtkWorldLoader.hpp"
 #include "../Map/TerrainAlgorithms.hpp"
-#include "../Physics/GridCollision.hpp"
+#include "../Physics/EntityMovementResolver.hpp"
 
 #include <SFML/Window/Keyboard.hpp>
 
@@ -225,8 +225,9 @@ void GameManager::update(float dt)
         input.y /= length;
     }
 
+    const EntityMovementResolver movementResolver(m_map, m_sceneEntities, m_traversalSystem);
     m_hero->setVelocity({input.x * m_hero->getSpeed(), input.y * m_hero->getSpeed()});
-    moveDynamicEntity(*m_hero, m_hero->getVelocity(), dt);
+    movementResolver.moveDynamicEntity(*m_hero, m_hero->getVelocity(), dt);
 
     m_hero->update(dt);
 
@@ -238,7 +239,7 @@ void GameManager::update(float dt)
         }
 
         wanderer.controller.update(*wanderer.entity, dt);
-        moveDynamicEntity(*wanderer.entity, wanderer.entity->getVelocity(), dt, m_hero.get());
+        movementResolver.moveDynamicEntity(*wanderer.entity, wanderer.entity->getVelocity(), dt, m_hero.get());
     }
 
     for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
@@ -257,6 +258,20 @@ void GameManager::render(sf::RenderTarget& target) const
         return;
     }
 
+    const std::vector<MapRender::DynamicDrawActor> dynamicActors = buildDynamicDrawActors();
+    m_renderer.draw(
+        target,
+        m_map,
+        m_textures,
+        m_hero->getCurrentLevel(),
+        *m_hero,
+        m_sceneEntities,
+        dynamicActors,
+        m_debugOverlay);
+}
+
+std::vector<MapRender::DynamicDrawActor> GameManager::buildDynamicDrawActors() const
+{
     std::vector<MapRender::DynamicDrawActor> dynamicActors;
     dynamicActors.reserve(m_wanderingEntities.size() + 1);
     dynamicActors.push_back(
@@ -286,64 +301,5 @@ void GameManager::render(sf::RenderTarget& target) const
         }
     }
 
-    m_renderer.draw(target, m_map, m_textures, *m_hero, m_sceneEntities, dynamicActors, m_debugOverlay);
-}
-
-void GameManager::moveDynamicEntity(
-    BaseEntity& entity,
-    sf::Vector2f velocity,
-    float dt,
-    const BaseEntity* extraBlocker)
-{
-    if (m_traversalSystem.moveIfActive(entity, velocity, dt))
-    {
-        return;
-    }
-
-    if (m_traversalSystem.tryEnter(entity, velocity, dt))
-    {
-        return;
-    }
-
-    if (const CollisionMask* mask = TerrainAlgorithms::findCollisionMask(m_map, entity.getCurrentLevel()))
-    {
-        moveEntityWithMapCollision(entity, velocity, dt, *mask, extraBlocker);
-    }
-}
-
-void GameManager::moveEntityWithMapCollision(
-    BaseEntity& entity,
-    sf::Vector2f velocity,
-    float dt,
-    const CollisionMask& mask,
-    const BaseEntity* extraBlocker) const
-{
-    const sf::Vector2f start = entity.getPosition();
-
-    entity.setPosition({start.x + velocity.x * dt, start.y});
-    if (!canOccupyMapCollision(entity, mask, extraBlocker))
-    {
-        entity.setPosition(start);
-    }
-
-    const sf::Vector2f afterX = entity.getPosition();
-    entity.setPosition({afterX.x, afterX.y + velocity.y * dt});
-    if (!canOccupyMapCollision(entity, mask, extraBlocker))
-    {
-        entity.setPosition(afterX);
-    }
-}
-
-bool GameManager::canOccupyMapCollision(
-    const BaseEntity& entity,
-    const CollisionMask& mask,
-    const BaseEntity* extraBlocker) const
-{
-    return GridCollision::canOccupyWorldArea(entity, mask, m_map.gridSize, m_sceneEntities, extraBlocker) &&
-           !hitsTraversalGroundBarrier(entity);
-}
-
-bool GameManager::hitsTraversalGroundBarrier(const BaseEntity& entity) const
-{
-    return m_traversalSystem.hitsGroundBarrier(entity);
+    return dynamicActors;
 }

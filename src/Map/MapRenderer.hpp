@@ -4,7 +4,6 @@
 #include "RenderPlan.hpp"
 #include "TextureManager.hpp"
 #include "../Entity/BaseEntity.hpp"
-#include "../Entity/Hero.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
@@ -18,7 +17,8 @@ public:
         sf::RenderTarget& target,
         const MapRuntime& map,
         const TextureManager& textures,
-        const Hero& hero,
+        int contextLevel,
+        const BaseEntity& focusEntity,
         const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
         const std::vector<MapRender::DynamicDrawActor>& dynamicActors,
         bool debugOverlay) const;

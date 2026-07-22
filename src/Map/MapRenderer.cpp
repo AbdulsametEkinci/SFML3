@@ -10,6 +10,47 @@
 
 namespace
 {
+struct PreparedRenderSceneEntities
+{
+    std::vector<const BaseEntity*> packageableSceneEntities;
+};
+
+std::set<const BaseEntity*> collectDynamicSceneEntities(
+    const std::vector<MapRender::DynamicDrawActor>& dynamicActors)
+{
+    std::set<const BaseEntity*> dynamicSceneEntitySet;
+    for (const MapRender::DynamicDrawActor& actor : dynamicActors)
+    {
+        if (actor.entity)
+        {
+            dynamicSceneEntitySet.insert(actor.entity);
+        }
+    }
+
+    return dynamicSceneEntitySet;
+}
+
+PreparedRenderSceneEntities prepareRenderSceneEntities(
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+    const std::vector<MapRender::DynamicDrawActor>& dynamicActors)
+{
+    const std::set<const BaseEntity*> dynamicSceneEntitySet = collectDynamicSceneEntities(dynamicActors);
+
+    PreparedRenderSceneEntities prepared;
+    prepared.packageableSceneEntities.reserve(sceneEntities.size());
+    for (const std::unique_ptr<BaseEntity>& entity : sceneEntities)
+    {
+        if (!entity || dynamicSceneEntitySet.find(entity.get()) != dynamicSceneEntitySet.end())
+        {
+            continue;
+        }
+
+        prepared.packageableSceneEntities.push_back(entity.get());
+    }
+
+    return prepared;
+}
+
 void drawTile(sf::RenderTarget& target, const TextureManager& textures, const VisualTile& tile)
 {
     std::shared_ptr<const sf::Texture> texture = textures.get(tile.tilesetUid);
@@ -54,33 +95,15 @@ void MapRenderer::draw(
     sf::RenderTarget& target,
     const MapRuntime& map,
     const TextureManager& textures,
-    const Hero& hero,
+    int contextLevel,
+    const BaseEntity& focusEntity,
     const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
     const std::vector<MapRender::DynamicDrawActor>& dynamicActors,
     bool debugOverlay) const
 {
-    std::set<const BaseEntity*> dynamicSceneEntitySet;
-    for (const MapRender::DynamicDrawActor& actor : dynamicActors)
-    {
-        if (actor.entity)
-        {
-            dynamicSceneEntitySet.insert(actor.entity);
-        }
-    }
+    const PreparedRenderSceneEntities prepared = prepareRenderSceneEntities(sceneEntities, dynamicActors);
 
-    std::vector<const BaseEntity*> packageableSceneEntities;
-    packageableSceneEntities.reserve(sceneEntities.size());
-    for (const std::unique_ptr<BaseEntity>& entity : sceneEntities)
-    {
-        if (!entity || dynamicSceneEntitySet.find(entity.get()) != dynamicSceneEntitySet.end())
-        {
-            continue;
-        }
-
-        packageableSceneEntities.push_back(entity.get());
-    }
-
-    const MapRender::RenderScene scene{map, packageableSceneEntities, dynamicActors, hero.currentLevel};
+    const MapRender::RenderScene scene{map, prepared.packageableSceneEntities, dynamicActors, contextLevel};
     const MapRender::RenderPlanner planner;
     const MapRender::RenderPlan plan = planner.build(scene);
 
@@ -124,6 +147,6 @@ void MapRenderer::draw(
 
     if (debugOverlay)
     {
-        MapDebugRenderer::draw(target, map, hero, sceneEntities);
+        MapDebugRenderer::draw(target, map, focusEntity, contextLevel, sceneEntities);
     }
 }

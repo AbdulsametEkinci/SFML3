@@ -1,5 +1,6 @@
 #include "LdtkWorldLoader.hpp"
 
+#include "LdtkPathResolver.hpp"
 #include "TerrainAlgorithms.hpp"
 #include "TraversalGeometry.hpp"
 #include "../Utility/SimpleJson.hpp"
@@ -139,118 +140,6 @@ sf::IntRect readTileRect(const SimpleJson::Value& value)
 int readTileTilesetUid(const SimpleJson::Value& value, int fallback = -1)
 {
     return value.get("tilesetUid").asInt(fallback);
-}
-
-bool pathExists(const std::filesystem::path& path)
-{
-    std::error_code error;
-    return std::filesystem::exists(path, error);
-}
-
-std::filesystem::path findProjectRoot(std::filesystem::path start)
-{
-    std::error_code error;
-    start = std::filesystem::absolute(start, error);
-    if (error)
-    {
-        return {};
-    }
-
-    if (std::filesystem::is_regular_file(start, error))
-    {
-        start = start.parent_path();
-    }
-
-    while (!start.empty())
-    {
-        if (pathExists(start / "SFML3.vcxproj"))
-        {
-            return start;
-        }
-
-        const std::filesystem::path parent = start.parent_path();
-        if (parent == start)
-        {
-            break;
-        }
-        start = parent;
-    }
-
-    return {};
-}
-
-std::filesystem::path locateReadableFile(const std::filesystem::path& requested)
-{
-    const std::filesystem::path projectRoot = findProjectRoot(std::filesystem::current_path());
-    if (!projectRoot.empty() && !requested.is_absolute())
-    {
-        const std::filesystem::path fromProjectRoot = projectRoot / requested;
-        if (pathExists(fromProjectRoot))
-        {
-            return fromProjectRoot;
-        }
-    }
-
-    if (pathExists(requested))
-    {
-        return requested;
-    }
-
-    const std::filesystem::path fromCwd = std::filesystem::current_path() / requested;
-    if (pathExists(fromCwd))
-    {
-        return fromCwd;
-    }
-
-    return requested;
-}
-
-std::filesystem::path resolveAssetPath(
-    const std::filesystem::path& ldtkPath,
-    const std::filesystem::path& projectRoot,
-    const std::string& relPath)
-{
-    if (relPath.empty())
-    {
-        return {};
-    }
-
-    std::vector<std::filesystem::path> candidates;
-    const std::filesystem::path raw(relPath);
-    if (raw.is_absolute())
-    {
-        candidates.push_back(raw);
-    }
-    else
-    {
-        candidates.push_back(ldtkPath.parent_path() / raw);
-        candidates.push_back(std::filesystem::current_path() / raw);
-    }
-
-    std::string normalized = relPath;
-    std::replace(normalized.begin(), normalized.end(), '\\', '/');
-    const std::string marker = "Assets/";
-    const std::size_t assetsPos = normalized.find(marker);
-    if (assetsPos != std::string::npos)
-    {
-        const std::filesystem::path assetsSuffix(normalized.substr(assetsPos));
-        if (!projectRoot.empty())
-        {
-            candidates.push_back(projectRoot / assetsSuffix);
-        }
-        candidates.push_back(std::filesystem::current_path() / assetsSuffix);
-    }
-
-    for (const std::filesystem::path& candidate : candidates)
-    {
-        const std::filesystem::path clean = candidate.lexically_normal();
-        if (pathExists(clean))
-        {
-            return clean;
-        }
-    }
-
-    return candidates.empty() ? std::filesystem::path{} : candidates.front().lexically_normal();
 }
 
 std::map<int, sf::IntRect> readEntityDefinitionTileRects(const SimpleJson::Value& root)
@@ -522,7 +411,7 @@ std::vector<TilesetDef> readTilesets(
         {
             tileset.columns = tileset.width / tileset.tileGridSize;
         }
-        tileset.resolvedPath = resolveAssetPath(ldtkPath, projectRoot, tileset.relPath).string();
+        tileset.resolvedPath = LdtkPathResolver::resolveAssetPath(ldtkPath, projectRoot, tileset.relPath).string();
         tilesets.push_back(std::move(tileset));
     }
 
@@ -899,7 +788,7 @@ bool LdtkWorldLoader::loadFromFile(const std::string& path, MapRuntime& outMap, 
     outMap = MapRuntime{};
     outHeroSpawn = HeroSpawn{};
 
-    const std::filesystem::path ldtkPath = locateReadableFile(std::filesystem::path(path));
+    const std::filesystem::path ldtkPath = LdtkPathResolver::locateReadableFile(std::filesystem::path(path));
     SimpleJson::Value root;
     std::string error;
     if (!SimpleJson::parseFile(ldtkPath, root, error))
@@ -908,7 +797,7 @@ bool LdtkWorldLoader::loadFromFile(const std::string& path, MapRuntime& outMap, 
         return false;
     }
 
-    const std::filesystem::path projectRoot = findProjectRoot(ldtkPath);
+    const std::filesystem::path projectRoot = LdtkPathResolver::findProjectRoot(ldtkPath);
     outMap.tilesets = readTilesets(root, ldtkPath, projectRoot);
 
     const std::map<int, LayerDefInfo> defsByIndex = readLayerDefs(root);

@@ -7,6 +7,14 @@
 
 namespace
 {
+enum class SceneEntityArchetype
+{
+    Generic,
+    Sheep,
+    AIUnit,
+    Tree
+};
+
 Animation::Clip heroClip(
     const TextureManager& textures,
     int textureId,
@@ -36,39 +44,72 @@ SceneEntity::AnimationSet movementAnimations(
     return {idle, move};
 }
 
+SceneEntityArchetype sceneEntityArchetypeFor(const std::string& identifier)
+{
+    if (identifier == "Sheep")
+    {
+        return SceneEntityArchetype::Sheep;
+    }
+
+    if (identifier == "AI_Unit")
+    {
+        return SceneEntityArchetype::AIUnit;
+    }
+
+    if (identifier == "Tree")
+    {
+        return SceneEntityArchetype::Tree;
+    }
+
+    return SceneEntityArchetype::Generic;
+}
+
+void configureSheep(SceneEntity& entity, const EntitySpawn& spawn, const TextureManager& textures)
+{
+    entity.setSpeed(70.0f);
+    entity.setAnimations(
+        movementAnimations(
+            heroClip(textures, spawn.tilesetUid, 6, 6.0f, true),
+            heroClip(textures, EntityAnimationResources::Sheep::moveTextureId, 4, 8.0f, true)));
+}
+
+void configureAiUnit(SceneEntity& entity, const EntitySpawn& spawn, const TextureManager& textures)
+{
+    entity.setSpeed(115.0f);
+    entity.setAnimations(
+        movementAnimations(
+            heroClip(textures, spawn.tilesetUid, 8, 8.0f, true),
+            heroClip(textures, HeroAnimationResources::runTextureId, 6, 12.0f, true)));
+}
+
+void configureTree(SceneEntity& entity, const EntitySpawn& spawn, const TextureManager& textures)
+{
+    entity.setAnimations(
+        movementAnimations(
+            heroClip(
+                textures,
+                spawn.tilesetUid,
+                EntityAnimationResources::Tree::idleFrameCount,
+                EntityAnimationResources::Tree::idleFramesPerSecond,
+                true),
+            {}));
+}
+
 void configureSceneEntity(SceneEntity& entity, const EntitySpawn& spawn, const TextureManager& textures)
 {
-    if (spawn.identifier == "Sheep")
+    switch (sceneEntityArchetypeFor(spawn.identifier))
     {
-        entity.setSpeed(70.0f);
-        entity.setAnimations(
-            movementAnimations(
-                heroClip(textures, spawn.tilesetUid, 6, 6.0f, true),
-                heroClip(textures, EntityAnimationResources::Sheep::moveTextureId, 4, 8.0f, true)));
+    case SceneEntityArchetype::Sheep:
+        configureSheep(entity, spawn, textures);
         return;
-    }
-
-    if (spawn.identifier == "AI_Unit")
-    {
-        entity.setSpeed(115.0f);
-        entity.setAnimations(
-            movementAnimations(
-                heroClip(textures, spawn.tilesetUid, 8, 8.0f, true),
-                heroClip(textures, HeroAnimationResources::runTextureId, 6, 12.0f, true)));
+    case SceneEntityArchetype::AIUnit:
+        configureAiUnit(entity, spawn, textures);
         return;
-    }
-
-    if (spawn.identifier == "Tree")
-    {
-        entity.setAnimations(
-            movementAnimations(
-                heroClip(
-                    textures,
-                    spawn.tilesetUid,
-                    EntityAnimationResources::Tree::idleFrameCount,
-                    EntityAnimationResources::Tree::idleFramesPerSecond,
-                    true),
-                {}));
+    case SceneEntityArchetype::Tree:
+        configureTree(entity, spawn, textures);
+        return;
+    case SceneEntityArchetype::Generic:
+        return;
     }
 }
 

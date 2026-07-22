@@ -1,5 +1,6 @@
 #include "MapDebugRenderer.hpp"
 
+#include "GeometryUtils.hpp"
 #include "TerrainAlgorithms.hpp"
 #include "TraversalGeometry.hpp"
 #include "../Entity/SceneEntity.hpp"
@@ -16,14 +17,6 @@ namespace
 float mapPixelWidth(const MapRuntime& map)
 {
     return static_cast<float>(map.width * map.gridSize);
-}
-
-sf::Vector2f rectCenter(const sf::FloatRect& rect)
-{
-    return {
-        rect.position.x + rect.size.x * 0.5f,
-        rect.position.y + rect.size.y * 0.5f,
-    };
 }
 
 void drawCollisionShape(
@@ -45,7 +38,7 @@ void drawCollisionShape(
         sf::CircleShape ellipse(diameter * 0.5f, 72);
         ellipse.setOrigin({diameter * 0.5f, diameter * 0.5f});
         ellipse.setScale({rect.size.x / diameter, rect.size.y / diameter});
-        ellipse.setPosition(rectCenter(rect));
+        ellipse.setPosition(GeometryUtils::rectCenter(rect));
         ellipse.setFillColor(fillColor);
         ellipse.setOutlineThickness(outlineThickness);
         ellipse.setOutlineColor(outlineColor);
@@ -107,10 +100,11 @@ void drawTraversalSurface(
 void MapDebugRenderer::draw(
     sf::RenderTarget& target,
     const MapRuntime& map,
-    const Hero& hero,
+    const BaseEntity& focusEntity,
+    int contextLevel,
     const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities)
 {
-    if (const CollisionMask* mask = TerrainAlgorithms::findCollisionMask(map, hero.currentLevel))
+    if (const CollisionMask* mask = TerrainAlgorithms::findCollisionMask(map, contextLevel))
     {
         sf::RectangleShape cellShape;
         cellShape.setSize({static_cast<float>(map.gridSize), static_cast<float>(map.gridSize)});
@@ -141,7 +135,7 @@ void MapDebugRenderer::draw(
 
     for (const OccluderGroup& group : map.occluderGroups)
     {
-        if (group.targetLevel != hero.currentLevel)
+        if (group.targetLevel != contextLevel)
         {
             continue;
         }
@@ -173,7 +167,7 @@ void MapDebugRenderer::draw(
         }
 
         const sf::FloatRect collision = entity->getWorldCollisionRect();
-        const bool currentLevel = entity->getCurrentLevel() == hero.currentLevel;
+        const bool currentLevel = entity->getCurrentLevel() == contextLevel;
         drawCollisionShape(
             target,
             collision,
@@ -194,25 +188,28 @@ void MapDebugRenderer::draw(
             if (surface)
             {
                 const bool active =
-                    sceneEntity->getCurrentLevel() == hero.getCurrentLevel() &&
-                    TraversalGeometry::overlaps(hero.getWorldCollisionRect(), hero.getCollisionShape(), *surface);
+                    sceneEntity->getCurrentLevel() == contextLevel &&
+                    TraversalGeometry::overlaps(
+                        focusEntity.getWorldCollisionRect(),
+                        focusEntity.getCollisionShape(),
+                        *surface);
                 drawTraversalSurface(target, *surface, active);
             }
         }
     }
 
-    const sf::FloatRect collision = hero.getWorldCollisionRect();
+    const sf::FloatRect collision = focusEntity.getWorldCollisionRect();
     drawCollisionShape(
         target,
         collision,
-        hero.getCollisionShape(),
+        focusEntity.getCollisionShape(),
         sf::Color(255, 255, 255, 28),
         sf::Color(255, 236, 80, 230),
         2.0f);
 
     sf::RectangleShape sortLine;
     sortLine.setSize({mapPixelWidth(map), 2.0f});
-    sortLine.setPosition({0.0f, hero.getSortY()});
+    sortLine.setPosition({0.0f, focusEntity.getSortY()});
     sortLine.setFillColor(sf::Color(255, 255, 255, 230));
     target.draw(sortLine);
 }

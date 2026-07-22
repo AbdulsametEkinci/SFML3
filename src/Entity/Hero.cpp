@@ -1,20 +1,10 @@
 #include "Hero.hpp"
 
-#include <SFML/Graphics/Sprite.hpp>
-
 #include <utility>
 
 Hero::Hero(const HeroSpawn& spawn, std::shared_ptr<const sf::Texture> texture)
-    : m_texture(std::move(texture)),
-      m_textureRect(spawn.textureRect),
-      m_scale(spawn.scale),
-      m_spawnVisualSize(
-          {
-              static_cast<float>(spawn.textureRect.size.x) * spawn.scale.x,
-              static_cast<float>(spawn.textureRect.size.y) * spawn.scale.y,
-          }),
-      m_collisionShape(spawn.collisionShape),
-      m_collisionLocalRect(spawn.collisionLocalRect)
+    : m_renderer(std::move(texture), spawn.textureRect, spawn.scale),
+      m_collision(spawn.collisionShape, spawn.collisionLocalRect, {1.0f, 1.0f})
 {
     m_position = spawn.position;
     currentLevel = spawn.currentLevel;
@@ -35,28 +25,17 @@ void Hero::update(float dt)
 
 void Hero::draw(sf::RenderTarget& target) const
 {
-    if (!m_texture)
-    {
-        return;
-    }
-
-    sf::Sprite sprite(*m_texture, m_textureRect);
-    sprite.setScale(m_scale);
-    sprite.setPosition(drawPosition());
-    target.draw(sprite);
+    m_renderer.draw(target, m_position);
 }
 
 sf::FloatRect Hero::getWorldCollisionRect() const
 {
-    return {
-        {m_position.x + m_collisionLocalRect.position.x, m_position.y + m_collisionLocalRect.position.y},
-        m_collisionLocalRect.size,
-    };
+    return m_collision.worldRect(m_position);
 }
 
 CollisionShape Hero::getCollisionShape() const
 {
-    return m_collisionShape;
+    return m_collision.shape();
 }
 
 float Hero::getSortY() const
@@ -125,19 +104,5 @@ void Hero::applyAnimationFrame()
         return;
     }
 
-    m_texture = std::move(texture);
-    m_textureRect = m_animationPlayer.currentFrameRect();
-}
-
-sf::Vector2f Hero::drawPosition() const
-{
-    const sf::Vector2f currentSize{
-        static_cast<float>(m_textureRect.size.x) * m_scale.x,
-        static_cast<float>(m_textureRect.size.y) * m_scale.y,
-    };
-
-    return {
-        m_position.x - (currentSize.x - m_spawnVisualSize.x) * 0.5f,
-        m_position.y - (currentSize.y - m_spawnVisualSize.y) * 0.5f,
-    };
+    m_renderer.setFrame(std::move(texture), m_animationPlayer.currentFrameRect());
 }

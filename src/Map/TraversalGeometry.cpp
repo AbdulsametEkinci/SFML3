@@ -1,5 +1,7 @@
 #include "TraversalGeometry.hpp"
 
+#include "GeometryUtils.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -31,12 +33,6 @@ bool pointInsideConvexPolygon(sf::Vector2f point, const std::array<sf::Vector2f,
     return true;
 }
 
-bool pointInsideRect(sf::Vector2f point, const sf::FloatRect& rect)
-{
-    return point.x >= rect.position.x && point.x <= rect.position.x + rect.size.x &&
-           point.y >= rect.position.y && point.y <= rect.position.y + rect.size.y;
-}
-
 bool pointInsideEllipse(sf::Vector2f point, const sf::FloatRect& ellipse)
 {
     const float radiusX = ellipse.size.x * 0.5f;
@@ -46,10 +42,7 @@ bool pointInsideEllipse(sf::Vector2f point, const sf::FloatRect& ellipse)
         return false;
     }
 
-    const sf::Vector2f center{
-        ellipse.position.x + radiusX,
-        ellipse.position.y + radiusY,
-    };
+    const sf::Vector2f center = GeometryUtils::rectCenter(ellipse);
     const float dx = (point.x - center.x) / radiusX;
     const float dy = (point.y - center.y) / radiusY;
     return dx * dx + dy * dy <= 1.0f;
@@ -145,7 +138,7 @@ bool rectangleOverlapsPolygon(const sf::FloatRect& rect, const std::array<sf::Ve
 
     for (const sf::Vector2f point : polygon)
     {
-        if (pointInsideRect(point, rect))
+        if (GeometryUtils::pointInsideRect(point, rect))
         {
             return true;
         }
@@ -171,7 +164,7 @@ bool rectangleOverlapsPolygon(const sf::FloatRect& rect, const std::array<sf::Ve
 
 bool segmentIntersectsRectangle(sf::Vector2f start, sf::Vector2f end, const sf::FloatRect& rect)
 {
-    if (pointInsideRect(start, rect) || pointInsideRect(end, rect))
+    if (GeometryUtils::pointInsideRect(start, rect) || GeometryUtils::pointInsideRect(end, rect))
     {
         return true;
     }
@@ -195,10 +188,7 @@ bool segmentIntersectsRectangle(sf::Vector2f start, sf::Vector2f end, const sf::
 
 bool ellipseOverlapsPolygon(const sf::FloatRect& ellipse, const std::array<sf::Vector2f, 4>& polygon)
 {
-    const sf::Vector2f center{
-        ellipse.position.x + ellipse.size.x * 0.5f,
-        ellipse.position.y + ellipse.size.y * 0.5f,
-    };
+    const sf::Vector2f center = GeometryUtils::rectCenter(ellipse);
     if (pointInsideConvexPolygon(center, polygon))
     {
         return true;

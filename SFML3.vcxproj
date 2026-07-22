@@ -154,6 +154,7 @@
     <ClCompile Include="src\Entity\SpriteRenderer.cpp" />
     <ClCompile Include="src\Entity\WanderController.cpp" />
     <ClCompile Include="src\Map\CollisionMaskBuilder.cpp" />
+    <ClCompile Include="src\Map\LdtkPathResolver.cpp" />
     <ClCompile Include="src\Map\LdtkWorldLoader.cpp" />
     <ClCompile Include="src\Map\MapDebugRenderer.cpp" />
     <ClCompile Include="src\Map\MapRenderer.cpp" />
@@ -166,8 +167,10 @@
     <ClCompile Include="src\Map\RenderPlanner.cpp" />
     <ClCompile Include="src\Map\TerrainAlgorithms.cpp" />
     <ClCompile Include="src\Map\TerrainGeometry.cpp" />
+    <ClCompile Include="src\Map\TerrainQueries.cpp" />
     <ClCompile Include="src\Map\TextureManager.cpp" />
     <ClCompile Include="src\Map\TraversalGeometry.cpp" />
+    <ClCompile Include="src\Physics\EntityMovementResolver.cpp" />
     <ClCompile Include="src\Physics\GridCollision.cpp" />
     <ClCompile Include="src\Physics\TraversalSystem.cpp" />
     <ClCompile Include="src\Utility\SimpleJson.cpp" />
@@ -185,7 +188,9 @@
     <ClInclude Include="src\Entity\SceneEntity.hpp" />
     <ClInclude Include="src\Entity\SpriteRenderer.hpp" />
     <ClInclude Include="src\Entity\WanderController.hpp" />
+    <ClInclude Include="src\Map\GeometryUtils.hpp" />
     <ClInclude Include="src\Map\LdtkWorldLoader.hpp" />
+    <ClInclude Include="src\Map\LdtkPathResolver.hpp" />
     <ClInclude Include="src\Map\MapDebugRenderer.hpp" />
     <ClInclude Include="src\Map\MapRenderer.hpp" />
     <ClInclude Include="src\Map\MapRuntime.hpp" />
@@ -198,8 +203,10 @@
     <ClInclude Include="src\Map\TerrainAlgorithms.hpp" />
     <ClInclude Include="src\Map\TerrainBuilders.hpp" />
     <ClInclude Include="src\Map\TerrainGeometry.hpp" />
+    <ClInclude Include="src\Map\TerrainQueries.hpp" />
     <ClInclude Include="src\Map\TextureManager.hpp" />
     <ClInclude Include="src\Map\TraversalGeometry.hpp" />
+    <ClInclude Include="src\Physics\EntityMovementResolver.hpp" />
     <ClInclude Include="src\Physics\GridCollision.hpp" />
     <ClInclude Include="src\Physics\TraversalSystem.hpp" />
     <ClInclude Include="src\Utility\SimpleJson.hpp" />

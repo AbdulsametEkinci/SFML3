@@ -2,50 +2,33 @@
 
 #include "TerrainBuilders.hpp"
 #include "TerrainGeometry.hpp"
-
-#include <algorithm>
-#include <cstddef>
+#include "TerrainQueries.hpp"
 
 namespace TerrainAlgorithms
 {
 bool isWall(const TerrainCell& cell)
 {
-    return cell.role == CellRole::Wall;
+    return TerrainQueries::isWall(cell);
 }
 
 bool isWalkable(const TerrainCell& cell)
 {
-    return cell.role == CellRole::Walkable;
+    return TerrainQueries::isWalkable(cell);
 }
 
 const TerrainLevel* findLevel(const MapRuntime& map, int levelIndex)
 {
-    const auto found = std::find_if(
-        map.levels.begin(),
-        map.levels.end(),
-        [levelIndex](const TerrainLevel& level) { return level.index == levelIndex; });
-    return found != map.levels.end() ? &*found : nullptr;
+    return TerrainQueries::findLevel(map, levelIndex);
 }
 
 TerrainLevel* findLevel(MapRuntime& map, int levelIndex)
 {
-    const auto found = std::find_if(
-        map.levels.begin(),
-        map.levels.end(),
-        [levelIndex](const TerrainLevel& level) { return level.index == levelIndex; });
-    return found != map.levels.end() ? &*found : nullptr;
+    return TerrainQueries::findLevel(map, levelIndex);
 }
 
 const CollisionMask* findCollisionMask(const MapRuntime& map, int levelIndex)
 {
-    for (std::size_t i = 0; i < map.levels.size() && i < map.collisionMasks.size(); ++i)
-    {
-        if (map.levels[i].index == levelIndex)
-        {
-            return &map.collisionMasks[i];
-        }
-    }
-    return nullptr;
+    return TerrainQueries::findCollisionMask(map, levelIndex);
 }
 
 std::vector<std::vector<GridPos>> collectWallComponents(const TerrainLevel& level)

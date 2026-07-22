@@ -80,6 +80,9 @@
     <ClCompile Include="src\Map\CollisionMaskBuilder.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
+    <ClCompile Include="src\Map\LdtkPathResolver.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
     <ClCompile Include="src\Map\LdtkWorldLoader.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
@@ -116,11 +119,17 @@
     <ClCompile Include="src\Map\TerrainGeometry.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
+    <ClCompile Include="src\Map\TerrainQueries.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
     <ClCompile Include="src\Map\TextureManager.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
     <ClCompile Include="src\Map\TraversalGeometry.cpp">
       <Filter>Source Files\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Physics\EntityMovementResolver.cpp">
+      <Filter>Source Files\Physics</Filter>
     </ClCompile>
     <ClCompile Include="src\Physics\GridCollision.cpp">
       <Filter>Source Files\Physics</Filter>
@@ -169,7 +178,13 @@
     <ClInclude Include="src\Entity\WanderController.hpp">
       <Filter>Header Files\Entity</Filter>
     </ClInclude>
+    <ClInclude Include="src\Map\GeometryUtils.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
     <ClInclude Include="src\Map\LdtkWorldLoader.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Map\LdtkPathResolver.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\MapDebugRenderer.hpp">
@@ -208,11 +223,17 @@
     <ClInclude Include="src\Map\TerrainGeometry.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
+    <ClInclude Include="src\Map\TerrainQueries.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
     <ClInclude Include="src\Map\TextureManager.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\TraversalGeometry.hpp">
       <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Physics\EntityMovementResolver.hpp">
+      <Filter>Header Files\Physics</Filter>
     </ClInclude>
     <ClInclude Include="src\Physics\GridCollision.hpp">
       <Filter>Header Files\Physics</Filter>

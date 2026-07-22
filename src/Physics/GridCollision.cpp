@@ -1,5 +1,7 @@
 #include "GridCollision.hpp"
 
+#include "../Map/GeometryUtils.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -35,20 +37,6 @@ bool rectIntersectsEllipse(const sf::FloatRect& rect, const sf::FloatRect& ellip
     return dx * dx + dy * dy <= 1.0f;
 }
 
-bool rectsOverlap(const sf::FloatRect& lhs, const sf::FloatRect& rhs)
-{
-    return lhs.position.x < rhs.position.x + rhs.size.x && lhs.position.x + lhs.size.x > rhs.position.x &&
-           lhs.position.y < rhs.position.y + rhs.size.y && lhs.position.y + lhs.size.y > rhs.position.y;
-}
-
-sf::Vector2f rectCenter(const sf::FloatRect& rect)
-{
-    return {
-        rect.position.x + rect.size.x * 0.5f,
-        rect.position.y + rect.size.y * 0.5f,
-    };
-}
-
 bool pointInsideCollisionArea(sf::Vector2f point, const sf::FloatRect& rect, CollisionShape shape)
 {
     if (shape == CollisionShape::Rectangle)
@@ -64,7 +52,7 @@ bool pointInsideCollisionArea(sf::Vector2f point, const sf::FloatRect& rect, Col
         return false;
     }
 
-    const sf::Vector2f center = rectCenter(rect);
+    const sf::Vector2f center = GeometryUtils::rectCenter(rect);
     const float dx = (point.x - center.x) / radiusX;
     const float dy = (point.y - center.y) / radiusY;
     return dx * dx + dy * dy <= 1.0f;
@@ -75,8 +63,8 @@ bool ellipsesOverlap(const sf::FloatRect& lhs, const sf::FloatRect& rhs)
     constexpr int sampleCount = 32;
     constexpr float pi = 3.14159265358979323846f;
 
-    const sf::Vector2f lhsCenter = rectCenter(lhs);
-    const sf::Vector2f rhsCenter = rectCenter(rhs);
+    const sf::Vector2f lhsCenter = GeometryUtils::rectCenter(lhs);
+    const sf::Vector2f rhsCenter = GeometryUtils::rectCenter(rhs);
     const sf::Vector2f lhsRadius{lhs.size.x * 0.5f, lhs.size.y * 0.5f};
     const sf::Vector2f rhsRadius{rhs.size.x * 0.5f, rhs.size.y * 0.5f};
 
@@ -110,7 +98,7 @@ bool collisionAreasOverlap(
     const sf::FloatRect& rhsRect,
     CollisionShape rhsShape)
 {
-    if (!rectsOverlap(lhsRect, rhsRect))
+    if (!GeometryUtils::rectsOverlap(lhsRect, rhsRect))
     {
         return false;
     }

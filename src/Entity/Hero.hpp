@@ -3,6 +3,8 @@
 #include "AnimationClip.hpp"
 #include "AnimationPlayer.hpp"
 #include "BaseEntity.hpp"
+#include "CollisionBody.hpp"
+#include "SpriteRenderer.hpp"
 #include "../Map/MapRuntime.hpp"
 
 #include <SFML/Graphics/Texture.hpp>
@@ -43,16 +45,11 @@ public:
 private:
     [[nodiscard]] const Animation::Clip& activeMovementClip() const;
     void applyAnimationFrame();
-    [[nodiscard]] sf::Vector2f drawPosition() const;
 
-    std::shared_ptr<const sf::Texture> m_texture;
-    sf::IntRect m_textureRect;
-    sf::Vector2f m_scale{1.0f, 1.0f};
-    sf::Vector2f m_spawnVisualSize;
+    SpriteRenderer m_renderer;
+    CollisionBody m_collision;
     AnimationSet m_animations;
     Animation::Player m_animationPlayer;
-    CollisionShape m_collisionShape = CollisionShape::Rectangle;
-    sf::FloatRect m_collisionLocalRect;
     sf::Vector2f m_velocity;
     float m_speed = 220.0f;
 };

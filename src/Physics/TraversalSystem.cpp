@@ -56,6 +56,12 @@ bool pointIsBelowOffset(const TraversalSurface& surface, sf::Vector2f point)
     return TraversalGeometry::sideOf(surface.offset, point) >= -tolerance;
 }
 
+bool pointIsAboveOffset(const TraversalSurface& surface, sf::Vector2f point)
+{
+    constexpr float tolerance = 0.001f;
+    return TraversalGeometry::sideOf(surface.offset, point) < -tolerance;
+}
+
 bool outsideThrough(const LineSegment& boundary, sf::Vector2f interiorReference, sf::Vector2f point)
 {
     constexpr float tolerance = 0.5f;
@@ -228,6 +234,11 @@ const SceneEntity* TraversalSystem::findEntry(
         }
         else if (entity.getCurrentLevel() == lowerLevel + 1)
         {
+            if (!pointIsAboveOffset(*surface, candidateCenter))
+            {
+                continue;
+            }
+
             const bool touchesExit =
                 TraversalGeometry::overlaps(candidateCollision, entity.getCollisionShape(), surface->exit);
             const bool crossesExit =
