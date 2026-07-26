@@ -16,6 +16,12 @@ public:
 
     [[nodiscard]] sf::Vector2f getPosition() const;
     void setPosition(sf::Vector2f position);
+    [[nodiscard]] const EntitySpatialState& getSpatialState() const;
+    [[nodiscard]] EntitySpatialState& spatialState();
+    [[nodiscard]] int getCollisionLevel() const;
+    [[nodiscard]] int getRenderLevel() const;
+    void setCollisionLevel(int level);
+    void setRenderLevel(int level);
 
     [[nodiscard]] virtual sf::FloatRect getWorldCollisionRect() const = 0;
     [[nodiscard]] virtual CollisionShape getCollisionShape() const = 0;
@@ -26,4 +32,5 @@ public:
 
 protected:
     sf::Vector2f m_position;
+    EntitySpatialState m_spatialState;
 };

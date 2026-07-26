@@ -12,7 +12,6 @@
 #include <cmath>
 #include <filesystem>
 #include <iostream>
-#include <limits>
 #include <map>
 #include <optional>
 #include <set>
@@ -44,6 +43,14 @@ struct CollisionArea
     sf::FloatRect localRect;
 };
 
+struct CollisionMargins
+{
+    float left = 0.0f;
+    float right = 0.0f;
+    float top = 0.0f;
+    float bottom = 0.0f;
+};
+
 std::string toLower(std::string value)
 {
     std::transform(
@@ -62,6 +69,30 @@ bool startsWith(const std::string& value, const std::string& prefix)
 bool contains(const std::string& value, const std::string& needle)
 {
     return value.find(needle) != std::string::npos;
+}
+
+float vectorLength(sf::Vector2f value)
+{
+    return std::sqrt(value.x * value.x + value.y * value.y);
+}
+
+sf::Vector2f normalizeOrZero(sf::Vector2f value)
+{
+    const float length = vectorLength(value);
+    if (length <= 0.0f)
+    {
+        return {};
+    }
+
+    return {value.x / length, value.y / length};
+}
+
+sf::Vector2f segmentMidpoint(const LineSegment& segment)
+{
+    return {
+        (segment.start.x + segment.end.x) * 0.5f,
+        (segment.start.y + segment.end.y) * 0.5f,
+    };
 }
 
 bool parseLevelIndex(const std::string& identifier, int& outIndex)
@@ -178,26 +209,11 @@ std::map<int, int> readEntityDefinitionTilesets(const SimpleJson::Value& root)
     return tilesets;
 }
 
-CollisionArea fallbackHeroCollision()
-{
-    return {CollisionShape::Rectangle, {{32.0f, 64.0f}, {32.0f, 20.0f}}};
-}
-
 CollisionArea fallbackEntityCollision(const sf::IntRect& tileRect)
 {
     const float width = static_cast<float>(tileRect.size.x);
     const float height = static_cast<float>(tileRect.size.y);
     return {CollisionShape::Rectangle, {{width * 0.35f, height * 0.75f}, {width * 0.3f, height * 0.18f}}};
-}
-
-CollisionShape collisionShapeFromTagName(const std::string& tagName)
-{
-    if (contains(tagName, "elliptic") || contains(tagName, "ellipse") || contains(tagName, "oval"))
-    {
-        return CollisionShape::Ellipse;
-    }
-
-    return CollisionShape::Rectangle;
 }
 
 const char* collisionShapeName(CollisionShape shape)
@@ -213,100 +229,63 @@ const char* collisionShapeName(CollisionShape shape)
     return "unknown";
 }
 
-CollisionArea parseCollisionArea(
-    const SimpleJson::Value& root,
-    int tilesetUid,
+CollisionArea ellipseColliderFromFrameMargins(
     const sf::IntRect& entityTileRect,
-    CollisionArea fallback)
+    sf::Vector2f frameSize,
+    CollisionMargins margins)
 {
-    for (const SimpleJson::Value& tileset : root.get("defs").get("tilesets").asArray())
+    const sf::Vector2f spawnVisualSize{
+        static_cast<float>(entityTileRect.size.x),
+        static_cast<float>(entityTileRect.size.y),
+    };
+    const sf::Vector2f centeredFrameOffset{
+        (frameSize.x - spawnVisualSize.x) * 0.5f,
+        (frameSize.y - spawnVisualSize.y) * 0.5f,
+    };
+
+    return {
+        CollisionShape::Ellipse,
+        {
+            {margins.left - centeredFrameOffset.x, margins.top - centeredFrameOffset.y},
+            {frameSize.x - margins.left - margins.right, frameSize.y - margins.top - margins.bottom},
+        },
+    };
+}
+
+CollisionArea fullRectCollider(const sf::IntRect& entityTileRect)
+{
+    return {
+        CollisionShape::Rectangle,
+        {
+            {0.0f, 0.0f},
+            {static_cast<float>(entityTileRect.size.x), static_cast<float>(entityTileRect.size.y)},
+        },
+    };
+}
+
+CollisionArea collisionAreaForEntity(const std::string& identifier, const sf::IntRect& entityTileRect)
+{
+    if (identifier == "Hero" || identifier == "AI_Unit")
     {
-        if (tileset.get("uid").asInt(-1) != tilesetUid)
-        {
-            continue;
-        }
-
-        const int tileSize = tileset.get("tileGridSize").asInt(0);
-        int columns = tileset.get("__cWid").asInt(0);
-        if (columns <= 0 && tileSize > 0)
-        {
-            columns = tileset.get("pxWid").asInt(0) / tileSize;
-        }
-        if (tileSize <= 0 || columns <= 0)
-        {
-            break;
-        }
-
-        int minX = std::numeric_limits<int>::max();
-        int minY = std::numeric_limits<int>::max();
-        int maxX = std::numeric_limits<int>::lowest();
-        int maxY = std::numeric_limits<int>::lowest();
-        CollisionShape shape = fallback.shape;
-        bool foundTaggedTile = false;
-
-        for (const SimpleJson::Value& enumTag : tileset.get("enumTags").asArray())
-        {
-            const std::string tagName = toLower(enumTag.get("enumValueId").asString());
-            if (!contains(tagName, "collision"))
-            {
-                continue;
-            }
-
-            for (const SimpleJson::Value& tileIdValue : enumTag.get("tileIds").asArray())
-            {
-                const int tileId = tileIdValue.asInt(-1);
-                if (tileId < 0)
-                {
-                    continue;
-                }
-
-                const int tileX = (tileId % columns) * tileSize;
-                const int tileY = (tileId / columns) * tileSize;
-                const int tileRight = tileX + tileSize;
-                const int tileBottom = tileY + tileSize;
-
-                const int entityLeft = entityTileRect.position.x;
-                const int entityTop = entityTileRect.position.y;
-                const int entityRight = entityTileRect.position.x + entityTileRect.size.x;
-                const int entityBottom = entityTileRect.position.y + entityTileRect.size.y;
-
-                const int left = std::max(tileX, entityLeft);
-                const int top = std::max(tileY, entityTop);
-                const int right = std::min(tileRight, entityRight);
-                const int bottom = std::min(tileBottom, entityBottom);
-                if (left >= right || top >= bottom)
-                {
-                    continue;
-                }
-
-                if (!foundTaggedTile)
-                {
-                    shape = collisionShapeFromTagName(tagName);
-                    foundTaggedTile = true;
-                }
-
-                minX = std::min(minX, left - entityLeft);
-                minY = std::min(minY, top - entityTop);
-                maxX = std::max(maxX, right - entityLeft);
-                maxY = std::max(maxY, bottom - entityTop);
-            }
-        }
-
-        if (minX < maxX && minY < maxY)
-        {
-            return {
-                shape,
-                {
-                    {static_cast<float>(minX), static_cast<float>(minY)},
-                    {static_cast<float>(maxX - minX), static_cast<float>(maxY - minY)},
-                },
-            };
-        }
-
-        break;
+        return ellipseColliderFromFrameMargins(entityTileRect, {192.0f, 192.0f}, {72.0f, 72.0f, 112.0f, 48.0f});
     }
 
-    return fallback;
+    if (identifier == "Sheep")
+    {
+        return ellipseColliderFromFrameMargins(entityTileRect, {128.0f, 128.0f}, {44.0f, 44.0f, 64.0f, 44.0f});
+    }
+
+    if (identifier == "Tree")
+    {
+        return ellipseColliderFromFrameMargins(entityTileRect, {192.0f, 256.0f}, {64.0f, 64.0f, 208.0f, 16.0f});
+    }
+
+    if (identifier == "Ramp" || identifier == "RampOut")
+    {
+        return fullRectCollider(entityTileRect);
+    }
+
+    return fallbackEntityCollision(entityTileRect);
 }
 
 std::optional<TraversalSurface> makeTraversalSurface(
@@ -340,9 +319,76 @@ std::optional<TraversalSurface> makeTraversalSurface(
     };
 }
 
-CollisionArea parseHeroCollisionArea(const SimpleJson::Value& root, int tilesetUid, const sf::IntRect& heroTileRect)
+TraversalSurface toWorldTraversalSurface(
+    const TraversalSurface& local,
+    sf::Vector2f position,
+    sf::Vector2f scale)
 {
-    return parseCollisionArea(root, tilesetUid, heroTileRect, fallbackHeroCollision());
+    const auto toWorld = [position, scale](sf::Vector2f localPoint)
+    {
+        return sf::Vector2f{
+            position.x + localPoint.x * scale.x,
+            position.y + localPoint.y * scale.y,
+        };
+    };
+
+    TraversalSurface world = local;
+    world.sideA.start = toWorld(world.sideA.start);
+    world.sideA.end = toWorld(world.sideA.end);
+    world.sideB.start = toWorld(world.sideB.start);
+    world.sideB.end = toWorld(world.sideB.end);
+    world.entrance.start = toWorld(world.entrance.start);
+    world.entrance.end = toWorld(world.entrance.end);
+    world.exit.start = toWorld(world.exit.start);
+    world.exit.end = toWorld(world.exit.end);
+    world.offset.start = toWorld(world.offset.start);
+    world.offset.end = toWorld(world.offset.end);
+    world.ground.start = toWorld(world.ground.start);
+    world.ground.end = toWorld(world.ground.end);
+    world.bounds.position = toWorld(world.bounds.position);
+    world.bounds.size = {world.bounds.size.x * scale.x, world.bounds.size.y * scale.y};
+    return world;
+}
+
+Portal portalToward(const LineSegment& segment, sf::Vector2f interiorReference)
+{
+    const sf::Vector2f midpoint = segmentMidpoint(segment);
+    return {
+        segment.start,
+        segment.end,
+        normalizeOrZero({interiorReference.x - midpoint.x, interiorReference.y - midpoint.y}),
+    };
+}
+
+RampSurface makeRampSurface(
+    RampId id,
+    int lowerLevel,
+    const TraversalSurface& localSurface,
+    sf::Vector2f position,
+    sf::Vector2f scale)
+{
+    const TraversalSurface world = toWorldTraversalSurface(localSurface, position, scale);
+    const sf::Vector2f lowerCenter = segmentMidpoint(world.entrance);
+    const sf::Vector2f upperCenter = segmentMidpoint(world.exit);
+    const sf::Vector2f longitudinal = normalizeOrZero({upperCenter.x - lowerCenter.x, upperCenter.y - lowerCenter.y});
+    const sf::Vector2f lateral = normalizeOrZero({-longitudinal.y, longitudinal.x});
+
+    RampSurface ramp;
+    ramp.id = id;
+    ramp.lowerLevel = lowerLevel;
+    ramp.upperLevel = lowerLevel + 1;
+    ramp.lowerPortal = portalToward(world.entrance, upperCenter);
+    ramp.upperPortal = portalToward(world.exit, lowerCenter);
+    ramp.leftBoundary = world.sideA;
+    ramp.rightBoundary = world.sideB;
+    ramp.longitudinalAxis = longitudinal;
+    ramp.lateralAxis = lateral;
+    ramp.broadPhaseBounds = world.bounds;
+    ramp.length = vectorLength({upperCenter.x - lowerCenter.x, upperCenter.y - lowerCenter.y});
+    ramp.halfWidth = std::max(vectorLength({world.entrance.end.x - world.entrance.start.x, world.entrance.end.y - world.entrance.start.y}),
+                              vectorLength({world.exit.end.x - world.exit.start.x, world.exit.end.y - world.exit.start.y})) *
+                     0.5f;
+    return ramp;
 }
 
 std::map<int, LayerDefInfo> readLayerDefs(const SimpleJson::Value& root)
@@ -666,6 +712,7 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
     }
 
     int heroCount = 0;
+    RampId nextRampId = 1;
     const SimpleJson::Value& levelJson = root.get("levels").asArray().front();
     const SimpleJson::Value::Array& layerInstances = levelJson.get("layerInstances").asArray();
 
@@ -700,8 +747,7 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                     outHeroSpawn.textureRect,
                     outHeroSpawn.tilesetUid);
                 outHeroSpawn.scale = readEntityScale(entity, outHeroSpawn.textureRect, outHeroSpawn.scale);
-                const CollisionArea collision =
-                    parseHeroCollisionArea(root, outHeroSpawn.tilesetUid, outHeroSpawn.textureRect);
+                const CollisionArea collision = collisionAreaForEntity(identifier, outHeroSpawn.textureRect);
                 outHeroSpawn.collisionShape = collision.shape;
                 outHeroSpawn.collisionLocalRect = collision.localRect;
                 outHeroSpawn.standingPoint =
@@ -716,12 +762,14 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
             readEntityVisual(entity, entityTileRects, entityTilesets, spawn.textureRect, spawn.tilesetUid);
             spawn.scale = readEntityScale(entity, spawn.textureRect, spawn.scale);
             spawn.traversalSurface = makeTraversalSurface(spawn.identifier, spawn.textureRect);
-            spawn.blocksMovement = !spawn.traversalSurface.has_value();
-            const CollisionArea collision = parseCollisionArea(
-                root,
-                spawn.tilesetUid,
-                spawn.textureRect,
-                fallbackEntityCollision(spawn.textureRect));
+            spawn.blocksMovement = !spawn.traversalSurface.has_value() && spawn.identifier != "RampOut";
+            if (spawn.traversalSurface)
+            {
+                spawn.rampId = nextRampId++;
+                outMap.rampSurfaces.push_back(
+                    makeRampSurface(*spawn.rampId, spawn.currentLevel, *spawn.traversalSurface, spawn.position, spawn.scale));
+            }
+            const CollisionArea collision = collisionAreaForEntity(spawn.identifier, spawn.textureRect);
             spawn.collisionShape = collision.shape;
             spawn.collisionLocalRect = collision.localRect;
             spawn.standingPoint = collisionCenter(spawn.position, spawn.collisionLocalRect, spawn.scale);
@@ -757,9 +805,11 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                   << " collision shape=" << collisionShapeName(spawn.collisionShape) << " local rect=("
                   << spawn.collisionLocalRect.position.x << ", " << spawn.collisionLocalRect.position.y << ", "
                   << spawn.collisionLocalRect.size.x << ", " << spawn.collisionLocalRect.size.y << ")"
+                  << " rampId=" << (spawn.rampId ? std::to_string(*spawn.rampId) : "none")
                   << " traversal=" << (spawn.traversalSurface ? "yes" : "no")
                   << " blocksMovement=" << (spawn.blocksMovement ? "yes" : "no") << "\n";
     }
+    std::cout << "[LDtk] Ramp surfaces=" << outMap.rampSurfaces.size() << "\n";
     return true;
 }
 

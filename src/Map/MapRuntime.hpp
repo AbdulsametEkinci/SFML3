@@ -4,6 +4,7 @@
 #include <SFML/System/Vector2.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -22,6 +23,23 @@ enum class CollisionShape
     Ellipse
 };
 
+using RampId = std::uint32_t;
+using RenderAnchorId = std::uint64_t;
+
+enum class LocomotionMode
+{
+    Ground,
+    Ramp
+};
+
+enum class TransitionPhase
+{
+    None,
+    Entering,
+    Traversing,
+    Exiting
+};
+
 struct GridPos
 {
     int x = 0;
@@ -34,6 +52,13 @@ struct LineSegment
     sf::Vector2f end;
 };
 
+struct Portal
+{
+    sf::Vector2f a;
+    sf::Vector2f b;
+    sf::Vector2f inwardNormal;
+};
+
 struct TraversalSurface
 {
     LineSegment sideA;
@@ -43,6 +68,38 @@ struct TraversalSurface
     LineSegment offset;
     LineSegment ground;
     sf::FloatRect bounds;
+};
+
+struct RampSurface
+{
+    RampId id = 0;
+    int lowerLevel = 0;
+    int upperLevel = 0;
+
+    Portal lowerPortal;
+    Portal upperPortal;
+    LineSegment leftBoundary;
+    LineSegment rightBoundary;
+
+    sf::Vector2f longitudinalAxis;
+    sf::Vector2f lateralAxis;
+    sf::FloatRect broadPhaseBounds;
+
+    float length = 0.0f;
+    float halfWidth = 0.0f;
+    float portalSkin = 1.0f;
+    float exitHysteresis = 2.0f;
+
+    std::optional<RenderAnchorId> foregroundAnchor;
+};
+
+struct EntitySpatialState
+{
+    LocomotionMode mode = LocomotionMode::Ground;
+    int collisionLevel = 0;
+    int renderLevel = 0;
+    std::optional<RampId> activeRampId;
+    TransitionPhase transitionPhase = TransitionPhase::None;
 };
 
 inline bool operator==(const GridPos& lhs, const GridPos& rhs)
@@ -146,6 +203,7 @@ struct EntitySpawn
     CollisionShape collisionShape = CollisionShape::Rectangle;
     sf::FloatRect collisionLocalRect{{0.0f, 0.0f}, {0.0f, 0.0f}};
     std::optional<TraversalSurface> traversalSurface;
+    std::optional<RampId> rampId;
     bool blocksMovement = true;
 };
 
@@ -159,6 +217,7 @@ struct MapRuntime
     std::vector<TerrainLevel> levels;
     std::vector<CollisionMask> collisionMasks;
     std::vector<OccluderGroup> occluderGroups;
+    std::vector<RampSurface> rampSurfaces;
     std::vector<EntitySpawn> entitySpawns;
 };
 

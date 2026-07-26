@@ -13,6 +13,7 @@ class TraversalSystem
 {
 public:
     void clear();
+    void registerRampSurfaces(const std::vector<RampSurface>& rampSurfaces);
     void registerSurface(SceneEntity& entity);
     void cancel(BaseEntity& entity);
 
@@ -22,16 +23,26 @@ public:
     [[nodiscard]] const BaseEntity* renderAfterAnchor(const BaseEntity& actor) const;
 
 private:
+    struct RegisteredSurface
+    {
+        const RampSurface* ramp = nullptr;
+        SceneEntity* entity = nullptr;
+    };
+
     struct ActiveTraversal
     {
+        RampId rampId = 0;
+        const RampSurface* ramp = nullptr;
         const SceneEntity* anchor = nullptr;
         int entryLevel = 0;
     };
 
-    [[nodiscard]] const SceneEntity* findEntry(const BaseEntity& entity, sf::Vector2f velocity, float dt) const;
+    [[nodiscard]] const RampSurface* findRamp(RampId rampId) const;
+    [[nodiscard]] const RegisteredSurface* findEntry(const BaseEntity& entity, sf::Vector2f velocity, float dt) const;
     void moveOnSurface(BaseEntity& entity, sf::Vector2f velocity, float dt, const TraversalSurface& surface) const;
     void updateExit(BaseEntity& entity, ActiveTraversal& traversal);
 
-    std::vector<SceneEntity*> m_surfaces;
+    std::vector<const RampSurface*> m_runtimeSurfaces;
+    std::vector<RegisteredSurface> m_surfaces;
     std::map<const BaseEntity*, ActiveTraversal> m_active;
 };

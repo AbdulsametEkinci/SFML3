@@ -86,12 +86,15 @@ std::vector<DrawCommand> RenderCommandBuilder::build(
         command.stableOrder = actor.stableOrder;
         command.dynamicEntity = actor.entity;
 
-        const auto beforeAnchorOrder = sceneCommandOrders.find(actor.drawBefore);
-        if (actor.drawBefore && beforeAnchorOrder != sceneCommandOrders.end())
+        const BaseEntity* constraintAnchor = actor.renderConstraint.anchor;
+        const auto beforeAnchorOrder = sceneCommandOrders.find(constraintAnchor);
+        if (actor.renderConstraint.kind == DynamicRenderConstraintKind::BeforeEntity &&
+            constraintAnchor &&
+            beforeAnchorOrder != sceneCommandOrders.end())
         {
             command.orderBand = DrawOrderBand::SceneEntity;
-            command.level = actor.drawBefore->getCurrentLevel();
-            command.sortY = actor.drawBefore->getSortY();
+            command.level = constraintAnchor->getCurrentLevel();
+            command.sortY = constraintAnchor->getSortY();
             command.orderGroup = beforeAnchorOrder->second;
             command.orderWithinGroup = -1;
             commands.push_back(command);
@@ -99,13 +102,15 @@ std::vector<DrawCommand> RenderCommandBuilder::build(
         }
 
         std::optional<DrawCommand> anchoredCommand;
-        const auto anchorOrder = sceneCommandOrders.find(actor.drawAfter);
-        if (actor.drawAfter && anchorOrder != sceneCommandOrders.end())
+        const auto anchorOrder = sceneCommandOrders.find(constraintAnchor);
+        if (actor.renderConstraint.kind == DynamicRenderConstraintKind::AfterEntity &&
+            constraintAnchor &&
+            anchorOrder != sceneCommandOrders.end())
         {
             DrawCommand candidate = command;
             candidate.orderBand = DrawOrderBand::SceneEntity;
-            candidate.level = actor.drawAfter->getCurrentLevel();
-            candidate.sortY = actor.drawAfter->getSortY();
+            candidate.level = constraintAnchor->getCurrentLevel();
+            candidate.sortY = constraintAnchor->getSortY();
             candidate.orderGroup = anchorOrder->second;
             candidate.orderWithinGroup = 1;
             anchoredCommand = candidate;

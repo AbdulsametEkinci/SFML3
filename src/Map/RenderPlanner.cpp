@@ -42,7 +42,7 @@ RenderPlan RenderPlanner::build(const RenderScene& scene) const
     packageableEntities.reserve(scene.sceneEntities.size() + scene.dynamicActors.size());
     for (const DynamicDrawActor& actor : scene.dynamicActors)
     {
-        if (actor.entity && !actor.drawBefore && !actor.drawAfter)
+        if (actor.entity && actor.renderConstraint.kind == DynamicRenderConstraintKind::None)
         {
             packageableEntities.push_back(actor.entity);
         }

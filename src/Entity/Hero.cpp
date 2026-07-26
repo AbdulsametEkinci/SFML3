@@ -7,7 +7,7 @@ Hero::Hero(const HeroSpawn& spawn, std::shared_ptr<const sf::Texture> texture)
       m_collision(spawn.collisionShape, spawn.collisionLocalRect, {1.0f, 1.0f})
 {
     m_position = spawn.position;
-    currentLevel = spawn.currentLevel;
+    setCurrentLevel(spawn.currentLevel);
 }
 
 void Hero::update(float dt)
@@ -46,11 +46,13 @@ float Hero::getSortY() const
 
 int Hero::getCurrentLevel() const
 {
-    return currentLevel;
+    return getCollisionLevel();
 }
 
 void Hero::setCurrentLevel(int level)
 {
+    setCollisionLevel(level);
+    setRenderLevel(level);
     currentLevel = level;
 }
 

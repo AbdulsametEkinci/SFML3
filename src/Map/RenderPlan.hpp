@@ -24,14 +24,41 @@ enum class DrawOrderBand
     DynamicEntity
 };
 
+enum class DynamicRenderConstraintKind
+{
+    None,
+    BeforeEntity,
+    AfterEntity
+};
+
+struct DynamicRenderConstraint
+{
+    DynamicRenderConstraintKind kind = DynamicRenderConstraintKind::None;
+    const BaseEntity* anchor = nullptr;
+
+    [[nodiscard]] static DynamicRenderConstraint none()
+    {
+        return {};
+    }
+
+    [[nodiscard]] static DynamicRenderConstraint before(const BaseEntity* anchorEntity)
+    {
+        return {anchorEntity ? DynamicRenderConstraintKind::BeforeEntity : DynamicRenderConstraintKind::None, anchorEntity};
+    }
+
+    [[nodiscard]] static DynamicRenderConstraint after(const BaseEntity* anchorEntity)
+    {
+        return {anchorEntity ? DynamicRenderConstraintKind::AfterEntity : DynamicRenderConstraintKind::None, anchorEntity};
+    }
+};
+
 struct DynamicDrawActor
 {
     const BaseEntity* entity = nullptr;
     int level = 0;
     float sortY = 0.0f;
     std::size_t stableOrder = 0;
-    const BaseEntity* drawBefore = nullptr;
-    const BaseEntity* drawAfter = nullptr;
+    DynamicRenderConstraint renderConstraint;
 };
 
 struct DrawCommand

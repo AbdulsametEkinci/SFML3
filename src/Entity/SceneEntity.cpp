@@ -4,15 +4,16 @@
 
 SceneEntity::SceneEntity(const EntitySpawn& spawn, std::shared_ptr<const sf::Texture> texture)
     : m_identifier(spawn.identifier),
-      m_currentLevel(spawn.currentLevel),
       m_renderer(std::move(texture), spawn.textureRect, spawn.scale),
       m_collision(spawn.collisionShape, spawn.collisionLocalRect, spawn.scale),
       m_scale(spawn.scale),
       m_standingLocalOffset(spawn.standingPoint - spawn.position),
       m_traversalSurface(spawn.traversalSurface),
+      m_rampId(spawn.rampId),
       m_blocksMovement(spawn.blocksMovement)
 {
     m_position = spawn.position;
+    setCurrentLevel(spawn.currentLevel);
 }
 
 void SceneEntity::update(float dt)
@@ -55,12 +56,13 @@ float SceneEntity::getSortY() const
 
 int SceneEntity::getCurrentLevel() const
 {
-    return m_currentLevel;
+    return getCollisionLevel();
 }
 
 void SceneEntity::setCurrentLevel(int level)
 {
-    m_currentLevel = level;
+    setCollisionLevel(level);
+    setRenderLevel(level);
 }
 
 bool SceneEntity::blocksMovement() const
@@ -71,6 +73,11 @@ bool SceneEntity::blocksMovement() const
 const std::string& SceneEntity::getIdentifier() const
 {
     return m_identifier;
+}
+
+std::optional<RampId> SceneEntity::getRampId() const
+{
+    return m_rampId;
 }
 
 bool SceneEntity::hasTraversalSurface() const

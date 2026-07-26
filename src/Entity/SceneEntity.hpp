@@ -32,6 +32,7 @@ public:
     void setCurrentLevel(int level) override;
     [[nodiscard]] bool blocksMovement() const override;
     [[nodiscard]] const std::string& getIdentifier() const;
+    [[nodiscard]] std::optional<RampId> getRampId() const;
     [[nodiscard]] bool hasTraversalSurface() const;
     [[nodiscard]] std::optional<TraversalSurface> getWorldTraversalSurface() const;
 
@@ -48,12 +49,12 @@ private:
     void applyAnimationFrame();
 
     std::string m_identifier;
-    int m_currentLevel = 0;
     SpriteRenderer m_renderer;
     CollisionBody m_collision;
     sf::Vector2f m_scale{1.0f, 1.0f};
     sf::Vector2f m_standingLocalOffset;
     std::optional<TraversalSurface> m_traversalSurface;
+    std::optional<RampId> m_rampId;
     AnimationSet m_animations;
     Animation::Player m_animationPlayer;
     sf::Vector2f m_velocity;

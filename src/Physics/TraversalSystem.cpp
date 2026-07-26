@@ -80,20 +80,44 @@ bool collisionHitsSideWall(
 
 void TraversalSystem::clear()
 {
+    m_runtimeSurfaces.clear();
     m_surfaces.clear();
     m_active.clear();
 }
 
+void TraversalSystem::registerRampSurfaces(const std::vector<RampSurface>& rampSurfaces)
+{
+    m_runtimeSurfaces.clear();
+    m_runtimeSurfaces.reserve(rampSurfaces.size());
+
+    for (const RampSurface& rampSurface : rampSurfaces)
+    {
+        if (rampSurface.id != 0)
+        {
+            m_runtimeSurfaces.push_back(&rampSurface);
+        }
+    }
+}
+
 void TraversalSystem::registerSurface(SceneEntity& entity)
 {
-    if (entity.hasTraversalSurface())
+    if (!entity.hasTraversalSurface() || !entity.getRampId())
     {
-        m_surfaces.push_back(&entity);
+        return;
+    }
+
+    const RampSurface* ramp = findRamp(*entity.getRampId());
+    if (ramp)
+    {
+        m_surfaces.push_back({ramp, &entity});
     }
 }
 
 void TraversalSystem::cancel(BaseEntity& entity)
 {
+    entity.spatialState().mode = LocomotionMode::Ground;
+    entity.spatialState().activeRampId.reset();
+    entity.spatialState().transitionPhase = TransitionPhase::None;
     m_active.erase(&entity);
 }
 
@@ -105,6 +129,10 @@ bool TraversalSystem::moveIfActive(BaseEntity& entity, sf::Vector2f velocity, fl
         return false;
     }
 
+    entity.spatialState().mode = LocomotionMode::Ramp;
+    entity.spatialState().activeRampId = active->second.rampId;
+    entity.spatialState().transitionPhase = TransitionPhase::Traversing;
+
     if (active->second.anchor)
     {
         if (const std::optional<TraversalSurface> surface = active->second.anchor->getWorldTraversalSurface())
@@ -115,24 +143,33 @@ bool TraversalSystem::moveIfActive(BaseEntity& entity, sf::Vector2f velocity, fl
         }
     }
 
+    entity.spatialState().mode = LocomotionMode::Ground;
+    entity.spatialState().activeRampId.reset();
+    entity.spatialState().transitionPhase = TransitionPhase::None;
     m_active.erase(active);
     return false;
 }
 
 bool TraversalSystem::tryEnter(BaseEntity& entity, sf::Vector2f velocity, float dt)
 {
-    const SceneEntity* entry = findEntry(entity, velocity, dt);
+    const RegisteredSurface* entry = findEntry(entity, velocity, dt);
     if (!entry)
     {
         return false;
     }
 
     ActiveTraversal& traversal = m_active[&entity];
-    traversal.anchor = entry;
+    traversal.rampId = entry->ramp->id;
+    traversal.ramp = entry->ramp;
+    traversal.anchor = entry->entity;
     traversal.entryLevel = entity.getCurrentLevel();
 
-    entity.setCurrentLevel(entry->getCurrentLevel());
-    if (const std::optional<TraversalSurface> surface = entry->getWorldTraversalSurface())
+    entity.spatialState().mode = LocomotionMode::Ramp;
+    entity.spatialState().activeRampId = entry->ramp->id;
+    entity.spatialState().transitionPhase = TransitionPhase::Entering;
+
+    entity.setCurrentLevel(entry->entity->getCurrentLevel());
+    if (const std::optional<TraversalSurface> surface = entry->entity->getWorldTraversalSurface())
     {
         moveOnSurface(entity, velocity, dt, *surface);
         updateExit(entity, traversal);
@@ -143,9 +180,11 @@ bool TraversalSystem::tryEnter(BaseEntity& entity, sf::Vector2f velocity, float 
 
 bool TraversalSystem::hitsGroundBarrier(const BaseEntity& entity) const
 {
-    for (const SceneEntity* surfaceEntity : m_surfaces)
+    for (const RegisteredSurface& registeredSurface : m_surfaces)
     {
-        if (!surfaceEntity || entity.getCurrentLevel() != surfaceEntity->getCurrentLevel())
+        const SceneEntity* surfaceEntity = registeredSurface.entity;
+        const RampSurface* rampSurface = registeredSurface.ramp;
+        if (!surfaceEntity || !rampSurface || entity.getCurrentLevel() != rampSurface->lowerLevel)
         {
             continue;
         }
@@ -177,7 +216,20 @@ const BaseEntity* TraversalSystem::renderAfterAnchor(const BaseEntity& actor) co
     return active->second.anchor;
 }
 
-const SceneEntity* TraversalSystem::findEntry(
+const RampSurface* TraversalSystem::findRamp(RampId rampId) const
+{
+    for (const RampSurface* rampSurface : m_runtimeSurfaces)
+    {
+        if (rampSurface && rampSurface->id == rampId)
+        {
+            return rampSurface;
+        }
+    }
+
+    return nullptr;
+}
+
+const TraversalSystem::RegisteredSurface* TraversalSystem::findEntry(
     const BaseEntity& entity,
     sf::Vector2f velocity,
     float dt) const
@@ -195,9 +247,11 @@ const SceneEntity* TraversalSystem::findEntry(
         candidateCollision.position.y + candidateCollision.size.y * 0.5f,
     };
 
-    for (const SceneEntity* surfaceEntity : m_surfaces)
+    for (const RegisteredSurface& registeredSurface : m_surfaces)
     {
-        if (!surfaceEntity)
+        const SceneEntity* surfaceEntity = registeredSurface.entity;
+        const RampSurface* rampSurface = registeredSurface.ramp;
+        if (!surfaceEntity || !rampSurface)
         {
             continue;
         }
@@ -213,7 +267,7 @@ const SceneEntity* TraversalSystem::findEntry(
             continue;
         }
 
-        const int lowerLevel = surfaceEntity->getCurrentLevel();
+        const int lowerLevel = rampSurface->lowerLevel;
         if (entity.getCurrentLevel() == lowerLevel)
         {
             if (!pointIsBelowOffset(*surface, candidateCenter))
@@ -229,7 +283,7 @@ const SceneEntity* TraversalSystem::findEntry(
             if ((touchesEntrance || crossesEntrance) &&
                 movesTowardInterior(surface->entrance, TraversalGeometry::midpoint(surface->exit), currentCenter, candidateCenter))
             {
-                return surfaceEntity;
+                return &registeredSurface;
             }
         }
         else if (entity.getCurrentLevel() == lowerLevel + 1)
@@ -247,7 +301,7 @@ const SceneEntity* TraversalSystem::findEntry(
             if ((touchesExit || crossesExit) &&
                 movesTowardInterior(surface->exit, TraversalGeometry::midpoint(surface->entrance), currentCenter, candidateCenter))
             {
-                return surfaceEntity;
+                return &registeredSurface;
             }
         }
     }
@@ -284,7 +338,7 @@ void TraversalSystem::moveOnSurface(
 
 void TraversalSystem::updateExit(BaseEntity& entity, ActiveTraversal& traversal)
 {
-    if (!traversal.anchor)
+    if (!traversal.anchor || !traversal.ramp)
     {
         m_active.erase(&entity);
         return;
@@ -297,7 +351,7 @@ void TraversalSystem::updateExit(BaseEntity& entity, ActiveTraversal& traversal)
         return;
     }
 
-    const int lowerLevel = traversal.anchor->getCurrentLevel();
+    const int lowerLevel = traversal.ramp->lowerLevel;
     const sf::Vector2f center = collisionCenter(entity);
     const bool overlapsSurface =
         TraversalGeometry::overlaps(entity.getWorldCollisionRect(), entity.getCollisionShape(), *surface);
@@ -305,6 +359,9 @@ void TraversalSystem::updateExit(BaseEntity& entity, ActiveTraversal& traversal)
 
     if (overlapsSurface)
     {
+        entity.spatialState().mode = LocomotionMode::Ramp;
+        entity.spatialState().activeRampId = traversal.rampId;
+        entity.spatialState().transitionPhase = TransitionPhase::Traversing;
         return;
     }
 
@@ -312,6 +369,9 @@ void TraversalSystem::updateExit(BaseEntity& entity, ActiveTraversal& traversal)
     if (outsideThrough(surface->exit, TraversalGeometry::midpoint(surface->entrance), center))
     {
         entity.setCurrentLevel(upperLevel);
+        entity.spatialState().mode = LocomotionMode::Ground;
+        entity.spatialState().activeRampId.reset();
+        entity.spatialState().transitionPhase = TransitionPhase::None;
         m_active.erase(&entity);
         return;
     }
@@ -319,10 +379,16 @@ void TraversalSystem::updateExit(BaseEntity& entity, ActiveTraversal& traversal)
     if (outsideThrough(surface->entrance, TraversalGeometry::midpoint(surface->exit), center))
     {
         entity.setCurrentLevel(lowerLevel);
+        entity.spatialState().mode = LocomotionMode::Ground;
+        entity.spatialState().activeRampId.reset();
+        entity.spatialState().transitionPhase = TransitionPhase::None;
         m_active.erase(&entity);
         return;
     }
 
     entity.setCurrentLevel(traversal.entryLevel);
+    entity.spatialState().mode = LocomotionMode::Ground;
+    entity.spatialState().activeRampId.reset();
+    entity.spatialState().transitionPhase = TransitionPhase::None;
     m_active.erase(&entity);
 }

@@ -111,6 +111,7 @@ bool GameManager::initialize()
     m_sceneEntities.clear();
     m_wanderingEntities.clear();
     m_traversalSystem.clear();
+    m_traversalSystem.registerRampSurfaces(m_map.rampSurfaces);
     for (const EntitySpawn& spawn : m_map.entitySpawns)
     {
         std::unique_ptr<SceneEntity> entity = EntityFactory::createEntity(spawn, m_textures);
@@ -280,8 +281,7 @@ std::vector<MapRender::DynamicDrawActor> GameManager::buildDynamicDrawActors() c
             m_hero->getCurrentLevel(),
             m_hero->getSortY(),
             0,
-            nullptr,
-            m_traversalSystem.renderAfterAnchor(*m_hero),
+            MapRender::DynamicRenderConstraint::after(m_traversalSystem.renderAfterAnchor(*m_hero)),
         });
 
     std::size_t stableOrder = 1;
@@ -295,8 +295,7 @@ std::vector<MapRender::DynamicDrawActor> GameManager::buildDynamicDrawActors() c
                     wanderer.entity->getCurrentLevel(),
                     wanderer.entity->getSortY(),
                     stableOrder++,
-                    nullptr,
-                    m_traversalSystem.renderAfterAnchor(*wanderer.entity),
+                    MapRender::DynamicRenderConstraint::after(m_traversalSystem.renderAfterAnchor(*wanderer.entity)),
                 });
         }
     }
