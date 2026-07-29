@@ -182,6 +182,87 @@ bool canOccupyArea(const sf::FloatRect& rect, CollisionShape shape, const Collis
     return true;
 }
 
+bool areaHitsBlockedCells(
+    const sf::FloatRect& rect,
+    CollisionShape shape,
+    const CollisionMask& mask,
+    int gridSize,
+    const std::vector<GridPos>& ignoredCells,
+    const CollisionMask* walkableOverrideMask)
+{
+    if (gridSize <= 0 || mask.width <= 0 || mask.height <= 0 || rect.size.x <= 0.0f || rect.size.y <= 0.0f)
+    {
+        return true;
+    }
+
+    const auto isIgnored = [&ignoredCells](int x, int y)
+    {
+        return std::find_if(
+                   ignoredCells.begin(),
+                   ignoredCells.end(),
+                   [x, y](const GridPos& cell) { return cell.x == x && cell.y == y; }) != ignoredCells.end();
+    };
+
+    const auto isWalkableOverride = [walkableOverrideMask](int x, int y)
+    {
+        if (!walkableOverrideMask || x < 0 || y < 0 || x >= walkableOverrideMask->width || y >= walkableOverrideMask->height)
+        {
+            return false;
+        }
+
+        const std::size_t idx = cellIndex(*walkableOverrideMask, x, y);
+        return idx < walkableOverrideMask->walkable.size() &&
+               idx < walkableOverrideMask->blocked.size() &&
+               walkableOverrideMask->walkable[idx] &&
+               !walkableOverrideMask->blocked[idx];
+    };
+
+    const float right = rect.position.x + rect.size.x - 0.001f;
+    const float bottom = rect.position.y + rect.size.y - 0.001f;
+    const int leftCell = static_cast<int>(std::floor(rect.position.x / static_cast<float>(gridSize)));
+    const int rightCell = static_cast<int>(std::floor(right / static_cast<float>(gridSize)));
+    const int topCell = static_cast<int>(std::floor(rect.position.y / static_cast<float>(gridSize)));
+    const int bottomCell = static_cast<int>(std::floor(bottom / static_cast<float>(gridSize)));
+
+    for (int y = topCell; y <= bottomCell; ++y)
+    {
+        for (int x = leftCell; x <= rightCell; ++x)
+        {
+            if (x < 0 || y < 0 || x >= mask.width || y >= mask.height)
+            {
+                return true;
+            }
+
+            const std::size_t idx = cellIndex(mask, x, y);
+            if (idx >= mask.walkable.size() || idx >= mask.blocked.size())
+            {
+                return true;
+            }
+
+            if (!cellIntersectsCollisionArea(x, y, gridSize, rect, shape))
+            {
+                continue;
+            }
+
+            if (isIgnored(x, y))
+            {
+                continue;
+            }
+
+            if (!mask.walkable[idx] || mask.blocked[idx])
+            {
+                if (isWalkableOverride(x, y))
+                {
+                    continue;
+                }
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 bool canOccupyRect(const sf::FloatRect& rect, const CollisionMask& mask, int gridSize)
 {
     return canOccupyArea(rect, CollisionShape::Rectangle, mask, gridSize);

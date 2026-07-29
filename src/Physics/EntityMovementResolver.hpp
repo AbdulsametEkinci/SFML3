@@ -32,6 +32,9 @@ private:
         const BaseEntity& entity,
         const CollisionMask& mask,
         const BaseEntity* extraBlocker) const;
+    [[nodiscard]] bool canOccupyActiveTraversalCollision(
+        const BaseEntity& entity,
+        const BaseEntity* extraBlocker) const;
     [[nodiscard]] bool hitsTraversalGroundBarrier(const BaseEntity& entity) const;
 
     const MapRuntime& m_map;

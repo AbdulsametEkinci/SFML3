@@ -12,6 +12,17 @@
 namespace GridCollision
 {
 [[nodiscard]] bool canOccupyRect(const sf::FloatRect& rect, const CollisionMask& mask, int gridSize);
+[[nodiscard]] bool areaHitsBlockedCells(
+    const sf::FloatRect& rect,
+    CollisionShape shape,
+    const CollisionMask& mask,
+    int gridSize,
+    const std::vector<GridPos>& ignoredCells = {},
+    const CollisionMask* walkableOverrideMask = nullptr);
+[[nodiscard]] bool overlapsSceneEntity(
+    const BaseEntity& entity,
+    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
+    const BaseEntity* extraBlocker = nullptr);
 [[nodiscard]] bool canOccupyWorldArea(
     const BaseEntity& entity,
     const CollisionMask& mask,

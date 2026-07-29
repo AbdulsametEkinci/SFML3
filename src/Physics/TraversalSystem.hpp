@@ -21,6 +21,7 @@ public:
     [[nodiscard]] bool tryEnter(BaseEntity& entity, sf::Vector2f velocity, float dt);
     [[nodiscard]] bool hitsGroundBarrier(const BaseEntity& entity) const;
     [[nodiscard]] const BaseEntity* renderAfterAnchor(const BaseEntity& actor) const;
+    [[nodiscard]] const RampSurface* activeRampSurface(const BaseEntity& actor) const;
 
 private:
     struct RegisteredSurface

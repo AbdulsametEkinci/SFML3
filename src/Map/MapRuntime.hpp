@@ -78,6 +78,9 @@ struct RampSurface
 
     Portal lowerPortal;
     Portal upperPortal;
+    std::vector<GridPos> rampCells;
+    std::vector<GridPos> lowerPortalCells;
+    std::vector<GridPos> upperPortalCells;
     LineSegment leftBoundary;
     LineSegment rightBoundary;
 

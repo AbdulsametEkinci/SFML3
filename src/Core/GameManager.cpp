@@ -9,6 +9,7 @@
 
 #include <SFML/Window/Keyboard.hpp>
 
+#include <algorithm>
 #include <cstdlib>
 #include <cmath>
 #include <iostream>
@@ -51,6 +52,33 @@ WanderController::Settings wanderSettingsFor(const EntitySpawn& spawn)
 bool shouldWander(const EntitySpawn& spawn)
 {
     return spawn.identifier == "Sheep" || spawn.identifier == "AI_Unit";
+}
+
+bool containsTileRenderOverride(
+    const std::vector<MapRender::TileRenderOverride>& overrides,
+    const MapRender::TileRenderOverride& candidate)
+{
+    return std::find_if(
+               overrides.begin(),
+               overrides.end(),
+               [&candidate](const MapRender::TileRenderOverride& existing)
+               {
+                   return existing.level == candidate.level && existing.cell == candidate.cell;
+               }) != overrides.end();
+}
+
+void appendRampUpperPortalTileOverrides(
+    std::vector<MapRender::TileRenderOverride>& overrides,
+    const RampSurface& activeRamp)
+{
+    for (const GridPos& cell : activeRamp.upperPortalCells)
+    {
+        const MapRender::TileRenderOverride renderOverride{activeRamp.upperLevel, cell};
+        if (!containsTileRenderOverride(overrides, renderOverride))
+        {
+            overrides.push_back(renderOverride);
+        }
+    }
 }
 }
 
@@ -260,6 +288,7 @@ void GameManager::render(sf::RenderTarget& target) const
     }
 
     const std::vector<MapRender::DynamicDrawActor> dynamicActors = buildDynamicDrawActors();
+    const std::vector<MapRender::TileRenderOverride> tileOverrides = buildTileRenderOverrides();
     m_renderer.draw(
         target,
         m_map,
@@ -268,6 +297,7 @@ void GameManager::render(sf::RenderTarget& target) const
         *m_hero,
         m_sceneEntities,
         dynamicActors,
+        tileOverrides,
         m_debugOverlay);
 }
 
@@ -278,7 +308,7 @@ std::vector<MapRender::DynamicDrawActor> GameManager::buildDynamicDrawActors() c
     dynamicActors.push_back(
         {
             m_hero.get(),
-            m_hero->getCurrentLevel(),
+            m_hero->getRenderLevel(),
             m_hero->getSortY(),
             0,
             MapRender::DynamicRenderConstraint::after(m_traversalSystem.renderAfterAnchor(*m_hero)),
@@ -292,7 +322,7 @@ std::vector<MapRender::DynamicDrawActor> GameManager::buildDynamicDrawActors() c
             dynamicActors.push_back(
                 {
                     wanderer.entity,
-                    wanderer.entity->getCurrentLevel(),
+                    wanderer.entity->getRenderLevel(),
                     wanderer.entity->getSortY(),
                     stableOrder++,
                     MapRender::DynamicRenderConstraint::after(m_traversalSystem.renderAfterAnchor(*wanderer.entity)),
@@ -301,4 +331,32 @@ std::vector<MapRender::DynamicDrawActor> GameManager::buildDynamicDrawActors() c
     }
 
     return dynamicActors;
+}
+
+std::vector<MapRender::TileRenderOverride> GameManager::buildTileRenderOverrides() const
+{
+    std::vector<MapRender::TileRenderOverride> overrides;
+
+    const auto appendActiveRampOverrides =
+        [this, &overrides](const BaseEntity* entity)
+    {
+        if (!entity)
+        {
+            return;
+        }
+
+        if (const RampSurface* activeRamp = m_traversalSystem.activeRampSurface(*entity))
+        {
+            appendRampUpperPortalTileOverrides(overrides, *activeRamp);
+        }
+    };
+
+    appendActiveRampOverrides(m_hero.get());
+
+    for (const WanderingSceneEntity& wanderer : m_wanderingEntities)
+    {
+        appendActiveRampOverrides(wanderer.entity);
+    }
+
+    return overrides;
 }

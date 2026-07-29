@@ -99,11 +99,12 @@ void MapRenderer::draw(
     const BaseEntity& focusEntity,
     const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
     const std::vector<MapRender::DynamicDrawActor>& dynamicActors,
+    const std::vector<MapRender::TileRenderOverride>& tileOverrides,
     bool debugOverlay) const
 {
     const PreparedRenderSceneEntities prepared = prepareRenderSceneEntities(sceneEntities, dynamicActors);
 
-    const MapRender::RenderScene scene{map, prepared.packageableSceneEntities, dynamicActors, contextLevel};
+    const MapRender::RenderScene scene{map, prepared.packageableSceneEntities, dynamicActors, tileOverrides, contextLevel};
     const MapRender::RenderPlanner planner;
     const MapRender::RenderPlan plan = planner.build(scene);
 

@@ -95,6 +95,51 @@ sf::Vector2f segmentMidpoint(const LineSegment& segment)
     };
 }
 
+GridPos cellAtPoint(sf::Vector2f point, int gridSize)
+{
+    if (gridSize <= 0)
+    {
+        return {};
+    }
+
+    return {
+        static_cast<int>(std::floor(point.x / static_cast<float>(gridSize))),
+        static_cast<int>(std::floor(point.y / static_cast<float>(gridSize))),
+    };
+}
+
+void appendUniqueCell(std::vector<GridPos>& cells, GridPos cell)
+{
+    const auto found = std::find(cells.begin(), cells.end(), cell);
+    if (found == cells.end())
+    {
+        cells.push_back(cell);
+    }
+}
+
+void appendCellsCoveredByRect(std::vector<GridPos>& cells, const sf::FloatRect& rect, int gridSize)
+{
+    if (gridSize <= 0 || rect.size.x <= 0.0f || rect.size.y <= 0.0f)
+    {
+        return;
+    }
+
+    const float right = rect.position.x + rect.size.x - 0.001f;
+    const float bottom = rect.position.y + rect.size.y - 0.001f;
+    const int leftCell = static_cast<int>(std::floor(rect.position.x / static_cast<float>(gridSize)));
+    const int rightCell = static_cast<int>(std::floor(right / static_cast<float>(gridSize)));
+    const int topCell = static_cast<int>(std::floor(rect.position.y / static_cast<float>(gridSize)));
+    const int bottomCell = static_cast<int>(std::floor(bottom / static_cast<float>(gridSize)));
+
+    for (int y = topCell; y <= bottomCell; ++y)
+    {
+        for (int x = leftCell; x <= rightCell; ++x)
+        {
+            appendUniqueCell(cells, {x, y});
+        }
+    }
+}
+
 bool parseLevelIndex(const std::string& identifier, int& outIndex)
 {
     constexpr const char* prefix = "Level_";
@@ -365,29 +410,49 @@ RampSurface makeRampSurface(
     int lowerLevel,
     const TraversalSurface& localSurface,
     sf::Vector2f position,
-    sf::Vector2f scale)
+    sf::Vector2f scale,
+    int gridSize)
 {
     const TraversalSurface world = toWorldTraversalSurface(localSurface, position, scale);
     const sf::Vector2f lowerCenter = segmentMidpoint(world.entrance);
     const sf::Vector2f upperCenter = segmentMidpoint(world.exit);
     const sf::Vector2f longitudinal = normalizeOrZero({upperCenter.x - lowerCenter.x, upperCenter.y - lowerCenter.y});
     const sf::Vector2f lateral = normalizeOrZero({-longitudinal.y, longitudinal.x});
+    const Portal lowerPortal = portalToward(world.entrance, upperCenter);
+    const Portal upperPortal = portalToward(world.exit, lowerCenter);
 
     RampSurface ramp;
     ramp.id = id;
     ramp.lowerLevel = lowerLevel;
     ramp.upperLevel = lowerLevel + 1;
-    ramp.lowerPortal = portalToward(world.entrance, upperCenter);
-    ramp.upperPortal = portalToward(world.exit, lowerCenter);
+    ramp.lowerPortal = lowerPortal;
+    ramp.upperPortal = upperPortal;
     ramp.leftBoundary = world.sideA;
     ramp.rightBoundary = world.sideB;
     ramp.longitudinalAxis = longitudinal;
     ramp.lateralAxis = lateral;
     ramp.broadPhaseBounds = world.bounds;
+    appendCellsCoveredByRect(ramp.rampCells, ramp.broadPhaseBounds, gridSize);
     ramp.length = vectorLength({upperCenter.x - lowerCenter.x, upperCenter.y - lowerCenter.y});
     ramp.halfWidth = std::max(vectorLength({world.entrance.end.x - world.entrance.start.x, world.entrance.end.y - world.entrance.start.y}),
                               vectorLength({world.exit.end.x - world.exit.start.x, world.exit.end.y - world.exit.start.y})) *
                      0.5f;
+
+    const float portalCellSampleDistance = static_cast<float>(gridSize) * 0.5f;
+    const sf::Vector2f lowerLandingNormal{-lowerPortal.inwardNormal.x, -lowerPortal.inwardNormal.y};
+    const sf::Vector2f upperLandingNormal{-upperPortal.inwardNormal.x, -upperPortal.inwardNormal.y};
+    appendUniqueCell(
+        ramp.lowerPortalCells,
+        cellAtPoint(lowerPortal.a + lowerLandingNormal * portalCellSampleDistance, gridSize));
+    appendUniqueCell(
+        ramp.lowerPortalCells,
+        cellAtPoint(lowerPortal.b + lowerLandingNormal * portalCellSampleDistance, gridSize));
+    appendUniqueCell(
+        ramp.upperPortalCells,
+        cellAtPoint(upperPortal.a + upperLandingNormal * portalCellSampleDistance, gridSize));
+    appendUniqueCell(
+        ramp.upperPortalCells,
+        cellAtPoint(upperPortal.b + upperLandingNormal * portalCellSampleDistance, gridSize));
     return ramp;
 }
 
@@ -464,6 +529,33 @@ std::vector<TilesetDef> readTilesets(
     return tilesets;
 }
 
+int inferLayerLevelFromStack(const SimpleJson::Value::Array& layerInstances, std::size_t layerIndex);
+
+void appendVisualTileFromLayerTile(
+    TerrainLevel& level,
+    const SimpleJson::Value& tile,
+    int tilesetUid,
+    int tileSize,
+    std::size_t& stableOrder)
+{
+    const sf::Vector2f px = arrayVector2f(tile.get("px"));
+    const int srcX = arrayInt(tile.get("src"), 0);
+    const int srcY = arrayInt(tile.get("src"), 1);
+    const int visualTileSize = tileSize > 0 ? tileSize : level.gridSize;
+
+    VisualTile visual;
+    visual.levelIndex = level.index;
+    visual.tilesetUid = tilesetUid;
+    visual.position = px;
+    visual.textureRect = {{srcX, srcY}, {visualTileSize, visualTileSize}};
+    visual.cell = {
+        level.gridSize > 0 ? static_cast<int>(px.x) / level.gridSize : 0,
+        level.gridSize > 0 ? static_cast<int>(px.y) / level.gridSize : 0,
+    };
+    visual.stableOrder = stableOrder++;
+    level.visualTiles.push_back(visual);
+}
+
 bool parseTerrainInstances(
     const SimpleJson::Value& root,
     const std::map<int, LayerDefInfo>& defsByIndex,
@@ -517,21 +609,12 @@ bool parseTerrainInstances(
 
         for (const SimpleJson::Value& tile : layerInstance.get("autoLayerTiles").asArray())
         {
-            const sf::Vector2f px = arrayVector2f(tile.get("px"));
-            const int srcX = arrayInt(tile.get("src"), 0);
-            const int srcY = arrayInt(tile.get("src"), 1);
-
-            VisualTile visual;
-            visual.levelIndex = level.index;
-            visual.tilesetUid = layerInstance.get("__tilesetDefUid").asInt(level.tilesetUid);
-            visual.position = px;
-            visual.textureRect = {{srcX, srcY}, {level.gridSize, level.gridSize}};
-            visual.cell = {
-                level.gridSize > 0 ? static_cast<int>(px.x) / level.gridSize : 0,
-                level.gridSize > 0 ? static_cast<int>(px.y) / level.gridSize : 0,
-            };
-            visual.stableOrder = stableOrder++;
-            level.visualTiles.push_back(visual);
+            appendVisualTileFromLayerTile(
+                level,
+                tile,
+                layerInstance.get("__tilesetDefUid").asInt(level.tilesetUid),
+                level.gridSize,
+                stableOrder);
         }
 
         if (outMap.levels.empty())
@@ -549,13 +632,38 @@ bool parseTerrainInstances(
         outMap.levels.end(),
         [](const TerrainLevel& lhs, const TerrainLevel& rhs) { return lhs.index < rhs.index; });
 
+    const SimpleJson::Value::Array& layerInstances = levelJson.get("layerInstances").asArray();
+    for (std::size_t layerIndex = 0; layerIndex < layerInstances.size(); ++layerIndex)
+    {
+        const SimpleJson::Value& layerInstance = layerInstances[layerIndex];
+        const std::string layerType = layerInstance.get("__type").asStringOr(layerInstance.get("type").asStringOr(""));
+        if (layerType != "Tiles")
+        {
+            continue;
+        }
+
+        const int targetLevelIndex = inferLayerLevelFromStack(layerInstances, layerIndex);
+        TerrainLevel* targetLevel = TerrainAlgorithms::findLevel(outMap, targetLevelIndex);
+        if (!targetLevel)
+        {
+            continue;
+        }
+
+        const int tileSize = layerInstance.get("__gridSize").asInt(targetLevel->gridSize);
+        const int tilesetUid = layerInstance.get("__tilesetDefUid").asInt(targetLevel->tilesetUid);
+        for (const SimpleJson::Value& tile : layerInstance.get("gridTiles").asArray())
+        {
+            appendVisualTileFromLayerTile(*targetLevel, tile, tilesetUid, tileSize, stableOrder);
+        }
+    }
+
     return !outMap.levels.empty();
 }
 
-int inferEntityLayerLevelFromStack(const SimpleJson::Value::Array& layerInstances, std::size_t layerIndex)
+int inferLayerLevelFromStack(const SimpleJson::Value::Array& layerInstances, std::size_t layerIndex)
 {
     // LDtk exports layer instances from front to back, so the gameplay level for
-    // an entity layer is the first Level_N layer behind it in the exported stack.
+    // a non-terrain layer is the first Level_N layer behind it in the exported stack.
     for (std::size_t i = layerIndex + 1; i < layerInstances.size(); ++i)
     {
         int levelIndex = 0;
@@ -724,7 +832,7 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
             continue;
         }
 
-        const int entityLevel = inferEntityLayerLevelFromStack(layerInstances, layerIndex);
+        const int entityLevel = inferLayerLevelFromStack(layerInstances, layerIndex);
         const std::string entityLayerIdentifier = layerInstance.get("__identifier").asString();
         std::cout << "[LDtk] Entity layer " << entityLayerIdentifier << " assigned to Level_" << entityLevel << "\n";
         for (const SimpleJson::Value& entity : layerInstance.get("entityInstances").asArray())
@@ -767,7 +875,13 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
             {
                 spawn.rampId = nextRampId++;
                 outMap.rampSurfaces.push_back(
-                    makeRampSurface(*spawn.rampId, spawn.currentLevel, *spawn.traversalSurface, spawn.position, spawn.scale));
+                    makeRampSurface(
+                        *spawn.rampId,
+                        spawn.currentLevel,
+                        *spawn.traversalSurface,
+                        spawn.position,
+                        spawn.scale,
+                        outMap.gridSize));
             }
             const CollisionArea collision = collisionAreaForEntity(spawn.identifier, spawn.textureRect);
             spawn.collisionShape = collision.shape;

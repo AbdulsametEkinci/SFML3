@@ -61,6 +61,12 @@ struct DynamicDrawActor
     DynamicRenderConstraint renderConstraint;
 };
 
+struct TileRenderOverride
+{
+    int level = 0;
+    GridPos cell;
+};
+
 struct DrawCommand
 {
     DrawCommandKind kind = DrawCommandKind::Package;

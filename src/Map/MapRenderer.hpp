@@ -21,5 +21,6 @@ public:
         const BaseEntity& focusEntity,
         const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
         const std::vector<MapRender::DynamicDrawActor>& dynamicActors,
+        const std::vector<MapRender::TileRenderOverride>& tileOverrides,
         bool debugOverlay) const;
 };

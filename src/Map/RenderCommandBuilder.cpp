@@ -56,7 +56,7 @@ std::vector<DrawCommand> RenderCommandBuilder::build(
         command.kind = DrawCommandKind::SceneEntity;
         command.orderBand = DrawOrderBand::SceneEntity;
         command.sortY = entity->getSortY();
-        command.level = entity->getCurrentLevel();
+        command.level = entity->getRenderLevel();
         command.orderGroup = staticOrder;
         command.stableOrder = staticOrder;
         command.sceneEntity = entity;
@@ -93,7 +93,7 @@ std::vector<DrawCommand> RenderCommandBuilder::build(
             beforeAnchorOrder != sceneCommandOrders.end())
         {
             command.orderBand = DrawOrderBand::SceneEntity;
-            command.level = constraintAnchor->getCurrentLevel();
+            command.level = constraintAnchor->getRenderLevel();
             command.sortY = constraintAnchor->getSortY();
             command.orderGroup = beforeAnchorOrder->second;
             command.orderWithinGroup = -1;
@@ -109,7 +109,7 @@ std::vector<DrawCommand> RenderCommandBuilder::build(
         {
             DrawCommand candidate = command;
             candidate.orderBand = DrawOrderBand::SceneEntity;
-            candidate.level = constraintAnchor->getCurrentLevel();
+            candidate.level = constraintAnchor->getRenderLevel();
             candidate.sortY = constraintAnchor->getSortY();
             candidate.orderGroup = anchorOrder->second;
             candidate.orderWithinGroup = 1;

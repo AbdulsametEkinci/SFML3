@@ -30,6 +30,35 @@ std::vector<const OccluderGroup*> collectPackages(
         });
     return packages;
 }
+
+bool tileMatchesOverride(const VisualTile& tile, const std::vector<MapRender::TileRenderOverride>& overrides)
+{
+    for (const MapRender::TileRenderOverride& renderOverride : overrides)
+    {
+        if (tile.levelIndex == renderOverride.level && tile.cell == renderOverride.cell)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void removeOverriddenTileOwners(
+    MapRender::PackageTileOwners& owners,
+    const std::vector<MapRender::TileRenderOverride>& overrides)
+{
+    for (auto owner = owners.begin(); owner != owners.end();)
+    {
+        if (owner->first && tileMatchesOverride(*owner->first, overrides))
+        {
+            owner = owners.erase(owner);
+            continue;
+        }
+
+        ++owner;
+    }
+}
 }
 
 namespace MapRender
@@ -38,15 +67,7 @@ RenderPlan RenderPlanner::build(const RenderScene& scene) const
 {
     const RenderOrderPolicy orderPolicy;
     const std::vector<const OccluderGroup*> packages = collectPackages(scene.map, orderPolicy);
-    std::vector<const BaseEntity*> packageableEntities = scene.sceneEntities;
-    packageableEntities.reserve(scene.sceneEntities.size() + scene.dynamicActors.size());
-    for (const DynamicDrawActor& actor : scene.dynamicActors)
-    {
-        if (actor.entity && actor.renderConstraint.kind == DynamicRenderConstraintKind::None)
-        {
-            packageableEntities.push_back(actor.entity);
-        }
-    }
+    const std::vector<const BaseEntity*>& packageableEntities = scene.sceneEntities;
 
     const OcclusionOwnershipResolver ownershipResolver(orderPolicy);
     PackageOwnership ownership = ownershipResolver.resolve(
@@ -54,6 +75,7 @@ RenderPlan RenderPlanner::build(const RenderScene& scene) const
         packageableEntities,
         scene.contextLevel,
         scene.map.gridSize);
+    removeOverriddenTileOwners(ownership.tileOwners, scene.tileOverrides);
 
     const RenderCommandBuilder commandBuilder(orderPolicy);
     std::vector<DrawCommand> commands =

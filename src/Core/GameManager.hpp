@@ -33,6 +33,7 @@ private:
     };
 
     [[nodiscard]] std::vector<MapRender::DynamicDrawActor> buildDynamicDrawActors() const;
+    [[nodiscard]] std::vector<MapRender::TileRenderOverride> buildTileRenderOverrides() const;
     MapRuntime m_map;
     TextureManager m_textures;
     MapRenderer m_renderer;
