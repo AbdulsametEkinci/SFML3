@@ -283,25 +283,28 @@ void GameManager::render(sf::RenderTarget& target) const
 
 std::vector<MapRender::RenderActor> GameManager::buildRenderActors() const
 {
+    const auto captureActor = [this](const BaseEntity& entity)
+    {
+        const RampSurface* activeRamp = m_traversalSystem.activeRampSurface(entity);
+        return MapRender::RenderActor{
+            &entity,
+            entity.getRenderLevel(),
+            renderSortPosition(entity),
+            m_traversalSystem.renderAfterAnchor(entity),
+            entity.getWorldVisualRect(),
+            activeRamp ? std::optional<RampId>{activeRamp->id} : std::nullopt,
+        };
+    };
+
     std::vector<MapRender::RenderActor> actors;
     actors.reserve(m_sceneEntities.size() + 1);
-    actors.push_back(
-        {
-            m_hero.get(),
-            m_hero->getRenderLevel(),
-            renderSortPosition(*m_hero),
-        });
+    actors.push_back(captureActor(*m_hero));
 
     for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
     {
         if (entity)
         {
-            actors.push_back(
-                {
-                    entity.get(),
-                    entity->getRenderLevel(),
-                    renderSortPosition(*entity),
-                });
+            actors.push_back(captureActor(*entity));
         }
     }
 

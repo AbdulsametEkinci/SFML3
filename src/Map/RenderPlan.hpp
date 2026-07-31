@@ -12,6 +12,7 @@ namespace MapRender
 enum class DrawCommandKind
 {
     Occluder,
+    Tile,
     Entity
 };
 
@@ -19,10 +20,12 @@ struct DrawCommand
 {
     DrawCommandKind kind = DrawCommandKind::Occluder;
     const OccluderGroup* occluder = nullptr;
+    const VisualTile* tile = nullptr;
     const BaseEntity* entity = nullptr;
 };
 
 using OccluderTilesByGroup = std::map<const OccluderGroup*, std::vector<const VisualTile*>>;
+using TraversalTilesByRamp = std::map<RampId, std::vector<const VisualTile*>>;
 
 class RenderPlan
 {

@@ -12,6 +12,9 @@ struct RenderActor
     const BaseEntity* entity = nullptr;
     int level = 0;
     sf::Vector2f sortPosition;
+    const BaseEntity* renderAfter = nullptr;
+    sf::FloatRect renderBounds;
+    std::optional<RampId> traversalRampId;
 };
 
 struct RenderScene

@@ -14,6 +14,7 @@ public:
     [[nodiscard]] std::vector<DrawCommand> compose(
         const TerrainPackageLayout& packageLayout,
         const std::vector<RenderActor>& actors,
-        int gridSize) const;
+        int gridSize,
+        const TraversalTilesByRamp& traversalTiles) const;
 };
 }

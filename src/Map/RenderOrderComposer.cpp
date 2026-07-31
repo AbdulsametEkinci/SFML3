@@ -50,12 +50,19 @@ public:
     CompositionContext(
         const MapRender::TerrainPackageLayout& packageLayout,
         const std::vector<MapRender::RenderActor>& actors,
-        int gridSize)
+        int gridSize,
+        const MapRender::TraversalTilesByRamp& traversalTiles)
         : m_packageLayout(packageLayout),
-          m_actorsByPackage(packageLayout.nodes.size())
+          m_actorsByPackage(packageLayout.nodes.size()),
+          m_traversalTiles(traversalTiles)
     {
         assignActors(actors, gridSize);
-        m_commands.reserve(packageLayout.nodes.size() + actors.size());
+        std::size_t traversalTileCount = 0;
+        for (const auto& entry : traversalTiles)
+        {
+            traversalTileCount += entry.second.size();
+        }
+        m_commands.reserve(packageLayout.nodes.size() + actors.size() + traversalTileCount);
     }
 
     [[nodiscard]] std::vector<MapRender::DrawCommand> compose()
@@ -88,7 +95,16 @@ private:
     void assignActors(const std::vector<MapRender::RenderActor>& actors, int gridSize)
     {
         const MapRender::EntityPackageResolver packageResolver;
+        std::set<const BaseEntity*> sceneEntities;
         std::set<const BaseEntity*> assignedEntities;
+
+        for (const MapRender::RenderActor& actor : actors)
+        {
+            if (actor.entity)
+            {
+                sceneEntities.insert(actor.entity);
+            }
+        }
 
         for (std::size_t index = 0; index < actors.size(); ++index)
         {
@@ -99,6 +115,13 @@ private:
             }
 
             const ActorRef actorRef{&actor, index};
+            if (actor.renderAfter && actor.renderAfter != actor.entity &&
+                sceneEntities.find(actor.renderAfter) != sceneEntities.end())
+            {
+                m_actorsAfterAnchor[actor.renderAfter].push_back(actorRef);
+                continue;
+            }
+
             const auto owner = packageResolver.resolve(actor, m_packageLayout, gridSize);
             if (owner)
             {
@@ -152,11 +175,68 @@ private:
             }
             else
             {
-                MapRender::DrawCommand command;
-                command.kind = MapRender::DrawCommandKind::Entity;
-                command.entity = item.actor.actor->entity;
-                m_commands.push_back(command);
+                emitActor(item.actor);
             }
+        }
+    }
+
+    void emitActor(const ActorRef& actor)
+    {
+        MapRender::DrawCommand command;
+        command.kind = MapRender::DrawCommandKind::Entity;
+        command.entity = actor.actor->entity;
+        m_commands.push_back(command);
+
+        const auto anchored = m_actorsAfterAnchor.find(actor.actor->entity);
+        if (anchored == m_actorsAfterAnchor.end())
+        {
+            return;
+        }
+
+        std::vector<ActorRef>& actors = anchored->second;
+        std::stable_sort(
+            actors.begin(),
+            actors.end(),
+            [](const ActorRef& lhs, const ActorRef& rhs)
+            {
+                if (lhs.actor->sortPosition.y != rhs.actor->sortPosition.y)
+                {
+                    return lhs.actor->sortPosition.y < rhs.actor->sortPosition.y;
+                }
+                return lhs.stableOrder < rhs.stableOrder;
+            });
+
+        for (const ActorRef& anchoredActor : actors)
+        {
+            if (!anchoredActor.actor->traversalRampId ||
+                !m_emittedTraversalTiles.insert(*anchoredActor.actor->traversalRampId).second)
+            {
+                continue;
+            }
+
+            const auto tiles = m_traversalTiles.find(*anchoredActor.actor->traversalRampId);
+            if (tiles == m_traversalTiles.end())
+            {
+                continue;
+            }
+
+            for (const VisualTile* tile : tiles->second)
+            {
+                if (!tile)
+                {
+                    continue;
+                }
+
+                MapRender::DrawCommand tileCommand;
+                tileCommand.kind = MapRender::DrawCommandKind::Tile;
+                tileCommand.tile = tile;
+                m_commands.push_back(tileCommand);
+            }
+        }
+
+        for (const ActorRef& anchoredActor : actors)
+        {
+            emitActor(anchoredActor);
         }
     }
 
@@ -175,6 +255,9 @@ private:
     const MapRender::TerrainPackageLayout& m_packageLayout;
     std::vector<std::vector<ActorRef>> m_actorsByPackage;
     std::map<int, std::vector<ActorRef>> m_orphanActorsByLevel;
+    std::map<const BaseEntity*, std::vector<ActorRef>> m_actorsAfterAnchor;
+    const MapRender::TraversalTilesByRamp& m_traversalTiles;
+    std::set<RampId> m_emittedTraversalTiles;
     std::vector<MapRender::DrawCommand> m_commands;
 };
 }
@@ -184,8 +267,9 @@ namespace MapRender
 std::vector<DrawCommand> RenderOrderComposer::compose(
     const TerrainPackageLayout& packageLayout,
     const std::vector<RenderActor>& actors,
-    int gridSize) const
+    int gridSize,
+    const TraversalTilesByRamp& traversalTiles) const
 {
-    return CompositionContext(packageLayout, actors, gridSize).compose();
+    return CompositionContext(packageLayout, actors, gridSize, traversalTiles).compose();
 }
 }

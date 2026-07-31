@@ -25,9 +25,14 @@ struct GroupSpec
 class TestEntity final : public BaseEntity
 {
 public:
-    TestEntity(int level, float sortY, float sortX = 0.5f)
+    TestEntity(
+        int level,
+        float sortY,
+        float sortX = 0.5f,
+        sf::Vector2f visualSize = {1.0f, 1.0f})
         : m_sortX(sortX),
-          m_sortY(sortY)
+          m_sortY(sortY),
+          m_visualSize(visualSize)
     {
         setCurrentLevel(level);
     }
@@ -42,12 +47,18 @@ public:
 
     [[nodiscard]] sf::FloatRect getWorldVisualRect() const override
     {
-        return {{m_sortX - 0.5f, m_sortY - 0.5f}, {1.0f, 1.0f}};
+        return {
+            {
+                m_sortX - m_visualSize.x * 0.5f,
+                m_sortY - m_visualSize.y * 0.5f,
+            },
+            m_visualSize,
+        };
     }
 
     [[nodiscard]] sf::FloatRect getWorldCollisionRect() const override
     {
-        return getWorldVisualRect();
+        return {{m_sortX - 0.5f, m_sortY - 0.5f}, {1.0f, 1.0f}};
     }
 
     [[nodiscard]] CollisionShape getCollisionShape() const override
@@ -79,9 +90,13 @@ public:
 private:
     float m_sortX = 0.5f;
     float m_sortY = 0.0f;
+    sf::Vector2f m_visualSize{1.0f, 1.0f};
 };
 
-MapRender::RenderActor renderActorFor(const TestEntity& entity)
+MapRender::RenderActor renderActorFor(
+    const TestEntity& entity,
+    const BaseEntity* renderAfter = nullptr,
+    std::optional<RampId> traversalRampId = std::nullopt)
 {
     const sf::FloatRect collision = entity.getWorldCollisionRect();
     return {
@@ -91,6 +106,9 @@ MapRender::RenderActor renderActorFor(const TestEntity& entity)
             collision.position.x + collision.size.x * 0.5f,
             entity.getSortY(),
         },
+        renderAfter,
+        entity.getWorldVisualRect(),
+        traversalRampId,
     };
 }
 
@@ -123,7 +141,7 @@ public:
             level.width = map.width;
             level.height = map.height;
             level.gridSize = map.gridSize;
-            level.visualTiles.reserve(tileCounts[levelIndex]);
+            level.visualTiles.reserve(tileCounts[levelIndex] + specs.size());
         }
 
         std::vector<std::size_t> tileIndices;
@@ -232,6 +250,19 @@ std::size_t commandIndex(const MapRender::RenderPlan& plan, const OccluderGroup*
     for (std::size_t index = 0; index < commands.size(); ++index)
     {
         if (commands[index].kind == MapRender::DrawCommandKind::Occluder && commands[index].occluder == group)
+        {
+            return index;
+        }
+    }
+    return std::numeric_limits<std::size_t>::max();
+}
+
+std::size_t commandIndex(const MapRender::RenderPlan& plan, const VisualTile* tile)
+{
+    const std::vector<MapRender::DrawCommand>& commands = plan.commands();
+    for (std::size_t index = 0; index < commands.size(); ++index)
+    {
+        if (commands[index].kind == MapRender::DrawCommandKind::Tile && commands[index].tile == tile)
         {
             return index;
         }
@@ -516,6 +547,108 @@ bool testNestedPackagesOrderTreesAcrossThreeLevels()
                commandIndex(plan, &unrelatedLevel1),
                "unrelated deeper package does not split the supporting subtree");
 }
+
+bool testVisualFootprintPromotesActorToLaterSiblingPackage()
+{
+    SyntheticMap world({{1, 100.0f}, {1, 200.0f}});
+    OccluderGroup& standingPackage = world.map.occluderGroups[0];
+    OccluderGroup& adjacentPackage = world.map.occluderGroups[1];
+    standingPackage.visualCells = {{0, 0}};
+    adjacentPackage.visualCells = {{1, 0}};
+
+    TestEntity actor(1, 32.0f, 32.0f, {96.0f, 64.0f});
+    const MapRender::RenderPlan plan = buildPlan(
+        world.map,
+        {renderActorFor(actor)});
+
+    return expectBefore(
+               commandIndex(plan, &standingPackage),
+               commandIndex(plan, &adjacentPackage),
+               "standing package keeps its terrain order") &&
+           expectBefore(
+               commandIndex(plan, &adjacentPackage),
+               commandIndex(plan, &actor),
+               "visual overlap promotes actor beyond the adjacent sibling package");
+}
+
+bool testTraversingActorRendersImmediatelyAfterRampAnchor()
+{
+    SyntheticMap world({{1, 400.0f}, {1, 600.0f}});
+    TestEntity ramp(0, 500.0f);
+    TestEntity traversingActor(1, 350.0f);
+    const MapRender::RenderPlan plan = buildPlan(
+        world.map,
+        {
+            renderActorFor(traversingActor, &ramp),
+            renderActorFor(ramp),
+        });
+
+    return expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[0]),
+               commandIndex(plan, &ramp),
+               "first wall package renders before its ramp") &&
+           expectBefore(
+               commandIndex(plan, &ramp),
+               commandIndex(plan, &traversingActor),
+               "active traversal actor renders after the ramp anchor") &&
+           expectBefore(
+               commandIndex(plan, &traversingActor),
+               commandIndex(plan, &world.map.occluderGroups[1]),
+               "active traversal actor remains before the next wall package");
+}
+
+bool testTraversalPortalTilesRenderBetweenRampAndActor()
+{
+    constexpr RampId rampId = 42;
+    SyntheticMap world({{1, 400.0f}, {1, 600.0f}});
+    TerrainLevel& level = world.map.levels[1];
+    OccluderGroup& nextPackage = world.map.occluderGroups[1];
+
+    VisualTile& portalTile = level.visualTiles[1];
+    portalTile.traversalRampId = rampId;
+
+    VisualTile remainingTile;
+    remainingTile.levelIndex = 1;
+    remainingTile.position = {128.0f, 0.0f};
+    remainingTile.textureRect = {{0, 0}, {64, 64}};
+    remainingTile.cell = {2, 0};
+    remainingTile.stableOrder = level.visualTiles.size();
+    level.visualTiles.push_back(remainingTile);
+    nextPackage.visualTiles.push_back(&level.visualTiles.back());
+    nextPackage.visualCells.push_back(remainingTile.cell);
+
+    TestEntity ramp(0, 500.0f);
+    TestEntity traversingActor(1, 350.0f);
+    const MapRender::RenderPlan activePlan = buildPlan(
+        world.map,
+        {
+            renderActorFor(traversingActor, &ramp, rampId),
+            renderActorFor(ramp),
+        });
+    const MapRender::RenderPlan inactivePlan = buildPlan(
+        world.map,
+        {renderActorFor(ramp)});
+
+    const std::vector<const VisualTile*>& inactivePackageTiles = inactivePlan.tilesFor(nextPackage);
+    const bool inactiveTileKeepsOwner =
+        commandIndex(inactivePlan, &portalTile) == std::numeric_limits<std::size_t>::max() &&
+        std::find(inactivePackageTiles.begin(), inactivePackageTiles.end(), &portalTile) !=
+            inactivePackageTiles.end();
+
+    return inactiveTileKeepsOwner &&
+           expectBefore(
+               commandIndex(activePlan, &ramp),
+               commandIndex(activePlan, &portalTile),
+               "active portal tile renders after its ramp") &&
+           expectBefore(
+               commandIndex(activePlan, &portalTile),
+               commandIndex(activePlan, &traversingActor),
+               "active portal tile renders before its traversing actor") &&
+           expectBefore(
+               commandIndex(activePlan, &traversingActor),
+               commandIndex(activePlan, &nextPackage),
+               "remaining wall package stays in front of the traversing actor");
+}
 }
 
 bool runRenderPlannerTests()
@@ -529,6 +662,9 @@ bool runRenderPlannerTests()
     passed = testEntitiesSortByDepthInsideOnePackagePlane() && passed;
     passed = testEntityDepthCannotCrossTerrainPackage() && passed;
     passed = testNestedPackagesOrderTreesAcrossThreeLevels() && passed;
+    passed = testVisualFootprintPromotesActorToLaterSiblingPackage() && passed;
+    passed = testTraversingActorRendersImmediatelyAfterRampAnchor() && passed;
+    passed = testTraversalPortalTilesRenderBetweenRampAndActor() && passed;
     std::cout << "[RenderTest] " << (passed ? "All checks passed" : "Checks failed") << "\n";
     return passed;
 }

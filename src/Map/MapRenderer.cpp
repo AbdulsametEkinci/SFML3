@@ -70,6 +70,12 @@ void MapRenderer::draw(
                 drawOccluder(target, textures, *command.occluder, plan);
             }
             break;
+        case MapRender::DrawCommandKind::Tile:
+            if (command.tile)
+            {
+                drawTile(target, textures, *command.tile);
+            }
+            break;
         case MapRender::DrawCommandKind::Entity:
             if (command.entity)
             {
