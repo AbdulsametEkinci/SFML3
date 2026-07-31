@@ -43,7 +43,9 @@ TerrainPackageLayout TerrainPackageHierarchy::build(
     for (const OccluderGroup& package : map.occluderGroups)
     {
         const auto tiles = tileLayout.occluderTiles.find(&package);
-        if (tiles != tileLayout.occluderTiles.end() && !tiles->second.empty())
+        // Active traversal can detach a package's complete visual stack for this frame.
+        // The empty package still carries the actor's structural depth relationship.
+        if (tiles != tileLayout.occluderTiles.end())
         {
             visiblePackages.push_back(&package);
         }

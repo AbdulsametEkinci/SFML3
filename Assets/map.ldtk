@@ -5598,6 +5598,22 @@
 							"fieldInstances": [],
 							"__worldX": 640,
 							"__worldY": 168
+						},
+						{
+							"__identifier": "Tree",
+							"__grid": [80,62],
+							"__pivot": [0,0],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1813, "x": 32, "y": 48, "w": 128, "h": 192 },
+							"__smartColor": "#D77643",
+							"iid": "64293d90-6fc0-11f1-ad10-2d7d680e422f",
+							"width": 128,
+							"height": 192,
+							"defUid": 1815,
+							"px": [640,496],
+							"fieldInstances": [],
+							"__worldX": 640,
+							"__worldY": 496
 						}
 					]
 				},

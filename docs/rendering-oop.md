@@ -1,6 +1,6 @@
 # Rendering Architecture
 
-This document describes the level/offset package hierarchy and the traversal anchor policy layered on top of it.
+This document describes the level/offset package hierarchy and the traversal policy layered on top of it.
 
 ## Module Boundaries
 
@@ -47,7 +47,7 @@ classDiagram
 
     OccluderGroupBuilder --> MapRuntime : creates level-local packages
     GameManager --> MapRenderer
-    GameManager --> RenderActor : captures level and sort position
+    GameManager --> RenderActor : captures level, sort position, and traversal anchor
     MapRenderer --> RenderPlanner
     RenderPlanner --> RenderTilePartitioner
     RenderPlanner --> TerrainPackageHierarchy
@@ -108,6 +108,7 @@ render level
 sort position
 optional render-after anchor
 render bounds
+optional traversal RampId
 ```
 
 The sort position uses the collision center on X and the entity's existing `getSortY()` on Y.
@@ -119,7 +120,9 @@ package.sourceLevel == actor.level
 package.visualCells contains actor.standingCell
 ```
 
-After finding that baseline, the resolver checks later sibling packages in the same parent plane. If the actor's render bounds overlap one of those packages, the actor is promoted to the latest overlapping sibling. This prevents a neighboring same-level tile from covering a sprite merely because its standing point has not crossed the next grid column. Promotion never crosses into another terrain subtree.
+After finding that baseline, the resolver normally checks later sibling packages in the same parent plane. If the actor's render bounds overlap one of those packages, the actor is promoted to the latest overlapping sibling. This prevents a neighboring same-level tile from covering a sprite merely because its standing point has not crossed the next grid column. Promotion never crosses into another terrain subtree.
+
+An actively traversing actor still uses this ordinary upper-level ownership calculation. The traversal rule changes how its ramp and marked upper-portal visuals are emitted, not which terrain package owns the actor.
 
 An entity with no baseline owning package belongs to the virtual plane for its render level. Level-0 ground entities normally use this path. Package ownership is recalculated every frame, so moving entities can cross package boundaries without changing ownership state.
 
@@ -159,37 +162,42 @@ This guarantees that once the level-0 tree passes offset `448`, it renders in fr
 
 ```mermaid
 flowchart TD
-    A[GameManager captures RenderActors] --> B[MapRenderer]
+    A[GameManager captures RenderActors and optional traversal anchors] --> B[MapRenderer]
     B --> C[RenderPlanner]
     C --> D[RenderTilePartitioner assigns each tile once]
-    D --> E[Active portal visuals are detached frame-locally]
+    D --> E[Detach complete visual stacks for active upper-portal cells]
     E --> F[TerrainPackageHierarchy links physical parent and child packages]
-    F --> G[EntityPackageResolver assigns actors by standing cell and render footprint]
-    G --> H[RenderOrderComposer emits package subtrees and traversal anchors]
+    F --> G[EntityPackageResolver assigns actors at their render level]
+    G --> H[RenderOrderComposer emits packages and traversal groups]
     H --> I[RenderPlan]
     I --> J[Draw background tiles]
-    J --> K[Draw package, tile, and entity commands]
+    J --> K[Draw package, entity, and marked portal-cell commands]
 ```
 
 There is no dependency graph, so level/offset ordering cannot form cycles or silently discard constraints.
 
 ## Ramp Boundary
 
-Traversal movement, collision levels, render-level state, portals, and ramp geometry remain unchanged. While an actor is actively traversing, `TraversalSystem` supplies the ramp entity through `renderAfterAnchor`. `GameManager` captures that non-owning relationship in the frame's `RenderActor`.
+Traversal movement, collision levels, render-level state, portals, and ramp geometry remain unchanged. While traversal is active, `TraversalSystem::renderAfterAnchor(entity)` returns the ramp entity. `GameManager` captures that non-owning relation in `RenderActor::renderAfter`.
 
-Supplemental LDtk `Tiles` next to an upper portal act as data-driven portal visual markers. The loader associates a marker with the nearest compatible upper portal and assigns that `RampId` to every visual tile in the marked cell, including the underlying auto-tile. Absolute map coordinates are not stored in renderer policy.
+`RenderOrderComposer` keeps the traversing actor at its ordinary upper-level package position. It removes the ramp anchor from the ramp's normal level/offset position and emits that ramp immediately before the actor. The ramp therefore cannot cover the actor when their offsets cross.
 
-While the ramp is inactive, tagged tiles retain their ordinary background or wall-package owner. When an actor actively traverses that ramp, `RenderPlanner` detaches only its tagged tiles from the frame-local tile partition. The ramp keeps its normal level/offset placement, and `RenderOrderComposer` emits the detached tiles between the ramp anchor and its traversing actors:
+Only the upper-portal IntGrid cells marked by the LDtk `Tiles` layer are emitted after the traversal group. In the two-wall case, the effective order is:
 
 ```text
-wall package A
+ordinary upper-level packages, including the exit-side package remainder
 ramp
-upper portal visuals
 traversing actor
-wall package B
+marked upper-portal L1HG cell visuals
 ```
 
-When traversal ends, the anchor and active `RampId` are null. The next frame does not detach any tiles, so ordinary package ownership resumes automatically. The rule applies equally to the hero and AI-controlled dynamic entities.
+When traversal ends, `renderAfter` and the active RampId become null. The ramp and portal cell visuals return to their ordinary owners on the next frame. The rule contains no hero-specific branch and therefore applies equally to AI-controlled dynamic entities.
+
+## Supplemental Tiles
+
+The loader appends manual LDtk `Tiles` directly to the target `TerrainLevel::visualTiles`. A manual tile next to an upper portal marks its IntGrid cell with that ramp's `RampId`; every generated and manual visual in the same cell receives the same marker.
+
+While inactive, all of those visuals remain in their ordinary package. While the ramp is active, the complete marked cell stack is detached frame-locally and emitted contiguously after every actor traversing that ramp. No unrelated entity or package can be inserted between the generated and manual visuals from that cell.
 
 ## Ownership And Lifetime
 
@@ -216,8 +224,10 @@ When traversal ends, the anchor and active `RampId` are null. The next frame doe
 - nested level-2, level-1, and level-0 trees render in global visual order
 - an unrelated sibling package cannot split a supporting subtree
 - a same-level actor can move beyond a visually overlapping later sibling without changing standing cells
-- an active traversal actor renders after its ramp portal visuals and before the next wall package
-- active upper-portal visuals render after their ramp and before every actor traversing that ramp
-- inactive portal visuals remain with their ordinary terrain package
+- an active traversal actor retains ordinary upper-level package ownership
+- a package whose complete visual stack is detached retains its structural depth node
+- the ramp relocates immediately below its traversing actor even when offsets disagree
+- ordinary upper-level package content renders below the traversal group
+- marked upper-portal auto and manual visuals remain contiguous above the traversal group
 
 Run all checks with `validate.bat`.

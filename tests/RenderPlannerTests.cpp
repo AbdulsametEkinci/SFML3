@@ -571,54 +571,28 @@ bool testVisualFootprintPromotesActorToLaterSiblingPackage()
                "visual overlap promotes actor beyond the adjacent sibling package");
 }
 
-bool testTraversingActorRendersImmediatelyAfterRampAnchor()
-{
-    SyntheticMap world({{1, 400.0f}, {1, 600.0f}});
-    TestEntity ramp(0, 500.0f);
-    TestEntity traversingActor(1, 350.0f);
-    const MapRender::RenderPlan plan = buildPlan(
-        world.map,
-        {
-            renderActorFor(traversingActor, &ramp),
-            renderActorFor(ramp),
-        });
-
-    return expectBefore(
-               commandIndex(plan, &world.map.occluderGroups[0]),
-               commandIndex(plan, &ramp),
-               "first wall package renders before its ramp") &&
-           expectBefore(
-               commandIndex(plan, &ramp),
-               commandIndex(plan, &traversingActor),
-               "active traversal actor renders after the ramp anchor") &&
-           expectBefore(
-               commandIndex(plan, &traversingActor),
-               commandIndex(plan, &world.map.occluderGroups[1]),
-               "active traversal actor remains before the next wall package");
-}
-
-bool testTraversalPortalTilesRenderBetweenRampAndActor()
+bool testTraversalUsesUpperPackageWithPortalCellInFront()
 {
     constexpr RampId rampId = 42;
-    SyntheticMap world({{1, 400.0f}, {1, 600.0f}});
+    SyntheticMap world({{1, 100.0f}, {1, 200.0f}});
+    OccluderGroup& entrancePackage = world.map.occluderGroups[0];
+    OccluderGroup& exitSidePackage = world.map.occluderGroups[1];
+    entrancePackage.visualCells = {{0, 0}};
+    exitSidePackage.visualCells = {{1, 0}};
+
     TerrainLevel& level = world.map.levels[1];
-    OccluderGroup& nextPackage = world.map.occluderGroups[1];
+    VisualTile& portalAutoTile = level.visualTiles[1];
+    portalAutoTile.traversalRampId = rampId;
 
-    VisualTile& portalTile = level.visualTiles[1];
-    portalTile.traversalRampId = rampId;
+    VisualTile portalManualTile = portalAutoTile;
+    portalManualTile.stableOrder = level.visualTiles.size();
+    level.visualTiles.push_back(portalManualTile);
+    exitSidePackage.visualTiles.push_back(&level.visualTiles.back());
 
-    VisualTile remainingTile;
-    remainingTile.levelIndex = 1;
-    remainingTile.position = {128.0f, 0.0f};
-    remainingTile.textureRect = {{0, 0}, {64, 64}};
-    remainingTile.cell = {2, 0};
-    remainingTile.stableOrder = level.visualTiles.size();
-    level.visualTiles.push_back(remainingTile);
-    nextPackage.visualTiles.push_back(&level.visualTiles.back());
-    nextPackage.visualCells.push_back(remainingTile.cell);
+    const VisualTile* portalManualTilePtr = &level.visualTiles[2];
 
-    TestEntity ramp(0, 500.0f);
-    TestEntity traversingActor(1, 350.0f);
+    TestEntity ramp(0, 700.0f);
+    TestEntity traversingActor(1, 32.0f, 32.0f, {96.0f, 64.0f});
     const MapRender::RenderPlan activePlan = buildPlan(
         world.map,
         {
@@ -629,25 +603,87 @@ bool testTraversalPortalTilesRenderBetweenRampAndActor()
         world.map,
         {renderActorFor(ramp)});
 
-    const std::vector<const VisualTile*>& inactivePackageTiles = inactivePlan.tilesFor(nextPackage);
-    const bool inactiveTileKeepsOwner =
-        commandIndex(inactivePlan, &portalTile) == std::numeric_limits<std::size_t>::max() &&
-        std::find(inactivePackageTiles.begin(), inactivePackageTiles.end(), &portalTile) !=
-            inactivePackageTiles.end();
+    const std::vector<const VisualTile*>& inactiveExitTiles =
+        inactivePlan.tilesFor(exitSidePackage);
+    const bool inactivePortalCellStaysMerged =
+        commandIndex(inactivePlan, &portalAutoTile) ==
+            std::numeric_limits<std::size_t>::max() &&
+        commandIndex(inactivePlan, portalManualTilePtr) ==
+            std::numeric_limits<std::size_t>::max() &&
+        std::find(inactiveExitTiles.begin(), inactiveExitTiles.end(), &portalAutoTile) !=
+            inactiveExitTiles.end() &&
+        std::find(inactiveExitTiles.begin(), inactiveExitTiles.end(), portalManualTilePtr) !=
+            inactiveExitTiles.end();
 
-    return inactiveTileKeepsOwner &&
+    const std::size_t autoTileIndex = commandIndex(activePlan, &portalAutoTile);
+    const std::size_t manualTileIndex = commandIndex(activePlan, portalManualTilePtr);
+    const bool activePortalCellStaysContiguous =
+        autoTileIndex != std::numeric_limits<std::size_t>::max() &&
+        manualTileIndex == autoTileIndex + 1;
+
+    return inactivePortalCellStaysMerged &&
+           activePortalCellStaysContiguous &&
+           expectBefore(
+               commandIndex(activePlan, &entrancePackage),
+               commandIndex(activePlan, &exitSidePackage),
+               "fully detached upper-level package retains its structural order") &&
+           expectBefore(
+               commandIndex(activePlan, &exitSidePackage),
+               commandIndex(activePlan, &ramp),
+               "ordinary upper-level packages render below the traversal group") &&
            expectBefore(
                commandIndex(activePlan, &ramp),
-               commandIndex(activePlan, &portalTile),
-               "active portal tile renders after its ramp") &&
-           expectBefore(
-               commandIndex(activePlan, &portalTile),
                commandIndex(activePlan, &traversingActor),
-               "active portal tile renders before its traversing actor") &&
+               "relocated ramp renders immediately below its traversing actor") &&
            expectBefore(
                commandIndex(activePlan, &traversingActor),
-               commandIndex(activePlan, &nextPackage),
-               "remaining wall package stays in front of the traversing actor");
+               autoTileIndex,
+               "marked upper-portal IntGrid cell remains in front of the traversing actor");
+}
+
+bool testSupplementalTileMergesIntoIntGridPackage()
+{
+    MapRuntime map;
+    map.width = 1;
+    map.height = 1;
+    map.gridSize = 64;
+    map.levels.resize(2);
+    initializeLevel(map.levels[0], 0, 1, 1, 64);
+    initializeLevel(map.levels[1], 1, 1, 1, 64);
+
+    TerrainLevel& level = map.levels[1];
+    level.visualTiles.reserve(2);
+    setCell(level, 0, 0, CellRole::Wall, 0);
+    VisualTile supplementalTile = level.visualTiles.front();
+    supplementalTile.stableOrder = 1;
+    level.visualTiles.push_back(supplementalTile);
+
+    TerrainAlgorithms::buildOccluderGroups(map);
+    if (map.occluderGroups.size() != 1)
+    {
+        std::cerr << "[RenderTest] FAILED: supplemental tile creates one IntGrid package\n";
+        return false;
+    }
+
+    const MapRender::RenderPlan plan = buildPlan(map, {});
+    const OccluderGroup& package = map.occluderGroups.front();
+    const std::vector<const VisualTile*>& packageTiles = plan.tilesFor(package);
+    const std::size_t packageCommandCount = static_cast<std::size_t>(std::count_if(
+        plan.commands().begin(),
+        plan.commands().end(),
+        [&package](const MapRender::DrawCommand& command)
+        {
+            return command.kind == MapRender::DrawCommandKind::Occluder &&
+                   command.occluder == &package;
+        }));
+
+    const bool passed = packageTiles.size() == 2 &&
+                        packageCommandCount == 1;
+    if (!passed)
+    {
+        std::cerr << "[RenderTest] FAILED: supplemental tile merges into one IntGrid package command\n";
+    }
+    return passed;
 }
 }
 
@@ -663,8 +699,8 @@ bool runRenderPlannerTests()
     passed = testEntityDepthCannotCrossTerrainPackage() && passed;
     passed = testNestedPackagesOrderTreesAcrossThreeLevels() && passed;
     passed = testVisualFootprintPromotesActorToLaterSiblingPackage() && passed;
-    passed = testTraversingActorRendersImmediatelyAfterRampAnchor() && passed;
-    passed = testTraversalPortalTilesRenderBetweenRampAndActor() && passed;
+    passed = testTraversalUsesUpperPackageWithPortalCellInFront() && passed;
+    passed = testSupplementalTileMergesIntoIntGridPackage() && passed;
     std::cout << "[RenderTest] " << (passed ? "All checks passed" : "Checks failed") << "\n";
     return passed;
 }

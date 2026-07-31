@@ -1,17 +1,12 @@
 # SFML3 Codebase Overview
 
-> Historical architecture snapshot: the rendering chapters in this document are retained for context. The current rendering source of truth is `docs/rendering-oop.md`.
+> Architecture overview. Detailed rendering invariants and diagrams are in `docs/rendering-oop.md`.
 
 This document summarizes the current architecture of the SFML3 custom 2.5D/isometric engine. It is written as context for discussing ramp, collision, traversal, and render sorting behavior with another model or engineer.
 
 ## Current State
 
-The current working tree intentionally has:
-
-- `Assets/map.ldtk` modified by the user.
-- `src/Map/LdtkWorldLoader.cpp` modified so collision shapes are no longer parsed from LDtk enum tags. Collision presets are now selected directly from entity identifiers.
-
-The render/traversal experiments around RampOut transition sorting are not currently present in the code. The active special case left in the code is the direct collider preset logic in the LDtk loader.
+Collision presets are selected directly from entity identifiers. Rendering uses the package hierarchy described below; active traversal relocates the ramp and marked upper-portal cell visuals around an otherwise ordinary upper-level actor.
 
 ## High-Level Architecture
 
@@ -33,10 +28,10 @@ main
       -> EntityMovementResolver
       -> MapRenderer
           -> RenderPlanner
-              -> OcclusionOwnershipResolver
-              -> PackageRenderListBuilder
-              -> RenderCommandBuilder
-              -> RenderOrderPolicy
+              -> RenderTilePartitioner
+              -> TerrainPackageHierarchy
+              -> RenderOrderComposer
+                  -> EntityPackageResolver
 ```
 
 ## Runtime Boot Flow
@@ -567,7 +562,7 @@ otherwise:
   end traversal
 ```
 
-### Render Anchor
+### Traversal Render Policy
 
 When traversal is active:
 
@@ -575,9 +570,9 @@ When traversal is active:
 TraversalSystem::renderAfterAnchor(entity)
 ```
 
-returns the active ramp entity.
+returns the active ramp entity while the dynamic entity is traversing.
 
-`GameManager::buildDynamicDrawActors()` uses this so the hero/wanderer can be drawn after the ramp entity while actively traversing.
+`GameManager::buildRenderActors()` stores that non-owning pointer in `RenderActor::renderAfter`. The actor retains ordinary upper-level package ownership; `RenderOrderComposer` relocates the ramp immediately before the actor.
 
 ## Rendering Overview
 
@@ -591,33 +586,32 @@ Render flow:
 
 ```text
 GameManager::render()
-  buildDynamicDrawActors()
+  buildRenderActors()
   MapRenderer::draw()
-    prepareRenderSceneEntities()
     RenderPlanner::build()
     draw all visual tiles not owned by package
     draw sorted render commands
     optional debug overlay
 ```
 
-Dynamic draw actors include:
+Render actors include:
 
 ```text
 entity
 level
-sortY
-stableOrder
-drawBefore
-drawAfter
+sort position
+optional render-after anchor
+render bounds
+optional traversal RampId
 ```
 
-For hero and wandering entities:
+For every dynamic entity:
 
 ```text
-drawAfter = TraversalSystem::renderAfterAnchor(entity)
+renderAfter = TraversalSystem::renderAfterAnchor(entity)
 ```
 
-When not on a ramp, `drawAfter` is null.
+When traversal is inactive, `renderAfter` and the active RampId are null and ordinary package ownership applies.
 
 ## Occluder Package Algorithm
 
@@ -628,10 +622,10 @@ Main files:
 ```text
 src/Map/TerrainGeometry.cpp
 src/Map/OccluderGroupBuilder.cpp
-src/Map/OcclusionOwnershipResolver.cpp
-src/Map/PackageRenderListBuilder.cpp
-src/Map/RenderCommandBuilder.cpp
-src/Map/RenderOrderPolicy.cpp
+src/Map/RenderTilePartitioner.cpp
+src/Map/TerrainPackageHierarchy.cpp
+src/Map/EntityPackageResolver.cpp
+src/Map/RenderOrderComposer.cpp
 ```
 
 Purpose:
@@ -692,210 +686,83 @@ Visual cells include:
 
 ```text
 wall face cells
-roof cells above the wall face
-base stack cells above the wall face
-upper-level connected stack cells
+consecutive non-empty cells directly above each wall cell
 ```
 
-The package stores pointers to `VisualTile` objects from the relevant levels.
+Collection stops at an empty cell or at a different wall face. The package stores pointers to visual tiles from its own source level only.
 
 ### RenderPlanner
 
 `RenderPlanner::build()`:
 
 ```text
-collect packages
-collect packageable entities
-resolve ownership
-build top-level render commands
-build per-package render commands
+partition every visual tile between background and one package
+build the physical package hierarchy
+assign every render actor to a package or virtual level plane
+recursively compose package and entity commands
 return RenderPlan
 ```
 
-Dynamic actors with no `drawBefore` and no `drawAfter` may be added to `packageableEntities`.
+### RenderTilePartitioner
 
-### OcclusionOwnershipResolver
+Every `VisualTile` receives exactly one frame-local owner. Unclaimed tiles become background tiles. Claimed tiles are grouped under one `OccluderGroup`; a native source-level claim wins over a cross-package claim, followed by stable package order.
 
-Resolves two ownership maps:
+Manual LDtk `Tiles` are part of `TerrainLevel::visualTiles`. A tile beside an upper portal marks every generated and manual visual in that IntGrid cell with the same RampId. The complete cell stack remains package-owned while inactive and moves as one contiguous traversal exception while active.
 
-```text
-PackageTileOwners:
-  VisualTile* -> OccluderGroup*
+### TerrainPackageHierarchy
 
-PackageEntityOwners:
-  BaseEntity* -> OccluderGroup*
-```
+Packages remain independent nodes. A source-level `N + 1` package becomes the child of a source-level `N` package when its wall cells overlap that lower package's visual cells. The strongest overlap wins, then stable package order breaks ties.
 
-Tile ownership:
+Packages without a physical parent become roots in the virtual plane identified by `targetLevel`.
 
-```text
-each package claims its visual tiles
-if multiple packages claim same tile:
-  RenderOrderPolicy::packageIsBetterOwner() chooses
-```
+If active traversal temporarily detaches every visual from a package, its empty frame-local entry remains in the hierarchy so actor depth ownership is not lost.
 
-Entity ownership:
+### EntityPackageResolver
 
-```text
-entity can be package-owned if:
-  entity.currentLevel > contextLevel
-  entity standing cell appears in package.visualTiles
-```
+An actor's standing point is the collision center on X and `getSortY()` on Y. The baseline owner is a package whose source level matches the actor's render level and whose visual cells contain that standing cell.
 
-Entity standing point for package ownership:
+Normal actors may be promoted to a later sibling package in the same parent plane when their render bounds overlap it.
+
+### RenderOrderComposer
+
+The composer recursively sorts only content sharing one plane:
 
 ```text
-x = collisionRect center x
-y = entity.getSortY()
-cell = standing point / gridSize
+package: package.sortY
+actor:   actor.sortPosition.y
+tie:     package before actor
 ```
 
-### PackageRenderListBuilder
-
-Builds the internal draw list for each package.
-
-Package commands can be:
-
-```text
-Tile
-SceneEntity
-```
-
-Package internal sort:
-
-```text
-level
-kind priority: Tile before SceneEntity
-sortY
-stableOrder
-```
-
-### RenderCommandBuilder
-
-Builds the global command list.
-
-Global command kinds:
-
-```text
-Package
-SceneEntity
-DynamicEntity
-```
-
-Creation:
-
-```text
-all packages -> Package commands
-scene entities not package-owned -> SceneEntity commands
-dynamic actors not package-owned -> DynamicEntity commands
-```
-
-Dynamic anchor behavior:
-
-```text
-if actor.drawAfter exists and the anchor exists as a scene command:
-  dynamic command inherits anchor level
-  dynamic command inherits anchor sortY
-  dynamic command inherits anchor orderGroup
-  orderWithinGroup = 1
-```
-
-This is how ramp active rendering currently works.
-
-Important limitation:
-
-```text
-If drawAfter anchor is package-owned, RenderCommandBuilder currently cannot anchor to it.
-```
-
-So a RampOut or ramp-like entity inside a package would not be usable as a direct drawAfter anchor without additional logic.
-
-### RenderOrderPolicy
-
-Global command sort:
-
-```text
-level
-sortY
-orderBand
-orderGroup
-orderWithinGroup
-stableOrder
-```
-
-Package command sort:
-
-```text
-level
-kind priority
-sortY
-stableOrder
-```
-
-Package ownership priority depends on `contextLevel`:
-
-```text
-targetLevel == contextLevel -> best
-targetLevel < contextLevel  -> next
-targetLevel > contextLevel  -> last
-```
+Emitting a package first emits its single `Occluder` command, then recursively emits its child packages and owned actors. A complete supported subtree therefore stays together. For an active actor, the composer emits its relocated ramp immediately before it and the marked upper-portal cell visuals immediately after it.
 
 ## Current Ramp Sorting Model
 
-Current ramp rendering is simple:
+Current ramp rendering preserves ordinary upper-level actor ownership and uses the ramp entity as an explicit relation:
 
 ```text
 if entity is actively traversing a ramp:
-  draw after the ramp entity
+  renderLevel is the ramp's upperLevel
+  resolve ordinary upper-level package ownership
+  relocate the ramp immediately before the entity
+  emit marked upper-portal cell visuals immediately after the entity
 else:
-  use normal level + sortY sorting
+  use normal package ownership and visual-overlap promotion
 ```
 
-There is currently no separate:
+For a ramp between two upper-level wall packages, the intended active order is:
 
 ```text
-RenderTransitionState
-RampOut render phase
-virtual render anchor
-exit-zone lingering state
+ordinary upper-level package content
+ramp
+traversing entity
+marked upper-portal L1HG cell visuals
 ```
 
-This means traversal end and render mode end happen at the same moment.
+Traversal end removes the anchor and active RampId on the same frame. The next frame restores ordinary ramp and portal-cell ownership.
 
 ## Ramp Design Question
 
-The main ramp problem is probably this:
-
-```text
-Should physics level changes and render sorting phase changes happen on the same frame?
-```
-
-Current model:
-
-```text
-Traversal active -> ramp sorting
-Traversal ended  -> normal level sorting
-```
-
-Possible future model:
-
-```text
-CollisionLevel
-RenderLevel
-TraversalState
-RenderTransitionState
-DepthAnchor
-ExitZone / RampOutZone
-```
-
-This would allow:
-
-```text
-hero.currentLevel = 1
-but hero render phase still behaves like ramp transition until exit zone is fully left
-```
-
-This may be necessary for ramps, stairs, bridges, slopes, and other 2.5D transitions.
+Physics and rendering remain separate concerns: `TraversalSystem` owns movement and level transitions and exposes the active ramp entity and RampId to rendering. The current model adds no RampOut entity or exit-zone state.
 
 ## Debug Overlay
 
@@ -933,17 +800,17 @@ src/Map/OccluderGroupBuilder.cpp
 src/Map/RenderPlanner.cpp
   high-level render plan assembly
 
-src/Map/OcclusionOwnershipResolver.cpp
-  decides which package owns which tiles/entities
+src/Map/RenderTilePartitioner.cpp
+  assigns every visual tile to background or one occluder package
 
-src/Map/PackageRenderListBuilder.cpp
-  builds internal commands inside a package
+src/Map/TerrainPackageHierarchy.cpp
+  links physically supported packages into independent subtrees
 
-src/Map/RenderCommandBuilder.cpp
-  builds global draw commands
+src/Map/EntityPackageResolver.cpp
+  resolves actor baseline ownership and optional footprint promotion
 
-src/Map/RenderOrderPolicy.cpp
-  all render sorting comparisons
+src/Map/RenderOrderComposer.cpp
+  recursively composes package and entity commands
 
 src/Physics/TraversalSystem.cpp
   ramp entry, ramp active movement, ramp exit
@@ -970,36 +837,22 @@ The engine currently has one major rendering algorithm:
 
 ```text
 collect wall/roof/stack occluder packages
-resolve package ownership
-build render commands
-sort commands by level/sortY/band/group/order
+partition visual tiles
+build physical package hierarchy
+resolve actor ownership
+recursively order each virtual level plane by offset
 ```
 
-Ramp traversal currently changes both movement behavior and render order through `TraversalSystem`.
+Ramp traversal changes movement through `TraversalSystem`; rendering receives the active ramp entity and RampId as traversal metadata.
 
-The likely architectural issue is that the engine has only one gameplay level state:
-
-```text
-BaseEntity::getCurrentLevel()
-```
-
-and uses it for:
+The engine already distinguishes the following entity depth states:
 
 ```text
-collision mask lookup
-entity/package ownership
-render command sorting
-debug context
-traversal logic
-```
-
-For ramps, these may need to separate into:
-
-```text
-collision level
+collision/current level
 render level
-depth anchor
-transition zone
+active traversal state
 ```
 
-The question to discuss is how to add that separation without rewriting the existing package/render sorting algorithm.
+During ordinary movement, collision and render levels agree. During traversal, `TraversalSystem` keeps movement in its transition state and assigns the upper render level. Rendering keeps that ordinary upper-level actor position, then places the ramp below and the marked portal cell above it.
+
+The portal visual override is frame-local. Runtime terrain/package ownership is not mutated.

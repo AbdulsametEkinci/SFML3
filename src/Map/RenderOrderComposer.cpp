@@ -106,6 +106,21 @@ private:
             }
         }
 
+        std::set<const BaseEntity*> groupedActors;
+        for (std::size_t index = 0; index < actors.size(); ++index)
+        {
+            const MapRender::RenderActor& actor = actors[index];
+            if (!actor.entity || !actor.renderAfter || actor.renderAfter == actor.entity ||
+                sceneEntities.find(actor.renderAfter) == sceneEntities.end() ||
+                !groupedActors.insert(actor.entity).second)
+            {
+                continue;
+            }
+
+            m_traversalActorsByAnchor[actor.renderAfter].push_back({&actor, index});
+            m_relocatedTraversalAnchors.insert(actor.renderAfter);
+        }
+
         for (std::size_t index = 0; index < actors.size(); ++index)
         {
             const MapRender::RenderActor& actor = actors[index];
@@ -115,11 +130,20 @@ private:
             }
 
             const ActorRef actorRef{&actor, index};
-            if (actor.renderAfter && actor.renderAfter != actor.entity &&
-                sceneEntities.find(actor.renderAfter) != sceneEntities.end())
+            if (m_relocatedTraversalAnchors.find(actor.entity) !=
+                m_relocatedTraversalAnchors.end())
             {
-                m_actorsAfterAnchor[actor.renderAfter].push_back(actorRef);
                 continue;
+            }
+
+            if (actor.renderAfter)
+            {
+                const auto group = m_traversalActorsByAnchor.find(actor.renderAfter);
+                if (group != m_traversalActorsByAnchor.end() &&
+                    group->second.front().actor != &actor)
+                {
+                    continue;
+                }
             }
 
             const auto owner = packageResolver.resolve(actor, m_packageLayout, gridSize);
@@ -182,18 +206,40 @@ private:
 
     void emitActor(const ActorRef& actor)
     {
-        MapRender::DrawCommand command;
-        command.kind = MapRender::DrawCommandKind::Entity;
-        command.entity = actor.actor->entity;
-        m_commands.push_back(command);
+        if (actor.actor->renderAfter)
+        {
+            const auto traversalGroup =
+                m_traversalActorsByAnchor.find(actor.actor->renderAfter);
+            if (traversalGroup != m_traversalActorsByAnchor.end() &&
+                traversalGroup->second.front().actor == actor.actor)
+            {
+                emitTraversalGroup(*actor.actor->renderAfter, traversalGroup->second);
+                return;
+            }
+        }
 
-        const auto anchored = m_actorsAfterAnchor.find(actor.actor->entity);
-        if (anchored == m_actorsAfterAnchor.end())
+        emitEntity(*actor.actor->entity);
+    }
+
+    void emitEntity(const BaseEntity& entity)
+    {
+        if (!m_emittedEntities.insert(&entity).second)
         {
             return;
         }
 
-        std::vector<ActorRef>& actors = anchored->second;
+        MapRender::DrawCommand command;
+        command.kind = MapRender::DrawCommandKind::Entity;
+        command.entity = &entity;
+        m_commands.push_back(command);
+    }
+
+    void emitTraversalGroup(
+        const BaseEntity& anchor,
+        std::vector<ActorRef>& actors)
+    {
+        emitEntity(anchor);
+
         std::stable_sort(
             actors.begin(),
             actors.end(),
@@ -206,15 +252,22 @@ private:
                 return lhs.stableOrder < rhs.stableOrder;
             });
 
-        for (const ActorRef& anchoredActor : actors)
+        for (const ActorRef& traversingActor : actors)
         {
-            if (!anchoredActor.actor->traversalRampId ||
-                !m_emittedTraversalTiles.insert(*anchoredActor.actor->traversalRampId).second)
+            emitEntity(*traversingActor.actor->entity);
+        }
+
+        for (const ActorRef& traversingActor : actors)
+        {
+            if (!traversingActor.actor->traversalRampId ||
+                !m_emittedTraversalTiles.insert(
+                    *traversingActor.actor->traversalRampId).second)
             {
                 continue;
             }
 
-            const auto tiles = m_traversalTiles.find(*anchoredActor.actor->traversalRampId);
+            const auto tiles = m_traversalTiles.find(
+                *traversingActor.actor->traversalRampId);
             if (tiles == m_traversalTiles.end())
             {
                 continue;
@@ -233,11 +286,6 @@ private:
                 m_commands.push_back(tileCommand);
             }
         }
-
-        for (const ActorRef& anchoredActor : actors)
-        {
-            emitActor(anchoredActor);
-        }
     }
 
     void emitPackage(MapRender::TerrainPackageNodeIndex packageIndex)
@@ -255,8 +303,10 @@ private:
     const MapRender::TerrainPackageLayout& m_packageLayout;
     std::vector<std::vector<ActorRef>> m_actorsByPackage;
     std::map<int, std::vector<ActorRef>> m_orphanActorsByLevel;
-    std::map<const BaseEntity*, std::vector<ActorRef>> m_actorsAfterAnchor;
+    std::map<const BaseEntity*, std::vector<ActorRef>> m_traversalActorsByAnchor;
+    std::set<const BaseEntity*> m_relocatedTraversalAnchors;
     const MapRender::TraversalTilesByRamp& m_traversalTiles;
+    std::set<const BaseEntity*> m_emittedEntities;
     std::set<RampId> m_emittedTraversalTiles;
     std::vector<MapRender::DrawCommand> m_commands;
 };
