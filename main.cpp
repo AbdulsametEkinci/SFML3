@@ -1,5 +1,6 @@
 #include "src/Core/GameManager.hpp"
 #include "src/Map/LdtkWorldLoader.hpp"
+#include "tests/RenderPlannerTests.hpp"
 
 #include <SFML/Graphics.hpp>
 
@@ -20,10 +21,24 @@ int main(int argc, char** argv)
     if (argc > 1 && std::string(argv[1]) == "--validate-runtime")
     {
         GameManager game;
-        return game.initialize() ? 0 : 1;
+        if (!game.initialize())
+        {
+            return 1;
+        }
+
+        sf::RenderTexture validationTarget({1920, 1080});
+        validationTarget.clear(sf::Color(64, 70, 91));
+        game.render(validationTarget);
+        validationTarget.display();
+        return 0;
     }
 
-    sf::RenderWindow window(sf::VideoMode({1280, 768}), "LDtk IntGrid Runtime");
+    if (argc > 1 && std::string(argv[1]) == "--validate-render")
+    {
+        return runRenderPlannerTests() ? 0 : 1;
+    }
+
+    sf::RenderWindow window(sf::VideoMode({1920, 1080}), "LDtk IntGrid Runtime");
     window.setFramerateLimit(240);
 
     GameManager game;

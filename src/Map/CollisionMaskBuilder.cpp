@@ -99,20 +99,30 @@ private:
             return;
         }
 
-        const auto top = std::min_element(
-            roofCells.begin(),
-            roofCells.end(),
-            [](const GridPos& lhs, const GridPos& rhs) { return lhs.y < rhs.y; });
-        const int topY = top->y;
-
+        std::vector<int> topYByColumn(static_cast<std::size_t>(mask.width), -1);
         for (const GridPos& roof : roofCells)
         {
-            if (roof.y == topY)
+            if (roof.x < 0 || roof.x >= mask.width)
             {
                 continue;
             }
+
+            int& topY = topYByColumn[static_cast<std::size_t>(roof.x)];
+            if (topY < 0 || roof.y < topY)
+            {
+                topY = roof.y;
+            }
+        }
+
+        for (const GridPos& roof : roofCells)
+        {
             if (roof.x >= 0 && roof.y >= 0 && roof.x < mask.width && roof.y < mask.height)
             {
+                if (roof.y == topYByColumn[static_cast<std::size_t>(roof.x)])
+                {
+                    continue;
+                }
+
                 mask.blocked[cellIndex(mask, roof.x, roof.y)] = true;
             }
         }

@@ -1,21 +1,10 @@
 #pragma once
 
 #include "RenderPlan.hpp"
-
-#include <memory>
-#include <vector>
+#include "RenderScene.hpp"
 
 namespace MapRender
 {
-struct RenderScene
-{
-    const MapRuntime& map;
-    const std::vector<const BaseEntity*>& sceneEntities;
-    const std::vector<DynamicDrawActor>& dynamicActors;
-    const std::vector<TileRenderOverride>& tileOverrides;
-    int contextLevel = 0;
-};
-
 class RenderPlanner
 {
 public:

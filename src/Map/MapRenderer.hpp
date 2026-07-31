@@ -1,7 +1,7 @@
 #pragma once
 
 #include "MapRuntime.hpp"
-#include "RenderPlan.hpp"
+#include "RenderScene.hpp"
 #include "TextureManager.hpp"
 #include "../Entity/BaseEntity.hpp"
 
@@ -20,7 +20,6 @@ public:
         int contextLevel,
         const BaseEntity& focusEntity,
         const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
-        const std::vector<MapRender::DynamicDrawActor>& dynamicActors,
-        const std::vector<MapRender::TileRenderOverride>& tileOverrides,
+        const std::vector<MapRender::RenderActor>& renderActors,
         bool debugOverlay) const;
 };

@@ -308,6 +308,35 @@ CollisionArea fullRectCollider(const sf::IntRect& entityTileRect)
     };
 }
 
+CollisionArea ellipseColliderFromCenterAndRadii(sf::Vector2f localCenter, sf::Vector2f radii)
+{
+    return {
+        CollisionShape::Ellipse,
+        {
+            {localCenter.x - radii.x, localCenter.y - radii.y},
+            {radii.x * 2.0f, radii.y * 2.0f},
+        },
+    };
+}
+
+CollisionArea ellipseColliderFromBottomOffsetAndRadii(
+    const sf::IntRect& entityTileRect,
+    sf::Vector2f bottomOffset,
+    sf::Vector2f radii)
+{
+    const float height = static_cast<float>(entityTileRect.size.y);
+    return ellipseColliderFromCenterAndRadii({bottomOffset.x, height - bottomOffset.y}, radii);
+}
+
+CollisionArea castleCollider(const sf::IntRect& entityTileRect)
+{
+    constexpr float centerX = 160.0f;
+    constexpr float bottomOffsetY = 64.0f;
+    constexpr float radiusX = 144.0f;
+    constexpr float radiusY = 64.0f;
+    return ellipseColliderFromBottomOffsetAndRadii(entityTileRect, {centerX, bottomOffsetY}, {radiusX, radiusY});
+}
+
 CollisionArea collisionAreaForEntity(const std::string& identifier, const sf::IntRect& entityTileRect)
 {
     if (identifier == "Hero" || identifier == "AI_Unit")
@@ -323,6 +352,11 @@ CollisionArea collisionAreaForEntity(const std::string& identifier, const sf::In
     if (identifier == "Tree")
     {
         return ellipseColliderFromFrameMargins(entityTileRect, {192.0f, 256.0f}, {64.0f, 64.0f, 208.0f, 16.0f});
+    }
+
+    if (identifier == "Castle")
+    {
+        return castleCollider(entityTileRect);
     }
 
     if (identifier == "Ramp" || identifier == "RampOut")

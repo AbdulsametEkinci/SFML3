@@ -30,6 +30,14 @@ if errorlevel 1 (
     exit /b 1
 )
 
+echo [validate] Running render-order validation...
+"%APP%" --validate-render
+if errorlevel 1 (
+    echo [validate] Render-order validation failed.
+    popd
+    exit /b 1
+)
+
 echo [validate] All checks passed.
 popd
 exit /b 0

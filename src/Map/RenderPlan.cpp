@@ -5,13 +5,18 @@
 namespace MapRender
 {
 RenderPlan::RenderPlan(
-    PackageTileOwners tileOwners,
+    std::vector<const VisualTile*> backgroundTiles,
     std::vector<DrawCommand> commands,
-    PackageDrawCommandsByPackage packageCommands)
-    : m_tileOwners(std::move(tileOwners)),
+    OccluderTilesByGroup occluderTiles)
+    : m_backgroundTiles(std::move(backgroundTiles)),
       m_commands(std::move(commands)),
-      m_packageCommands(std::move(packageCommands))
+      m_occluderTiles(std::move(occluderTiles))
 {
+}
+
+const std::vector<const VisualTile*>& RenderPlan::backgroundTiles() const
+{
+    return m_backgroundTiles;
 }
 
 const std::vector<DrawCommand>& RenderPlan::commands() const
@@ -19,16 +24,11 @@ const std::vector<DrawCommand>& RenderPlan::commands() const
     return m_commands;
 }
 
-bool RenderPlan::ownsTile(const VisualTile& tile) const
+const std::vector<const VisualTile*>& RenderPlan::tilesFor(const OccluderGroup& group) const
 {
-    return m_tileOwners.find(&tile) != m_tileOwners.end();
-}
+    static const std::vector<const VisualTile*> emptyTiles;
 
-const std::vector<PackageDrawCommand>& RenderPlan::packageCommandsFor(const OccluderGroup& package) const
-{
-    static const std::vector<PackageDrawCommand> emptyCommands;
-
-    const auto found = m_packageCommands.find(&package);
-    return found != m_packageCommands.end() ? found->second : emptyCommands;
+    const auto found = m_occluderTiles.find(&group);
+    return found != m_occluderTiles.end() ? found->second : emptyTiles;
 }
 }

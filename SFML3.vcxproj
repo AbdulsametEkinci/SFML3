@@ -159,12 +159,10 @@
     <ClCompile Include="src\Map\MapDebugRenderer.cpp" />
     <ClCompile Include="src\Map\MapRenderer.cpp" />
     <ClCompile Include="src\Map\OccluderGroupBuilder.cpp" />
-    <ClCompile Include="src\Map\OcclusionOwnershipResolver.cpp" />
-    <ClCompile Include="src\Map\PackageRenderListBuilder.cpp" />
-    <ClCompile Include="src\Map\RenderCommandBuilder.cpp" />
-    <ClCompile Include="src\Map\RenderOrderPolicy.cpp" />
+    <ClCompile Include="src\Map\RenderGraph.cpp" />
     <ClCompile Include="src\Map\RenderPlan.cpp" />
     <ClCompile Include="src\Map\RenderPlanner.cpp" />
+    <ClCompile Include="src\Map\RenderTilePartitioner.cpp" />
     <ClCompile Include="src\Map\TerrainAlgorithms.cpp" />
     <ClCompile Include="src\Map\TerrainGeometry.cpp" />
     <ClCompile Include="src\Map\TerrainQueries.cpp" />
@@ -174,6 +172,7 @@
     <ClCompile Include="src\Physics\GridCollision.cpp" />
     <ClCompile Include="src\Physics\TraversalSystem.cpp" />
     <ClCompile Include="src\Utility\SimpleJson.cpp" />
+    <ClCompile Include="tests\RenderPlannerTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Entity\AnimationClip.hpp" />
@@ -194,12 +193,11 @@
     <ClInclude Include="src\Map\MapDebugRenderer.hpp" />
     <ClInclude Include="src\Map\MapRenderer.hpp" />
     <ClInclude Include="src\Map\MapRuntime.hpp" />
-    <ClInclude Include="src\Map\OcclusionOwnershipResolver.hpp" />
-    <ClInclude Include="src\Map\PackageRenderListBuilder.hpp" />
-    <ClInclude Include="src\Map\RenderCommandBuilder.hpp" />
-    <ClInclude Include="src\Map\RenderOrderPolicy.hpp" />
+    <ClInclude Include="src\Map\RenderGraph.hpp" />
     <ClInclude Include="src\Map\RenderPlan.hpp" />
     <ClInclude Include="src\Map\RenderPlanner.hpp" />
+    <ClInclude Include="src\Map\RenderScene.hpp" />
+    <ClInclude Include="src\Map\RenderTilePartitioner.hpp" />
     <ClInclude Include="src\Map\TerrainAlgorithms.hpp" />
     <ClInclude Include="src\Map\TerrainBuilders.hpp" />
     <ClInclude Include="src\Map\TerrainGeometry.hpp" />
@@ -210,6 +208,7 @@
     <ClInclude Include="src\Physics\GridCollision.hpp" />
     <ClInclude Include="src\Physics\TraversalSystem.hpp" />
     <ClInclude Include="src\Utility\SimpleJson.hpp" />
+    <ClInclude Include="tests\RenderPlannerTests.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

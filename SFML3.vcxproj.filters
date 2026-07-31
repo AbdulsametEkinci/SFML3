@@ -27,6 +27,9 @@
     <Filter Include="Source Files\Utility">
       <UniqueIdentifier>{13B6C6C8-43B3-4F94-B4A4-966EAB066213}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Tests">
+      <UniqueIdentifier>{E55AE62E-D1AF-4F97-9C42-4079277397D4}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Core">
       <UniqueIdentifier>{DA78C6C4-277B-497D-B40B-0586C70D5EA5}</UniqueIdentifier>
     </Filter>
@@ -44,6 +47,9 @@
     </Filter>
     <Filter Include="Header Files\Utility">
       <UniqueIdentifier>{D2D26BC6-A8F4-4834-A1D3-6FCE62DCE3F4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Tests">
+      <UniqueIdentifier>{603633B5-49F7-4B92-B17F-287BB71EFBC8}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -95,22 +101,16 @@
     <ClCompile Include="src\Map\OccluderGroupBuilder.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
-    <ClCompile Include="src\Map\OcclusionOwnershipResolver.cpp">
-      <Filter>Source Files\Map</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Map\PackageRenderListBuilder.cpp">
-      <Filter>Source Files\Map</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Map\RenderCommandBuilder.cpp">
-      <Filter>Source Files\Map</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Map\RenderOrderPolicy.cpp">
+    <ClCompile Include="src\Map\RenderGraph.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
     <ClCompile Include="src\Map\RenderPlan.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
     <ClCompile Include="src\Map\RenderPlanner.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Map\RenderTilePartitioner.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
     <ClCompile Include="src\Map\TerrainAlgorithms.cpp">
@@ -139,6 +139,9 @@
     </ClCompile>
     <ClCompile Include="src\Utility\SimpleJson.cpp">
       <Filter>Source Files\Utility</Filter>
+    </ClCompile>
+    <ClCompile Include="tests\RenderPlannerTests.cpp">
+      <Filter>Source Files\Tests</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -196,22 +199,19 @@
     <ClInclude Include="src\Map\MapRuntime.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
-    <ClInclude Include="src\Map\OcclusionOwnershipResolver.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\PackageRenderListBuilder.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\RenderCommandBuilder.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\RenderOrderPolicy.hpp">
+    <ClInclude Include="src\Map\RenderGraph.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\RenderPlan.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\RenderPlanner.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Map\RenderScene.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Map\RenderTilePartitioner.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\TerrainAlgorithms.hpp">
@@ -243,6 +243,9 @@
     </ClInclude>
     <ClInclude Include="src\Utility\SimpleJson.hpp">
       <Filter>Header Files\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\RenderPlannerTests.hpp">
+      <Filter>Header Files\Tests</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

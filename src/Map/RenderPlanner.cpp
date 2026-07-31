@@ -1,62 +1,247 @@
 #include "RenderPlanner.hpp"
 
-#include "OcclusionOwnershipResolver.hpp"
-#include "PackageRenderListBuilder.hpp"
-#include "RenderCommandBuilder.hpp"
-#include "RenderOrderPolicy.hpp"
+#include "RenderGraph.hpp"
+#include "RenderTilePartitioner.hpp"
 
 #include <algorithm>
+#include <cassert>
+#include <map>
+#include <set>
+#include <stdexcept>
 #include <utility>
 
 namespace
 {
-std::vector<const OccluderGroup*> collectPackages(
-    const MapRuntime& map,
-    const MapRender::RenderOrderPolicy& orderPolicy)
+struct OccluderNode
 {
-    std::vector<const OccluderGroup*> packages;
-    packages.reserve(map.occluderGroups.size());
-    for (const OccluderGroup& package : map.occluderGroups)
+    MapRender::RenderNodeId nodeId = 0;
+    const OccluderGroup* group = nullptr;
+};
+
+struct ActorNode
+{
+    MapRender::RenderNodeId nodeId = 0;
+    MapRender::EntityRenderConstraint constraint;
+};
+
+void assertCompleteTilePartition(
+    const MapRuntime& map,
+    const MapRender::RenderTileLayout& layout)
+{
+#ifndef NDEBUG
+    std::set<const VisualTile*> partitionedTiles;
+    for (const VisualTile* tile : layout.backgroundTiles)
     {
-        packages.push_back(&package);
+        assert(tile && partitionedTiles.insert(tile).second);
     }
 
-    std::sort(
-        packages.begin(),
-        packages.end(),
-        [&orderPolicy](const OccluderGroup* lhs, const OccluderGroup* rhs)
+    for (const auto& entry : layout.occluderTiles)
+    {
+        assert(entry.first);
+        for (const VisualTile* tile : entry.second)
         {
-            return orderPolicy.packageDrawsBefore(lhs, rhs);
-        });
-    return packages;
+            assert(tile && partitionedTiles.insert(tile).second);
+        }
+    }
+
+    std::size_t expectedTileCount = 0;
+    for (const TerrainLevel& level : map.levels)
+    {
+        expectedTileCount += level.visualTiles.size();
+    }
+    assert(partitionedTiles.size() == expectedTileCount);
+#else
+    (void)map;
+    (void)layout;
+#endif
 }
 
-bool tileMatchesOverride(const VisualTile& tile, const std::vector<MapRender::TileRenderOverride>& overrides)
+bool occluderDrawsBefore(const OccluderGroup& lhs, const OccluderGroup& rhs)
 {
-    for (const MapRender::TileRenderOverride& renderOverride : overrides)
+    if (lhs.sourceLevel != rhs.sourceLevel)
     {
-        if (tile.levelIndex == renderOverride.level && tile.cell == renderOverride.cell)
-        {
-            return true;
-        }
+        return lhs.sourceLevel < rhs.sourceLevel;
+    }
+
+    if (lhs.sortY != rhs.sortY)
+    {
+        return lhs.sortY < rhs.sortY;
+    }
+
+    if (lhs.targetLevel != rhs.targetLevel)
+    {
+        return lhs.targetLevel < rhs.targetLevel;
+    }
+
+    return lhs.stableOrder < rhs.stableOrder;
+}
+
+bool occluderDrawsBeforeActor(const OccluderGroup& group, const MapRender::RenderNode& actor)
+{
+    if (group.sourceLevel <= actor.level)
+    {
+        return true;
+    }
+
+    if (group.sourceLevel == actor.level + 1)
+    {
+        return group.sortY <= actor.depthY;
     }
 
     return false;
 }
 
-void removeOverriddenTileOwners(
-    MapRender::PackageTileOwners& owners,
-    const std::vector<MapRender::TileRenderOverride>& overrides)
+MapRender::RenderNode makeOccluderNode(const OccluderGroup& group, std::size_t stableOrder)
 {
-    for (auto owner = owners.begin(); owner != owners.end();)
+    MapRender::RenderNode node;
+    node.command.kind = MapRender::DrawCommandKind::Occluder;
+    node.command.occluder = &group;
+    node.depthY = group.sortY;
+    node.level = group.targetLevel;
+    node.stableOrder = stableOrder;
+    return node;
+}
+
+MapRender::RenderNode makeActorNode(const MapRender::RenderActor& actor, std::size_t stableOrder)
+{
+    MapRender::RenderNode node;
+    node.command.kind = MapRender::DrawCommandKind::Entity;
+    node.command.entity = actor.entity;
+    node.depthY = actor.sortY;
+    node.level = actor.level;
+    node.stableOrder = stableOrder;
+    return node;
+}
+
+std::vector<OccluderNode> addOrderedOccluders(
+    MapRender::RenderGraph& graph,
+    const MapRuntime& map,
+    const MapRender::RenderTileLayout& tileLayout,
+    std::size_t& stableOrder)
+{
+    std::vector<const OccluderGroup*> orderedGroups;
+    orderedGroups.reserve(map.occluderGroups.size());
+    for (const OccluderGroup& group : map.occluderGroups)
     {
-        if (owner->first && tileMatchesOverride(*owner->first, overrides))
+        const auto tiles = tileLayout.occluderTiles.find(&group);
+        if (tiles != tileLayout.occluderTiles.end() && !tiles->second.empty())
         {
-            owner = owners.erase(owner);
+            orderedGroups.push_back(&group);
+        }
+    }
+
+    std::stable_sort(
+        orderedGroups.begin(),
+        orderedGroups.end(),
+        [](const OccluderGroup* lhs, const OccluderGroup* rhs)
+        {
+            return occluderDrawsBefore(*lhs, *rhs);
+        });
+
+    std::vector<OccluderNode> nodes;
+    nodes.reserve(orderedGroups.size());
+    for (const OccluderGroup* group : orderedGroups)
+    {
+        nodes.push_back({graph.addNode(makeOccluderNode(*group, stableOrder++)), group});
+    }
+
+    for (std::size_t index = 1; index < nodes.size(); ++index)
+    {
+        if (!graph.addDependency(nodes[index - 1].nodeId, nodes[index].nodeId))
+        {
+            throw std::logic_error("Invalid occluder hierarchy");
+        }
+    }
+
+    return nodes;
+}
+
+std::vector<ActorNode> addActors(
+    MapRender::RenderGraph& graph,
+    const std::vector<MapRender::RenderActor>& actors,
+    std::map<const BaseEntity*, MapRender::RenderNodeId>& actorNodeIds,
+    std::size_t& stableOrder)
+{
+    std::vector<ActorNode> nodes;
+    nodes.reserve(actors.size());
+
+    for (const MapRender::RenderActor& actor : actors)
+    {
+        if (!actor.entity || actorNodeIds.find(actor.entity) != actorNodeIds.end())
+        {
             continue;
         }
 
-        ++owner;
+        const MapRender::RenderNodeId nodeId = graph.addNode(makeActorNode(actor, stableOrder++));
+        actorNodeIds.emplace(actor.entity, nodeId);
+        nodes.push_back({nodeId, actor.constraint});
+    }
+
+    return nodes;
+}
+
+std::size_t findActorBand(
+    const MapRender::RenderNode& actor,
+    const std::vector<OccluderNode>& orderedOccluders)
+{
+    for (std::size_t index = 0; index < orderedOccluders.size(); ++index)
+    {
+        if (!occluderDrawsBeforeActor(*orderedOccluders[index].group, actor))
+        {
+            return index;
+        }
+    }
+
+    return orderedOccluders.size();
+}
+
+void addActorTerrainDependencies(
+    MapRender::RenderGraph& graph,
+    const std::vector<ActorNode>& actors,
+    const std::vector<OccluderNode>& orderedOccluders)
+{
+    for (const ActorNode& actor : actors)
+    {
+        const std::size_t band = findActorBand(graph.node(actor.nodeId), orderedOccluders);
+        if (band > 0 && !graph.addDependency(orderedOccluders[band - 1].nodeId, actor.nodeId))
+        {
+            throw std::logic_error("Invalid actor terrain lower bound");
+        }
+
+        if (band < orderedOccluders.size() &&
+            !graph.addDependency(actor.nodeId, orderedOccluders[band].nodeId))
+        {
+            throw std::logic_error("Invalid actor terrain upper bound");
+        }
+    }
+}
+
+void addActorConstraints(
+    MapRender::RenderGraph& graph,
+    const std::vector<ActorNode>& actors,
+    const std::map<const BaseEntity*, MapRender::RenderNodeId>& actorNodeIds)
+{
+    for (const ActorNode& actor : actors)
+    {
+        if (actor.constraint.kind == MapRender::EntityRenderConstraintKind::None ||
+            !actor.constraint.anchor)
+        {
+            continue;
+        }
+
+        const auto anchor = actorNodeIds.find(actor.constraint.anchor);
+        if (anchor == actorNodeIds.end())
+        {
+            continue;
+        }
+
+        const bool added = actor.constraint.kind == MapRender::EntityRenderConstraintKind::BeforeEntity
+            ? graph.addDependency(actor.nodeId, anchor->second)
+            : graph.addDependency(anchor->second, actor.nodeId);
+        if (!added)
+        {
+            throw std::logic_error("Entity render constraint conflicts with terrain order");
+        }
     }
 }
 }
@@ -65,26 +250,28 @@ namespace MapRender
 {
 RenderPlan RenderPlanner::build(const RenderScene& scene) const
 {
-    const RenderOrderPolicy orderPolicy;
-    const std::vector<const OccluderGroup*> packages = collectPackages(scene.map, orderPolicy);
-    const std::vector<const BaseEntity*>& packageableEntities = scene.sceneEntities;
+    const RenderTilePartitioner tilePartitioner;
+    RenderTileLayout tileLayout = tilePartitioner.partition(scene.map);
+    assertCompleteTilePartition(scene.map, tileLayout);
 
-    const OcclusionOwnershipResolver ownershipResolver(orderPolicy);
-    PackageOwnership ownership = ownershipResolver.resolve(
-        packages,
-        packageableEntities,
-        scene.contextLevel,
-        scene.map.gridSize);
-    removeOverriddenTileOwners(ownership.tileOwners, scene.tileOverrides);
+    RenderGraph graph;
+    std::size_t stableOrder = 0;
+    const std::vector<OccluderNode> occluders =
+        addOrderedOccluders(graph, scene.map, tileLayout, stableOrder);
 
-    const RenderCommandBuilder commandBuilder(orderPolicy);
-    std::vector<DrawCommand> commands =
-        commandBuilder.build(packages, scene.sceneEntities, scene.dynamicActors, ownership.entityOwners);
+    std::map<const BaseEntity*, RenderNodeId> actorNodeIds;
+    const std::vector<ActorNode> actors =
+        addActors(graph, scene.actors, actorNodeIds, stableOrder);
 
-    const PackageRenderListBuilder packageListBuilder(orderPolicy);
-    PackageDrawCommandsByPackage packageCommands =
-        packageListBuilder.build(packages, packageableEntities, ownership);
+    addActorTerrainDependencies(graph, actors, occluders);
+    addActorConstraints(graph, actors, actorNodeIds);
 
-    return RenderPlan(std::move(ownership.tileOwners), std::move(commands), std::move(packageCommands));
+    std::vector<DrawCommand> commands = graph.resolve();
+    assert(commands.size() == graph.size());
+
+    return RenderPlan(
+        std::move(tileLayout.backgroundTiles),
+        std::move(commands),
+        std::move(tileLayout.occluderTiles));
 }
 }

@@ -92,8 +92,10 @@ bool EntityMovementResolver::canOccupyActiveTraversalCollision(
     }
 
     std::vector<GridPos> ignoredCells = activeRamp->rampCells;
-    ignoredCells.insert(ignoredCells.end(), activeRamp->lowerPortalCells.begin(), activeRamp->lowerPortalCells.end());
-    ignoredCells.insert(ignoredCells.end(), activeRamp->upperPortalCells.begin(), activeRamp->upperPortalCells.end());
+    ignoredCells.insert(
+        ignoredCells.end(),
+        activeRamp->upperPortalCells.begin(),
+        activeRamp->upperPortalCells.end());
 
     const CollisionMask* lowerMask = TerrainAlgorithms::findCollisionMask(m_map, activeRamp->lowerLevel);
     const CollisionMask* upperMask = TerrainAlgorithms::findCollisionMask(m_map, activeRamp->upperLevel);
