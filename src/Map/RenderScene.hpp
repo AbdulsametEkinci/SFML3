@@ -11,7 +11,7 @@ struct RenderActor
 {
     const BaseEntity* entity = nullptr;
     int level = 0;
-    float sortY = 0.0f;
+    sf::Vector2f sortPosition;
 };
 
 struct RenderScene

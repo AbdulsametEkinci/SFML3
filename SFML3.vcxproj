@@ -159,14 +159,14 @@
     <ClCompile Include="src\Map\MapDebugRenderer.cpp" />
     <ClCompile Include="src\Map\MapRenderer.cpp" />
     <ClCompile Include="src\Map\OccluderGroupBuilder.cpp" />
-    <ClCompile Include="src\Map\EntityRenderBandResolver.cpp" />
+    <ClCompile Include="src\Map\EntityPackageResolver.cpp" />
     <ClCompile Include="src\Map\RenderOrderComposer.cpp" />
     <ClCompile Include="src\Map\RenderPlan.cpp" />
     <ClCompile Include="src\Map\RenderPlanner.cpp" />
     <ClCompile Include="src\Map\RenderTilePartitioner.cpp" />
     <ClCompile Include="src\Map\TerrainAlgorithms.cpp" />
     <ClCompile Include="src\Map\TerrainGeometry.cpp" />
-    <ClCompile Include="src\Map\TerrainPackageOrder.cpp" />
+    <ClCompile Include="src\Map\TerrainPackageHierarchy.cpp" />
     <ClCompile Include="src\Map\TerrainQueries.cpp" />
     <ClCompile Include="src\Map\TextureManager.cpp" />
     <ClCompile Include="src\Map\TraversalGeometry.cpp" />
@@ -195,7 +195,7 @@
     <ClInclude Include="src\Map\MapDebugRenderer.hpp" />
     <ClInclude Include="src\Map\MapRenderer.hpp" />
     <ClInclude Include="src\Map\MapRuntime.hpp" />
-    <ClInclude Include="src\Map\EntityRenderBandResolver.hpp" />
+    <ClInclude Include="src\Map\EntityPackageResolver.hpp" />
     <ClInclude Include="src\Map\RenderOrderComposer.hpp" />
     <ClInclude Include="src\Map\RenderPlan.hpp" />
     <ClInclude Include="src\Map\RenderPlanner.hpp" />
@@ -204,7 +204,7 @@
     <ClInclude Include="src\Map\TerrainAlgorithms.hpp" />
     <ClInclude Include="src\Map\TerrainBuilders.hpp" />
     <ClInclude Include="src\Map\TerrainGeometry.hpp" />
-    <ClInclude Include="src\Map\TerrainPackageOrder.hpp" />
+    <ClInclude Include="src\Map\TerrainPackageHierarchy.hpp" />
     <ClInclude Include="src\Map\TerrainQueries.hpp" />
     <ClInclude Include="src\Map\TextureManager.hpp" />
     <ClInclude Include="src\Map\TraversalGeometry.hpp" />

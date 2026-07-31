@@ -101,7 +101,7 @@
     <ClCompile Include="src\Map\OccluderGroupBuilder.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
-    <ClCompile Include="src\Map\EntityRenderBandResolver.cpp">
+    <ClCompile Include="src\Map\EntityPackageResolver.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
     <ClCompile Include="src\Map\RenderOrderComposer.cpp">
@@ -122,7 +122,7 @@
     <ClCompile Include="src\Map\TerrainGeometry.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
-    <ClCompile Include="src\Map\TerrainPackageOrder.cpp">
+    <ClCompile Include="src\Map\TerrainPackageHierarchy.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
     <ClCompile Include="src\Map\TerrainQueries.cpp">
@@ -205,7 +205,7 @@
     <ClInclude Include="src\Map\MapRuntime.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
-    <ClInclude Include="src\Map\EntityRenderBandResolver.hpp">
+    <ClInclude Include="src\Map\EntityPackageResolver.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\RenderOrderComposer.hpp">
@@ -232,7 +232,7 @@
     <ClInclude Include="src\Map\TerrainGeometry.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
-    <ClInclude Include="src\Map\TerrainPackageOrder.hpp">
+    <ClInclude Include="src\Map\TerrainPackageHierarchy.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\TerrainQueries.hpp">

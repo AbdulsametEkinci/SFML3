@@ -2,6 +2,7 @@
 
 #include "RenderPlan.hpp"
 #include "RenderScene.hpp"
+#include "TerrainPackageHierarchy.hpp"
 
 #include <vector>
 
@@ -11,7 +12,8 @@ class RenderOrderComposer
 {
 public:
     [[nodiscard]] std::vector<DrawCommand> compose(
-        const std::vector<const OccluderGroup*>& orderedPackages,
-        const std::vector<RenderActor>& actors) const;
+        const TerrainPackageLayout& packageLayout,
+        const std::vector<RenderActor>& actors,
+        int gridSize) const;
 };
 }

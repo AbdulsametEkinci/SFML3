@@ -53,6 +53,15 @@ bool shouldWander(const EntitySpawn& spawn)
     return spawn.identifier == "Sheep" || spawn.identifier == "AI_Unit";
 }
 
+sf::Vector2f renderSortPosition(const BaseEntity& entity)
+{
+    const sf::FloatRect collision = entity.getWorldCollisionRect();
+    return {
+        collision.position.x + collision.size.x * 0.5f,
+        entity.getSortY(),
+    };
+}
+
 }
 
 bool GameManager::initialize()
@@ -280,7 +289,7 @@ std::vector<MapRender::RenderActor> GameManager::buildRenderActors() const
         {
             m_hero.get(),
             m_hero->getRenderLevel(),
-            m_hero->getSortY(),
+            renderSortPosition(*m_hero),
         });
 
     for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
@@ -291,7 +300,7 @@ std::vector<MapRender::RenderActor> GameManager::buildRenderActors() const
                 {
                     entity.get(),
                     entity->getRenderLevel(),
-                    entity->getSortY(),
+                    renderSortPosition(*entity),
                 });
         }
     }

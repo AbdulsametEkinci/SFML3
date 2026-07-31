@@ -2,7 +2,7 @@
 
 #include "RenderOrderComposer.hpp"
 #include "RenderTilePartitioner.hpp"
-#include "TerrainPackageOrder.hpp"
+#include "TerrainPackageHierarchy.hpp"
 
 #include <cassert>
 #include <set>
@@ -51,12 +51,13 @@ RenderPlan RenderPlanner::build(const RenderScene& scene) const
     RenderTileLayout tileLayout = tilePartitioner.partition(scene.map);
     assertCompleteTilePartition(scene.map, tileLayout);
 
-    const TerrainPackageOrder packageOrder;
-    const std::vector<const OccluderGroup*> orderedPackages =
-        packageOrder.order(scene.map, tileLayout);
+    const TerrainPackageHierarchy packageHierarchy;
+    const TerrainPackageLayout packageLayout =
+        packageHierarchy.build(scene.map, tileLayout);
 
     const RenderOrderComposer composer;
-    std::vector<DrawCommand> commands = composer.compose(orderedPackages, scene.actors);
+    std::vector<DrawCommand> commands =
+        composer.compose(packageLayout, scene.actors, scene.map.gridSize);
 
     return RenderPlan(
         std::move(tileLayout.backgroundTiles),

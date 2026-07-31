@@ -25,8 +25,9 @@ struct GroupSpec
 class TestEntity final : public BaseEntity
 {
 public:
-    TestEntity(int level, float sortY)
-        : m_sortY(sortY)
+    TestEntity(int level, float sortY, float sortX = 0.5f)
+        : m_sortX(sortX),
+          m_sortY(sortY)
     {
         setCurrentLevel(level);
     }
@@ -41,7 +42,7 @@ public:
 
     [[nodiscard]] sf::FloatRect getWorldVisualRect() const override
     {
-        return {{0.0f, m_sortY - 1.0f}, {1.0f, 1.0f}};
+        return {{m_sortX - 0.5f, m_sortY - 0.5f}, {1.0f, 1.0f}};
     }
 
     [[nodiscard]] sf::FloatRect getWorldCollisionRect() const override
@@ -76,8 +77,22 @@ public:
     }
 
 private:
+    float m_sortX = 0.5f;
     float m_sortY = 0.0f;
 };
+
+MapRender::RenderActor renderActorFor(const TestEntity& entity)
+{
+    const sf::FloatRect collision = entity.getWorldCollisionRect();
+    return {
+        &entity,
+        entity.getRenderLevel(),
+        {
+            collision.position.x + collision.size.x * 0.5f,
+            entity.getSortY(),
+        },
+    };
+}
 
 class SyntheticMap
 {
@@ -140,6 +155,8 @@ public:
             group.sortY = spec.sortY;
             group.stableOrder = index;
             group.visualTiles.push_back(&level.visualTiles[tileIndices[index]]);
+            group.wallCells.push_back(level.visualTiles[tileIndices[index]].cell);
+            group.visualCells.push_back(level.visualTiles[tileIndices[index]].cell);
             map.occluderGroups.push_back(std::move(group));
         }
     }
@@ -352,9 +369,9 @@ bool testLevelZeroUsesEachLevelOneWallOffset()
     TestEntity betweenWalls(0, 500.0f);
     TestEntity inFrontOfBothWalls(0, 700.0f);
     const std::vector<MapRender::RenderActor> actors{
-        {&behindBothWalls, 0, behindBothWalls.getSortY()},
-        {&betweenWalls, 0, betweenWalls.getSortY()},
-        {&inFrontOfBothWalls, 0, inFrontOfBothWalls.getSortY()},
+        renderActorFor(behindBothWalls),
+        renderActorFor(betweenWalls),
+        renderActorFor(inFrontOfBothWalls),
     };
     const MapRender::RenderPlan plan = buildPlan(world.map, actors);
 
@@ -386,7 +403,7 @@ bool testLevelOneUsesOnlyLevelTwoWallOffsets()
     TestEntity actor(1, 500.0f);
     const MapRender::RenderPlan plan = buildPlan(
         world.map,
-        {{&actor, 1, actor.getSortY()}});
+        {renderActorFor(actor)});
 
     return expectBefore(
                commandIndex(plan, &world.map.occluderGroups[1]),
@@ -406,26 +423,27 @@ bool testLevelOneUsesOnlyLevelTwoWallOffsets()
                "level-1 actor never compares offset against level 3");
 }
 
-bool testEntitiesSortByDepthInsideOneTerrainBand()
+bool testEntitiesSortByDepthInsideOnePackagePlane()
 {
     SyntheticMap world({{1, 400.0f}});
     TestEntity upperLevelEntity(1, 300.0f);
     TestEntity lowerLevelEntity(0, 700.0f);
+    world.map.occluderGroups[0].visualCells = {{0, 4}};
     const MapRender::RenderPlan plan = buildPlan(
         world.map,
         {
-            {&lowerLevelEntity, 0, lowerLevelEntity.getSortY()},
-            {&upperLevelEntity, 1, upperLevelEntity.getSortY()},
+            renderActorFor(lowerLevelEntity),
+            renderActorFor(upperLevelEntity),
         });
 
     return expectBefore(
                commandIndex(plan, &world.map.occluderGroups[0]),
                commandIndex(plan, &upperLevelEntity),
-               "shared terrain band starts after its package") &&
+               "shared package plane starts after its package") &&
            expectBefore(
                commandIndex(plan, &upperLevelEntity),
                commandIndex(plan, &lowerLevelEntity),
-               "entities in one terrain band use global sortY");
+               "entities in one package plane use global sortY");
 }
 
 bool testEntityDepthCannotCrossTerrainPackage()
@@ -433,11 +451,12 @@ bool testEntityDepthCannotCrossTerrainPackage()
     SyntheticMap world({{1, 400.0f}});
     TestEntity lowerLevelEntity(0, 300.0f);
     TestEntity upperLevelEntity(1, 100.0f);
+    world.map.occluderGroups[0].visualCells = {{0, 1}};
     const MapRender::RenderPlan plan = buildPlan(
         world.map,
         {
-            {&lowerLevelEntity, 0, lowerLevelEntity.getSortY()},
-            {&upperLevelEntity, 1, upperLevelEntity.getSortY()},
+            renderActorFor(lowerLevelEntity),
+            renderActorFor(upperLevelEntity),
         });
 
     return expectBefore(
@@ -449,6 +468,54 @@ bool testEntityDepthCannotCrossTerrainPackage()
                commandIndex(plan, &upperLevelEntity),
                "entity depth cannot pull another entity across terrain");
 }
+
+bool testNestedPackagesOrderTreesAcrossThreeLevels()
+{
+    SyntheticMap world({{1, 448.0f}, {1, 512.0f}, {2, 320.0f}});
+    OccluderGroup& supportingLevel1 = world.map.occluderGroups[0];
+    supportingLevel1.wallCells = {{11, 6}};
+    supportingLevel1.visualCells = {{11, 4}, {11, 5}, {11, 6}};
+
+    OccluderGroup& unrelatedLevel1 = world.map.occluderGroups[1];
+    unrelatedLevel1.wallCells = {{4, 7}};
+    unrelatedLevel1.visualCells = {{4, 7}};
+
+    OccluderGroup& supportingLevel2 = world.map.occluderGroups[2];
+    supportingLevel2.wallCells = {{11, 4}};
+    supportingLevel2.visualCells = {{11, 3}, {11, 4}};
+
+    TestEntity level2Tree(2, 224.0f, 704.0f);
+    TestEntity level1Tree(1, 360.0f, 704.0f);
+    TestEntity level0Tree(0, 504.0f, 712.0f);
+    const MapRender::RenderPlan plan = buildPlan(
+        world.map,
+        {
+            renderActorFor(level0Tree),
+            renderActorFor(level1Tree),
+            renderActorFor(level2Tree),
+        });
+
+    return expectBefore(
+               commandIndex(plan, &supportingLevel1),
+               commandIndex(plan, &supportingLevel2),
+               "level-2 package is nested under its supporting level-1 package") &&
+           expectBefore(
+               commandIndex(plan, &supportingLevel2),
+               commandIndex(plan, &level2Tree),
+               "level-2 tree renders after its own package") &&
+           expectBefore(
+               commandIndex(plan, &level2Tree),
+               commandIndex(plan, &level1Tree),
+               "level-1 tree renders in front of level-2 tree") &&
+           expectBefore(
+               commandIndex(plan, &level1Tree),
+               commandIndex(plan, &level0Tree),
+               "level-0 tree renders in front after passing the supporting wall offset") &&
+           expectBefore(
+               commandIndex(plan, &level0Tree),
+               commandIndex(plan, &unrelatedLevel1),
+               "unrelated deeper package does not split the supporting subtree");
+}
 }
 
 bool runRenderPlannerTests()
@@ -459,8 +526,9 @@ bool runRenderPlannerTests()
     passed = testTileHasOneStablePackageOwner() && passed;
     passed = testLevelZeroUsesEachLevelOneWallOffset() && passed;
     passed = testLevelOneUsesOnlyLevelTwoWallOffsets() && passed;
-    passed = testEntitiesSortByDepthInsideOneTerrainBand() && passed;
+    passed = testEntitiesSortByDepthInsideOnePackagePlane() && passed;
     passed = testEntityDepthCannotCrossTerrainPackage() && passed;
+    passed = testNestedPackagesOrderTreesAcrossThreeLevels() && passed;
     std::cout << "[RenderTest] " << (passed ? "All checks passed" : "Checks failed") << "\n";
     return passed;
 }

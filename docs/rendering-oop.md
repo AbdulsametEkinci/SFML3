@@ -1,6 +1,6 @@
 # Rendering Architecture
 
-This document describes the level/offset render-order foundation. Ramp-specific render placement is intentionally outside this layer and will be added as a separate policy.
+This document describes the level/offset package hierarchy. Ramp-specific render placement is intentionally outside this layer and will be added as a separate policy.
 
 ## Module Boundaries
 
@@ -27,16 +27,16 @@ classDiagram
         +partition(map) RenderTileLayout
     }
 
-    class TerrainPackageOrder {
-        +order(map, layout) vector~OccluderGroup*~
+    class TerrainPackageHierarchy {
+        +build(map, tileLayout) TerrainPackageLayout
     }
 
-    class EntityRenderBandResolver {
-        +resolve(actor, packages) size_t
+    class EntityPackageResolver {
+        +resolve(actor, packageLayout, gridSize) optional~NodeIndex~
     }
 
     class RenderOrderComposer {
-        +compose(packages, actors) vector~DrawCommand~
+        +compose(packageLayout, actors, gridSize) vector~DrawCommand~
     }
 
     class RenderPlan {
@@ -47,12 +47,12 @@ classDiagram
 
     OccluderGroupBuilder --> MapRuntime : creates level-local packages
     GameManager --> MapRenderer
-    GameManager --> RenderActor : captures level and sortY
+    GameManager --> RenderActor : captures level and sort position
     MapRenderer --> RenderPlanner
     RenderPlanner --> RenderTilePartitioner
-    RenderPlanner --> TerrainPackageOrder
+    RenderPlanner --> TerrainPackageHierarchy
     RenderPlanner --> RenderOrderComposer
-    RenderOrderComposer --> EntityRenderBandResolver
+    RenderOrderComposer --> EntityPackageResolver
     RenderPlanner --> RenderPlan
 ```
 
@@ -68,56 +68,88 @@ walkable  <- included
 wall      <- package anchor
 ```
 
-A package owns visual tiles from exactly one terrain level. It never imports a connected component from another level. Its offset is the bottom edge of its lowest wall cell:
+A package owns visual tiles from exactly one terrain level. It never imports visual tiles from another level. Its offset is the bottom edge of its lowest wall cell:
 
 ```text
 package.sortY = (lowestWallGridY + 1) * gridSize
 ```
 
-All tiles in a package are drawn by one `Occluder` command, so no entity can split the package internally.
+All tiles in a package are drawn by one `Occluder` command.
 
-## Terrain Order
+## Package Hierarchy
 
-`TerrainPackageOrder` produces one deterministic package sequence:
+Independent packages do not form one global flat list. `TerrainPackageHierarchy` builds their physical support relationships.
+
+An upper package becomes a child of a lower package when:
 
 ```text
-sourceLevel -> wall offset -> stable order
+parent.sourceLevel == child.targetLevel
+child.wallCells intersects parent.visualCells
 ```
 
-Therefore every level-1 package is ordered before every level-2 package, regardless of screen Y. Packages on the same level use their own wall offsets and remain independent.
+The child remains a separate package and keeps its own offset. The relationship only states which lower package supports it.
 
-## Entity Bands
+```text
+Level-1 package
+    Level-2 child package
+        Level-2 entities
+    Level-1 entities
+```
 
-Each `RenderActor` is frame-local input containing only:
+Packages without a physical parent are roots of the virtual plane identified by their `targetLevel`.
+
+## Entity Ownership
+
+Each frame, `GameManager` captures a `RenderActor` containing:
 
 ```text
 entity pointer
 render level
-sortY
+sort position
 ```
 
-`EntityRenderBandResolver` inserts an actor into exactly one gap between the ordered terrain packages. For an actor on level `L`:
+The sort position uses the collision center on X and the entity's existing `getSortY()` on Y.
+
+`EntityPackageResolver` converts that point to an IntGrid cell. An entity is owned by the package whose:
 
 ```text
-package.sourceLevel <= L
-    package is supporting or lower terrain
-    package renders before actor
-
-package.sourceLevel == L + 1
-    compare package.sortY with actor.sortY
-    package.sortY <= actor.sortY means package renders before actor
-
-package.sourceLevel > L + 1
-    actor renders before package
+package.sourceLevel == actor.level
+package.visualCells contains actor.standingCell
 ```
 
-Only the first level above the actor participates in wall-offset comparison. Lower/supporting levels are always behind the actor; levels above `L + 1` are always in front.
+An entity with no owning package belongs to the virtual plane for its render level. Level-0 ground entities normally use this path. Package ownership is recalculated every frame, so moving entities can cross package boundaries without changing ownership state.
 
-## Entity Order
+## Recursive Order
 
-`RenderOrderComposer` groups actors by their resolved terrain band. Actors in the same band use `sortY`, then level, then stable input order. Actors in different bands do not receive a direct entity-to-entity rule.
+`RenderOrderComposer` sorts only siblings that share one plane:
 
-This makes terrain placement authoritative: entity depth can order two actors that already share a terrain gap, but it cannot pull either actor across a wall package.
+```text
+wall package: package.sortY
+entity:       actor.sortPosition.y
+tie:          package before entity
+```
+
+When a package is reached, the composer emits:
+
+```text
+package tiles
+package child packages and entities, recursively
+```
+
+The complete subtree is emitted before returning to the parent plane. Therefore an unrelated sibling wall cannot split a package from the terrain or entities it supports.
+
+For example:
+
+```text
+Level-1 package offset 448
+    Level-2 package offset 320
+        Level-2 tree
+    Level-1 tree
+Level-0 tree sortY 504
+Unrelated Level-1 package offset 512
+```
+
+This guarantees that once the level-0 tree passes offset `448`, it renders in front of everything supported by that package. The unrelated offset `512` package still renders later without changing the tree relationship.
 
 ## Frame Flow
 
@@ -126,24 +158,25 @@ flowchart TD
     A[GameManager captures RenderActors] --> B[MapRenderer]
     B --> C[RenderPlanner]
     C --> D[RenderTilePartitioner assigns each tile once]
-    D --> E[TerrainPackageOrder sorts level then offset]
-    E --> F[EntityRenderBandResolver selects one band per actor]
-    F --> G[RenderOrderComposer sorts actors inside each band]
+    D --> E[TerrainPackageHierarchy links physical parent and child packages]
+    E --> F[EntityPackageResolver assigns actors by standing cell]
+    F --> G[RenderOrderComposer recursively emits each package subtree]
     G --> H[RenderPlan]
     H --> I[Draw background tiles]
-    I --> J[Draw interleaved package and entity commands]
+    I --> J[Draw package and entity commands]
 ```
 
-There is no dependency graph in this foundation, so base level/offset ordering cannot form cycles or silently discard constraints.
+There is no dependency graph, so level/offset ordering cannot form cycles or silently discard constraints.
 
 ## Ramp Boundary
 
-Traversal movement, collision levels, render-level state, portals, and ramp geometry remain unchanged. This foundation does not add ramp anchor or RampOut tile exceptions. Those rules belong in a later traversal render policy that must consume the stable terrain bands without changing their calculation.
+Traversal movement, collision levels, render-level state, portals, and ramp geometry remain unchanged. This foundation does not add ramp anchor or RampOut tile exceptions. Those rules belong in a later traversal render policy layered onto package ownership.
 
 ## Ownership And Lifetime
 
 - `MapRuntime` owns terrain levels, visual tiles, and occluder packages.
 - `OccluderGroup::visualTiles` stores non-owning pointers into `MapRuntime::levels`.
+- `TerrainPackageLayout` owns frame-local hierarchy nodes containing package pointers.
 - `GameManager` owns runtime entities.
 - `RenderActor` and `DrawCommand` contain frame-local non-owning pointers.
 - `RenderPlan` is valid while the map and entities remain alive.
@@ -155,11 +188,13 @@ Traversal movement, collision levels, render-level state, portals, and ramp geom
 - wall stacks stop at empty cells and unrelated walls
 - packages contain tiles from only their source level
 - separate wall faces remain separate packages
-- package order is level first, then wall offset
+- sibling packages use their own wall offsets
 - every visual tile has one stable owner
-- level-0 actors compare every level-1 package independently
-- level-1 actors compare only level-2 wall offsets
-- same-band entities use `sortY`
-- entity depth cannot cross a terrain package
+- level-0 actors compare level-1 sibling offsets independently
+- level-1 actors compare level-2 sibling offsets
+- entities in one package plane use `sortY`
+- an entity cannot cross an unpassed supporting wall
+- nested level-2, level-1, and level-0 trees render in global visual order
+- an unrelated sibling package cannot split a supporting subtree
 
 Run all checks with `validate.bat`.
