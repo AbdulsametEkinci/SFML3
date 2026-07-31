@@ -58,12 +58,14 @@ flowchart TD
     C --> D[RenderPlanner::build]
     D --> E[RenderTilePartitioner assigns each tile once]
     E --> F[Sort occluder packages by source level and wall offset]
-    F --> G[Place every actor in an elevation-relative terrain band]
-    G --> H[Add explicit entity constraints such as ramp anchor before actor]
-    H --> I[RenderGraph topological resolve]
-    I --> J[RenderPlan]
-    J --> K[Draw background tiles]
-    K --> L[Draw ordered occluders and entities]
+    F --> G[Place every actor in a natural or anchored terrain band]
+    G --> H[Add terrain lower bounds and explicit traversal constraints]
+    H --> I[Add depth constraints for visually overlapping actors]
+    I --> J[Add every non-conflicting terrain upper bound]
+    J --> K[RenderGraph topological resolve]
+    K --> L[RenderPlan]
+    L --> M[Draw background tiles]
+    M --> N[Draw ordered occluders and entities]
 ```
 
 ## Ordering Rules
@@ -87,17 +89,19 @@ package.sourceLevel > L + 1
 
 This rule prevents a neighboring hill-ground tile on the actor's current level from covering the actor while preserving wall-offset occlusion against the next level.
 
-Entities use global screen-space `sortY` when they occupy the same terrain band. Static and moving entities use the same `RenderActor` path.
+Static and moving entities use the same `RenderActor` path. Visually overlapping entities use global screen-space `sortY`, including entities on different elevation bands. Non-overlapping entities do not create dependencies, so an unrelated tree cannot move a hero across a wall boundary.
+
+Terrain lower bounds are hard constraints: supporting terrain must stay behind its actor. The next terrain boundary is an upper bound. If that upper bound conflicts with the visible depth order of overlapping entities, only that actor's upper bound is omitted. Terrain hierarchy and unrelated actors remain unchanged.
 
 ## Ramp Rule
 
-Traversal owns movement state and supplies only an entity-to-entity render constraint:
+Traversal owns movement state and supplies an explicit same-band constraint:
 
 ```text
-ramp anchor -> traversing actor
+wall A -> ramp anchor -> traversing actor -> wall B
 ```
 
-The constraint does not copy the ramp's terrain band, level, or depth into the actor. The actor keeps the terrain band computed from its own `renderLevel` and `sortY`. Upper portal tiles remain normal terrain package tiles; they are not moved into a frame-global background list.
+While traversal is active, the actor uses the ramp anchor's terrain band and renders immediately in front of the ramp anchor. The actor's gameplay, collision, and render levels are not changed by the planner. When traversal ends, the constraint disappears and the actor returns to its natural terrain band. Upper portal tiles remain ordinary terrain package tiles.
 
 ## Ownership And Lifetime
 
@@ -116,6 +120,7 @@ The constraint does not copy the ramp's terrain band, level, or depth into the a
 - current-level hill tiles always behind their actor
 - level 1 actor versus level 2 wall offset
 - global entity depth across levels
-- ramp constraints do not replace the traversing actor's terrain band
+- cross-band entity depth only where visual bounds overlap
+- ramp actor placement between the ramp's surrounding terrain packages
 
 Run all checks with `validate.bat`.

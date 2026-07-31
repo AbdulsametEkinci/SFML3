@@ -28,6 +28,11 @@ void Hero::draw(sf::RenderTarget& target) const
     m_renderer.draw(target, m_position);
 }
 
+sf::FloatRect Hero::getWorldVisualRect() const
+{
+    return m_renderer.worldBounds(m_position);
+}
+
 sf::FloatRect Hero::getWorldCollisionRect() const
 {
     return m_collision.worldRect(m_position);

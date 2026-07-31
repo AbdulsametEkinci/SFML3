@@ -1,5 +1,6 @@
 #include "RenderPlanner.hpp"
 
+#include "GeometryUtils.hpp"
 #include "RenderGraph.hpp"
 #include "RenderTilePartitioner.hpp"
 
@@ -22,7 +23,11 @@ struct ActorNode
 {
     MapRender::RenderNodeId nodeId = 0;
     MapRender::EntityRenderConstraint constraint;
+    sf::FloatRect visualBounds;
+    std::size_t terrainBand = 0;
 };
+
+using ActorIndices = std::map<const BaseEntity*, std::size_t>;
 
 void assertCompleteTilePartition(
     const MapRuntime& map,
@@ -159,7 +164,7 @@ std::vector<OccluderNode> addOrderedOccluders(
 std::vector<ActorNode> addActors(
     MapRender::RenderGraph& graph,
     const std::vector<MapRender::RenderActor>& actors,
-    std::map<const BaseEntity*, MapRender::RenderNodeId>& actorNodeIds,
+    ActorIndices& actorIndices,
     std::size_t& stableOrder)
 {
     std::vector<ActorNode> nodes;
@@ -167,14 +172,14 @@ std::vector<ActorNode> addActors(
 
     for (const MapRender::RenderActor& actor : actors)
     {
-        if (!actor.entity || actorNodeIds.find(actor.entity) != actorNodeIds.end())
+        if (!actor.entity || actorIndices.find(actor.entity) != actorIndices.end())
         {
             continue;
         }
 
         const MapRender::RenderNodeId nodeId = graph.addNode(makeActorNode(actor, stableOrder++));
-        actorNodeIds.emplace(actor.entity, nodeId);
-        nodes.push_back({nodeId, actor.constraint});
+        actorIndices.emplace(actor.entity, nodes.size());
+        nodes.push_back({nodeId, actor.constraint, actor.entity->getWorldVisualRect(), 0});
     }
 
     return nodes;
@@ -195,23 +200,66 @@ std::size_t findActorBand(
     return orderedOccluders.size();
 }
 
-void addActorTerrainDependencies(
+std::size_t resolveActorTerrainBand(
+    std::size_t actorIndex,
+    std::vector<ActorNode>& actors,
+    const ActorIndices& actorIndices,
+    std::vector<int>& visitStates)
+{
+    if (visitStates[actorIndex] == 2)
+    {
+        return actors[actorIndex].terrainBand;
+    }
+    if (visitStates[actorIndex] == 1)
+    {
+        throw std::logic_error("Entity terrain-band constraints contain a cycle");
+    }
+
+    visitStates[actorIndex] = 1;
+    ActorNode& actor = actors[actorIndex];
+    if (actor.constraint.kind == MapRender::EntityRenderConstraintKind::AfterEntityInSameTerrainBand &&
+        actor.constraint.anchor)
+    {
+        const auto anchor = actorIndices.find(actor.constraint.anchor);
+        if (anchor != actorIndices.end())
+        {
+            actor.terrainBand = resolveActorTerrainBand(anchor->second, actors, actorIndices, visitStates);
+        }
+    }
+
+    visitStates[actorIndex] = 2;
+    return actor.terrainBand;
+}
+
+void assignActorTerrainBands(
+    const MapRender::RenderGraph& graph,
+    std::vector<ActorNode>& actors,
+    const ActorIndices& actorIndices,
+    const std::vector<OccluderNode>& orderedOccluders)
+{
+    for (ActorNode& actor : actors)
+    {
+        actor.terrainBand = findActorBand(graph.node(actor.nodeId), orderedOccluders);
+    }
+
+    std::vector<int> visitStates(actors.size(), 0);
+    for (std::size_t index = 0; index < actors.size(); ++index)
+    {
+        resolveActorTerrainBand(index, actors, actorIndices, visitStates);
+    }
+}
+
+void addActorTerrainLowerBounds(
     MapRender::RenderGraph& graph,
     const std::vector<ActorNode>& actors,
     const std::vector<OccluderNode>& orderedOccluders)
 {
     for (const ActorNode& actor : actors)
     {
-        const std::size_t band = findActorBand(graph.node(actor.nodeId), orderedOccluders);
-        if (band > 0 && !graph.addDependency(orderedOccluders[band - 1].nodeId, actor.nodeId))
+        if (actor.terrainBand > 0 &&
+            !graph.addDependency(orderedOccluders[actor.terrainBand - 1].nodeId, actor.nodeId))
         {
             throw std::logic_error("Invalid actor terrain lower bound");
-        }
-
-        if (band < orderedOccluders.size() &&
-            !graph.addDependency(actor.nodeId, orderedOccluders[band].nodeId))
-        {
-            throw std::logic_error("Invalid actor terrain upper bound");
         }
     }
 }
@@ -219,7 +267,7 @@ void addActorTerrainDependencies(
 void addActorConstraints(
     MapRender::RenderGraph& graph,
     const std::vector<ActorNode>& actors,
-    const std::map<const BaseEntity*, MapRender::RenderNodeId>& actorNodeIds)
+    const ActorIndices& actorIndices)
 {
     for (const ActorNode& actor : actors)
     {
@@ -229,19 +277,66 @@ void addActorConstraints(
             continue;
         }
 
-        const auto anchor = actorNodeIds.find(actor.constraint.anchor);
-        if (anchor == actorNodeIds.end())
+        const auto anchor = actorIndices.find(actor.constraint.anchor);
+        if (anchor == actorIndices.end())
         {
             continue;
         }
 
+        const MapRender::RenderNodeId anchorNodeId = actors[anchor->second].nodeId;
         const bool added = actor.constraint.kind == MapRender::EntityRenderConstraintKind::BeforeEntity
-            ? graph.addDependency(actor.nodeId, anchor->second)
-            : graph.addDependency(anchor->second, actor.nodeId);
+            ? graph.addDependency(actor.nodeId, anchorNodeId)
+            : graph.addDependency(anchorNodeId, actor.nodeId);
         if (!added)
         {
             throw std::logic_error("Entity render constraint conflicts with terrain order");
         }
+    }
+}
+
+void addOverlappingActorDepthDependencies(
+    MapRender::RenderGraph& graph,
+    const std::vector<ActorNode>& actors)
+{
+    for (std::size_t lhsIndex = 0; lhsIndex < actors.size(); ++lhsIndex)
+    {
+        for (std::size_t rhsIndex = lhsIndex + 1; rhsIndex < actors.size(); ++rhsIndex)
+        {
+            const ActorNode& lhs = actors[lhsIndex];
+            const ActorNode& rhs = actors[rhsIndex];
+            if (!GeometryUtils::rectsOverlap(lhs.visualBounds, rhs.visualBounds))
+            {
+                continue;
+            }
+
+            const bool lhsBeforeRhs = MapRender::renderNodeDrawsBefore(
+                graph.node(lhs.nodeId),
+                graph.node(rhs.nodeId));
+            const MapRender::RenderNodeId before = lhsBeforeRhs ? lhs.nodeId : rhs.nodeId;
+            const MapRender::RenderNodeId after = lhsBeforeRhs ? rhs.nodeId : lhs.nodeId;
+
+            // Explicit traversal constraints take precedence over ordinary depth.
+            (void)graph.addDependency(before, after);
+        }
+    }
+}
+
+void addActorTerrainUpperBounds(
+    MapRender::RenderGraph& graph,
+    const std::vector<ActorNode>& actors,
+    const std::vector<OccluderNode>& orderedOccluders)
+{
+    for (const ActorNode& actor : actors)
+    {
+        if (actor.terrainBand >= orderedOccluders.size())
+        {
+            continue;
+        }
+
+        // An overlapping actor on supported terrain can require this actor to move
+        // forward one or more bands. Keep that promotion local by dropping only the
+        // conflicting upper bound; terrain hierarchy and every other actor stay fixed.
+        (void)graph.addDependency(actor.nodeId, orderedOccluders[actor.terrainBand].nodeId);
     }
 }
 }
@@ -259,12 +354,14 @@ RenderPlan RenderPlanner::build(const RenderScene& scene) const
     const std::vector<OccluderNode> occluders =
         addOrderedOccluders(graph, scene.map, tileLayout, stableOrder);
 
-    std::map<const BaseEntity*, RenderNodeId> actorNodeIds;
-    const std::vector<ActorNode> actors =
-        addActors(graph, scene.actors, actorNodeIds, stableOrder);
+    ActorIndices actorIndices;
+    std::vector<ActorNode> actors = addActors(graph, scene.actors, actorIndices, stableOrder);
 
-    addActorTerrainDependencies(graph, actors, occluders);
-    addActorConstraints(graph, actors, actorNodeIds);
+    assignActorTerrainBands(graph, actors, actorIndices, occluders);
+    addActorTerrainLowerBounds(graph, actors, occluders);
+    addActorConstraints(graph, actors, actorIndices);
+    addOverlappingActorDepthDependencies(graph, actors);
+    addActorTerrainUpperBounds(graph, actors, occluders);
 
     std::vector<DrawCommand> commands = graph.resolve();
     assert(commands.size() == graph.size());

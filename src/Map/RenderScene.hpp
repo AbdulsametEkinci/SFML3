@@ -11,7 +11,8 @@ enum class EntityRenderConstraintKind
 {
     None,
     BeforeEntity,
-    AfterEntity
+    AfterEntity,
+    AfterEntityInSameTerrainBand
 };
 
 struct EntityRenderConstraint
@@ -32,6 +33,15 @@ struct EntityRenderConstraint
     [[nodiscard]] static EntityRenderConstraint after(const BaseEntity* anchorEntity)
     {
         return {anchorEntity ? EntityRenderConstraintKind::AfterEntity : EntityRenderConstraintKind::None, anchorEntity};
+    }
+
+    [[nodiscard]] static EntityRenderConstraint afterInSameTerrainBand(const BaseEntity* anchorEntity)
+    {
+        return {
+            anchorEntity ? EntityRenderConstraintKind::AfterEntityInSameTerrainBand
+                         : EntityRenderConstraintKind::None,
+            anchorEntity,
+        };
     }
 };
 

@@ -281,7 +281,8 @@ std::vector<MapRender::RenderActor> GameManager::buildRenderActors() const
             m_hero.get(),
             m_hero->getRenderLevel(),
             m_hero->getSortY(),
-            MapRender::EntityRenderConstraint::after(m_traversalSystem.renderAfterAnchor(*m_hero)),
+            MapRender::EntityRenderConstraint::afterInSameTerrainBand(
+                m_traversalSystem.renderAfterAnchor(*m_hero)),
         });
 
     for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
@@ -293,7 +294,8 @@ std::vector<MapRender::RenderActor> GameManager::buildRenderActors() const
                     entity.get(),
                     entity->getRenderLevel(),
                     entity->getSortY(),
-                    MapRender::EntityRenderConstraint::after(m_traversalSystem.renderAfterAnchor(*entity)),
+                    MapRender::EntityRenderConstraint::afterInSameTerrainBand(
+                        m_traversalSystem.renderAfterAnchor(*entity)),
                 });
         }
     }

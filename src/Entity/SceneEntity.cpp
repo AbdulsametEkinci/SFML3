@@ -39,6 +39,11 @@ void SceneEntity::draw(sf::RenderTarget& target) const
     m_renderer.draw(target, m_position);
 }
 
+sf::FloatRect SceneEntity::getWorldVisualRect() const
+{
+    return m_renderer.worldBounds(m_position);
+}
+
 sf::FloatRect SceneEntity::getWorldCollisionRect() const
 {
     return m_collision.worldRect(m_position);

@@ -42,13 +42,22 @@ void SpriteRenderer::setFrame(std::shared_ptr<const sf::Texture> texture, sf::In
     m_textureRect = textureRect;
 }
 
-sf::Vector2f SpriteRenderer::drawPosition(sf::Vector2f position) const
+sf::FloatRect SpriteRenderer::worldBounds(sf::Vector2f position) const
 {
-    const sf::Vector2f currentSize{
+    return {drawPosition(position), currentVisualSize()};
+}
+
+sf::Vector2f SpriteRenderer::currentVisualSize() const
+{
+    return {
         static_cast<float>(m_textureRect.size.x) * m_scale.x,
         static_cast<float>(m_textureRect.size.y) * m_scale.y,
     };
+}
 
+sf::Vector2f SpriteRenderer::drawPosition(sf::Vector2f position) const
+{
+    const sf::Vector2f currentSize = currentVisualSize();
     return {
         position.x - (currentSize.x - m_spawnVisualSize.x) * 0.5f,
         position.y - (currentSize.y - m_spawnVisualSize.y) * 0.5f,

@@ -24,10 +24,15 @@ struct GroupSpec
 class TestEntity final : public BaseEntity
 {
 public:
-    TestEntity(int level, float sortY)
-        : m_sortY(sortY)
+    TestEntity(int level, float sortY, sf::FloatRect visualBounds = {})
+        : m_sortY(sortY),
+          m_visualBounds(visualBounds)
     {
         setCurrentLevel(level);
+        if (m_visualBounds.size.x <= 0.0f || m_visualBounds.size.y <= 0.0f)
+        {
+            m_visualBounds = {{0.0f, sortY - 1.0f}, {1.0f, 1.0f}};
+        }
     }
 
     void update(float) override
@@ -36,6 +41,11 @@ public:
 
     void draw(sf::RenderTarget&) const override
     {
+    }
+
+    [[nodiscard]] sf::FloatRect getWorldVisualRect() const override
+    {
+        return m_visualBounds;
     }
 
     [[nodiscard]] sf::FloatRect getWorldCollisionRect() const override
@@ -71,6 +81,7 @@ public:
 
 private:
     float m_sortY = 0.0f;
+    sf::FloatRect m_visualBounds;
 };
 
 class SyntheticMap
@@ -309,11 +320,39 @@ bool testEntityDepthIsGlobal()
         "entities use global screen-space depth across levels");
 }
 
-bool testRampConstraintDoesNotReplaceTerrainBand()
+bool testOverlappingEntitiesKeepGlobalDepthAcrossTerrainBands()
 {
-    SyntheticMap world({{1, 400.0f}, {2, 600.0f}});
-    TestEntity rampAnchor(0, 300.0f);
-    TestEntity traversingActor(0, 500.0f);
+    SyntheticMap world({{1, 512.0f}, {2, 320.0f}});
+    TestEntity upperTree(1, 360.0f, {{0.0f, 168.0f}, {128.0f, 192.0f}});
+    TestEntity lowerTree(0, 504.0f, {{8.0f, 312.0f}, {128.0f, 192.0f}});
+    TestEntity unrelatedLowerTree(0, 504.0f, {{500.0f, 312.0f}, {128.0f, 192.0f}});
+
+    const std::vector<MapRender::RenderActor> actors{
+        {&lowerTree, 0, lowerTree.getSortY(), {}},
+        {&upperTree, 1, upperTree.getSortY(), {}},
+        {&unrelatedLowerTree, 0, unrelatedLowerTree.getSortY(), {}},
+    };
+    const MapRender::RenderPlan plan = buildPlan(world.map, actors);
+
+    return expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[1]),
+               commandIndex(plan, &upperTree),
+               "upper-level terrain remains behind its entity") &&
+           expectBefore(
+               commandIndex(plan, &upperTree),
+               commandIndex(plan, &lowerTree),
+               "overlapping entities retain global depth across terrain bands") &&
+           expectBefore(
+               commandIndex(plan, &unrelatedLowerTree),
+               commandIndex(plan, &world.map.occluderGroups[0]),
+               "non-overlapping entity keeps its own wall-offset band");
+}
+
+bool testRampActorSharesAnchorTerrainBand()
+{
+    SyntheticMap world({{1, 400.0f}, {1, 600.0f}, {2, 800.0f}});
+    TestEntity rampAnchor(0, 500.0f, {{0.0f, 372.0f}, {64.0f, 128.0f}});
+    TestEntity traversingActor(0, 450.0f, {{0.0f, 300.0f}, {96.0f, 192.0f}});
     traversingActor.setRenderLevel(1);
 
     const std::vector<MapRender::RenderActor> actors{
@@ -322,23 +361,23 @@ bool testRampConstraintDoesNotReplaceTerrainBand()
             &traversingActor,
             traversingActor.getRenderLevel(),
             traversingActor.getSortY(),
-            MapRender::EntityRenderConstraint::after(&rampAnchor),
+            MapRender::EntityRenderConstraint::afterInSameTerrainBand(&rampAnchor),
         },
     };
     const MapRender::RenderPlan plan = buildPlan(world.map, actors);
 
     return expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[0]),
                commandIndex(plan, &rampAnchor),
-               commandIndex(plan, &world.map.occluderGroups[0]),
-               "ramp anchor keeps its own lower terrain band") &&
+               "wall A renders before the ramp") &&
            expectBefore(
-               commandIndex(plan, &world.map.occluderGroups[0]),
+               commandIndex(plan, &rampAnchor),
                commandIndex(plan, &traversingActor),
-               "traversing actor keeps upper-floor terrain band") &&
+               "traversing actor renders directly in front of the ramp") &&
            expectBefore(
                commandIndex(plan, &traversingActor),
                commandIndex(plan, &world.map.occluderGroups[1]),
-               "traversing actor remains behind the next-level wall");
+               "wall B remains in front of the traversing actor");
 }
 }
 
@@ -351,7 +390,8 @@ bool runRenderPlannerTests()
     passed = testCurrentLevelFloorNeverOccludesActor() && passed;
     passed = testNextLevelWallOffset() && passed;
     passed = testEntityDepthIsGlobal() && passed;
-    passed = testRampConstraintDoesNotReplaceTerrainBand() && passed;
+    passed = testOverlappingEntitiesKeepGlobalDepthAcrossTerrainBands() && passed;
+    passed = testRampActorSharesAnchorTerrainBand() && passed;
     std::cout << "[RenderTest] " << (passed ? "All checks passed" : "Checks failed") << "\n";
     return passed;
 }

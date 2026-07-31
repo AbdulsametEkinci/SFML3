@@ -17,8 +17,10 @@ public:
 
     void draw(sf::RenderTarget& target, sf::Vector2f position) const;
     void setFrame(std::shared_ptr<const sf::Texture> texture, sf::IntRect textureRect);
+    [[nodiscard]] sf::FloatRect worldBounds(sf::Vector2f position) const;
 
 private:
+    [[nodiscard]] sf::Vector2f currentVisualSize() const;
     [[nodiscard]] sf::Vector2f drawPosition(sf::Vector2f position) const;
 
     std::shared_ptr<const sf::Texture> m_texture;

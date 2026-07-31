@@ -23,6 +23,7 @@ public:
     void setCollisionLevel(int level);
     void setRenderLevel(int level);
 
+    [[nodiscard]] virtual sf::FloatRect getWorldVisualRect() const = 0;
     [[nodiscard]] virtual sf::FloatRect getWorldCollisionRect() const = 0;
     [[nodiscard]] virtual CollisionShape getCollisionShape() const = 0;
     [[nodiscard]] virtual float getSortY() const = 0;

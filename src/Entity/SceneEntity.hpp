@@ -25,6 +25,7 @@ public:
     void update(float dt) override;
     void draw(sf::RenderTarget& target) const override;
 
+    [[nodiscard]] sf::FloatRect getWorldVisualRect() const override;
     [[nodiscard]] sf::FloatRect getWorldCollisionRect() const override;
     [[nodiscard]] CollisionShape getCollisionShape() const override;
     [[nodiscard]] float getSortY() const override;
