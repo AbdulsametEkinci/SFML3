@@ -19,146 +19,57 @@ public:
     [[nodiscard]] std::vector<OccluderGroup> build()
     {
         std::vector<OccluderGroup> groups;
-
         for (TerrainLevel& level : m_map.levels)
         {
-            appendGroupsForLevel(level, groups);
+            appendLevelPackages(level, groups);
         }
-
         return groups;
     }
 
 private:
-    void appendGroupsForLevel(TerrainLevel& level, std::vector<OccluderGroup>& groups)
+    void appendLevelPackages(TerrainLevel& level, std::vector<OccluderGroup>& groups)
     {
         if (level.index <= 0)
         {
             return;
         }
 
-        const auto wallGroups = collectWallFaces(level);
-        for (const auto& wallGroup : wallGroups)
+        for (const std::vector<GridPos>& wallFace : collectWallFaces(level))
         {
-            if (!wallGroup.empty())
+            if (!wallFace.empty())
             {
-                groups.push_back(buildGroupForWallFace(level, wallGroup));
+                groups.push_back(buildPackage(level, wallFace));
             }
         }
     }
 
-    [[nodiscard]] OccluderGroup buildGroupForWallFace(
+    [[nodiscard]] OccluderGroup buildPackage(
         TerrainLevel& level,
-        const std::vector<GridPos>& wallGroup)
+        const std::vector<GridPos>& wallFace)
     {
-        CellSet visualCellSet;
-        const int maxWallY = addWallCellsToVisualSet(wallGroup, visualCellSet);
-        addRoofCellsToVisualSet(level, wallGroup, visualCellSet);
-
-        OccluderGroup group;
-        group.targetLevel = level.index - 1;
-        group.sourceLevel = level.index;
-        group.wallCells = wallGroup;
-        group.sortY = static_cast<float>((maxWallY + 1) * level.gridSize);
-        group.stableOrder = m_nextStableOrder++;
-
-        CellSet packageAnchorCells;
-        StackBoundsByColumn stackBounds = buildStackBoundsAboveWallGroup(level, wallGroup);
-        appendBaseStack(level, wallGroup, packageAnchorCells, visualCellSet, stackBounds, group);
-        appendUpperLevelStacks(level.index, packageAnchorCells, visualCellSet, stackBounds, group);
-
-        group.visualCells = toGridPositions(visualCellSet);
-        return group;
-    }
-
-    [[nodiscard]] int addWallCellsToVisualSet(const std::vector<GridPos>& wallGroup, CellSet& visualCellSet) const
-    {
-        int maxWallY = wallGroup.front().y;
-        for (const GridPos& wall : wallGroup)
+        CellSet packageCells;
+        for (const GridPos& cell : collectNonEmptyStackCellsAboveWallGroup(level, wallFace, true))
         {
-            visualCellSet.insert({wall.x, wall.y});
-            maxWallY = std::max(maxWallY, wall.y);
+            packageCells.insert({cell.x, cell.y});
         }
 
-        return maxWallY;
-    }
-
-    void addRoofCellsToVisualSet(
-        const TerrainLevel& level,
-        const std::vector<GridPos>& wallGroup,
-        CellSet& visualCellSet) const
-    {
-        const std::vector<GridPos> roofCells = collectRoofCellsAboveWallGroup(level, wallGroup);
-        for (const GridPos& roof : roofCells)
-        {
-            visualCellSet.insert({roof.x, roof.y});
-        }
-    }
-
-    void appendBaseStack(
-        TerrainLevel& level,
-        const std::vector<GridPos>& wallGroup,
-        CellSet& packageAnchorCells,
-        CellSet& visualCellSet,
-        StackBoundsByColumn& stackBounds,
-        OccluderGroup& group) const
-    {
-        for (const GridPos& cell : collectNonEmptyStackCellsAboveWallGroup(level, wallGroup, true))
-        {
-            packageAnchorCells.insert({cell.x, cell.y});
-            visualCellSet.insert({cell.x, cell.y});
-        }
-
-        extendStackBounds(stackBounds, packageAnchorCells);
-        appendVisualTilesForCells(level, packageAnchorCells, group);
-    }
-
-    void appendUpperLevelStacks(
-        int baseLevelIndex,
-        CellSet& packageAnchorCells,
-        CellSet& visualCellSet,
-        StackBoundsByColumn& stackBounds,
-        OccluderGroup& group)
-    {
-        for (TerrainLevel& sourceLevel : m_map.levels)
-        {
-            if (sourceLevel.index <= baseLevelIndex)
+        const auto lowestWall = std::max_element(
+            wallFace.begin(),
+            wallFace.end(),
+            [](const GridPos& lhs, const GridPos& rhs)
             {
-                continue;
-            }
+                return lhs.y < rhs.y;
+            });
 
-            CellSet upperCells = collectUpperStackCells(sourceLevel, packageAnchorCells, stackBounds);
-            for (const auto& cell : upperCells)
-            {
-                packageAnchorCells.insert(cell);
-                visualCellSet.insert(cell);
-            }
-
-            extendStackBounds(stackBounds, upperCells);
-            appendVisualTilesForCells(sourceLevel, upperCells, group);
-        }
-    }
-
-    [[nodiscard]] CellSet collectUpperStackCells(
-        const TerrainLevel& sourceLevel,
-        const CellSet& packageAnchorCells,
-        const StackBoundsByColumn& stackBounds) const
-    {
-        CellSet upperCells;
-        for (const std::vector<GridPos>& component : collectNonEmptyComponents(sourceLevel))
-        {
-            if (!componentTouchesAnyCell(component, packageAnchorCells)
-                && !componentTouchesStackBounds(component, stackBounds))
-            {
-                continue;
-            }
-
-            for (const GridPos& cell : component)
-            {
-                upperCells.insert({cell.x, cell.y});
-            }
-        }
-
-        return upperCells;
+        OccluderGroup package;
+        package.targetLevel = level.index - 1;
+        package.sourceLevel = level.index;
+        package.wallCells = wallFace;
+        package.visualCells = toGridPositions(packageCells);
+        package.sortY = static_cast<float>((lowestWall->y + 1) * level.gridSize);
+        package.stableOrder = m_nextStableOrder++;
+        appendVisualTilesForCells(level, packageCells, package);
+        return package;
     }
 
     MapRuntime& m_map;

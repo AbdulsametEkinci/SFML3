@@ -1,6 +1,6 @@
 # Rendering Architecture
 
-This document describes the current frame-planning pipeline after LDtk data has been converted into `MapRuntime`.
+This document describes the level/offset render-order foundation. Ramp-specific render placement is intentionally outside this layer and will be added as a separate policy.
 
 ## Module Boundaries
 
@@ -11,122 +11,155 @@ classDiagram
         +render(target)
     }
 
+    class OccluderGroupBuilder {
+        +build() vector~OccluderGroup~
+    }
+
     class MapRenderer {
-        +draw(target, map, textures, contextLevel, focusEntity, sceneEntities, renderActors, debugOverlay)
-    }
-
-    class RenderScene {
-        +map
-        +actors
-    }
-
-    class RenderTilePartitioner {
-        +partition(map) RenderTileLayout
+        +draw(...)
     }
 
     class RenderPlanner {
         +build(scene) RenderPlan
     }
 
-    class RenderGraph {
-        +addNode(node) RenderNodeId
-        +addDependency(before, after) bool
-        +resolve() vector~DrawCommand~
+    class RenderTilePartitioner {
+        +partition(map) RenderTileLayout
+    }
+
+    class TerrainPackageOrder {
+        +order(map, layout) vector~OccluderGroup*~
+    }
+
+    class EntityRenderBandResolver {
+        +resolve(actor, packages) size_t
+    }
+
+    class RenderOrderComposer {
+        +compose(packages, actors) vector~DrawCommand~
     }
 
     class RenderPlan {
         +backgroundTiles()
         +commands()
-        +tilesFor(group)
+        +tilesFor(package)
     }
 
+    OccluderGroupBuilder --> MapRuntime : creates level-local packages
     GameManager --> MapRenderer
-    GameManager --> RenderScene : builds RenderActor data
+    GameManager --> RenderActor : captures level and sortY
     MapRenderer --> RenderPlanner
     RenderPlanner --> RenderTilePartitioner
-    RenderPlanner --> RenderGraph
+    RenderPlanner --> TerrainPackageOrder
+    RenderPlanner --> RenderOrderComposer
+    RenderOrderComposer --> EntityRenderBandResolver
     RenderPlanner --> RenderPlan
-    RenderScene --> MapRuntime
 ```
+
+## Wall Packages
+
+`OccluderGroupBuilder` creates one package for each horizontal wall face on an LDtk terrain level.
+
+For every wall cell in that face, the builder walks upward in the same grid column. It includes consecutive non-empty IntGrid cells and stops at the first empty cell or at another wall that is not part of the original face.
+
+```text
+walkable  <- included
+walkable  <- included
+wall      <- package anchor
+```
+
+A package owns visual tiles from exactly one terrain level. It never imports a connected component from another level. Its offset is the bottom edge of its lowest wall cell:
+
+```text
+package.sortY = (lowestWallGridY + 1) * gridSize
+```
+
+All tiles in a package are drawn by one `Occluder` command, so no entity can split the package internally.
+
+## Terrain Order
+
+`TerrainPackageOrder` produces one deterministic package sequence:
+
+```text
+sourceLevel -> wall offset -> stable order
+```
+
+Therefore every level-1 package is ordered before every level-2 package, regardless of screen Y. Packages on the same level use their own wall offsets and remain independent.
+
+## Entity Bands
+
+Each `RenderActor` is frame-local input containing only:
+
+```text
+entity pointer
+render level
+sortY
+```
+
+`EntityRenderBandResolver` inserts an actor into exactly one gap between the ordered terrain packages. For an actor on level `L`:
+
+```text
+package.sourceLevel <= L
+    package is supporting or lower terrain
+    package renders before actor
+
+package.sourceLevel == L + 1
+    compare package.sortY with actor.sortY
+    package.sortY <= actor.sortY means package renders before actor
+
+package.sourceLevel > L + 1
+    actor renders before package
+```
+
+Only the first level above the actor participates in wall-offset comparison. Lower/supporting levels are always behind the actor; levels above `L + 1` are always in front.
+
+## Entity Order
+
+`RenderOrderComposer` groups actors by their resolved terrain band. Actors in the same band use `sortY`, then level, then stable input order. Actors in different bands do not receive a direct entity-to-entity rule.
+
+This makes terrain placement authoritative: entity depth can order two actors that already share a terrain gap, but it cannot pull either actor across a wall package.
 
 ## Frame Flow
 
 ```mermaid
 flowchart TD
-    A[GameManager::render] --> B[Build one RenderActor per entity]
-    B --> C[MapRenderer::draw]
-    C --> D[RenderPlanner::build]
-    D --> E[RenderTilePartitioner assigns each tile once]
-    E --> F[Detach active ramp portal tiles from their package]
-    F --> G[Sort occluder packages by source level and wall offset]
-    G --> H[Place every actor in a natural or anchored terrain band]
-    H --> I[Add terrain lower bounds and explicit traversal constraints]
-    I --> J[Place detached portal tiles between ramp and actor]
-    J --> K[Add depth constraints for visually overlapping actors]
-    K --> L[Add every non-conflicting terrain upper bound]
-    L --> M[RenderGraph topological resolve]
-    M --> N[RenderPlan]
-    N --> O[Draw background tiles]
-    O --> P[Draw ordered occluders, portal tiles, and entities]
+    A[GameManager captures RenderActors] --> B[MapRenderer]
+    B --> C[RenderPlanner]
+    C --> D[RenderTilePartitioner assigns each tile once]
+    D --> E[TerrainPackageOrder sorts level then offset]
+    E --> F[EntityRenderBandResolver selects one band per actor]
+    F --> G[RenderOrderComposer sorts actors inside each band]
+    G --> H[RenderPlan]
+    H --> I[Draw background tiles]
+    I --> J[Draw interleaved package and entity commands]
 ```
 
-## Ordering Rules
+There is no dependency graph in this foundation, so base level/offset ordering cannot form cycles or silently discard constraints.
 
-Terrain packages have a `sourceLevel`, a `targetLevel`, and a wall-bottom `sortY`.
-For an actor at render level `L`:
+## Ramp Boundary
 
-```text
-package.sourceLevel <= L
-    package is supporting or lower terrain
-    package draws before actor
-
-package.sourceLevel == L + 1
-    package is a wall rising from the actor's plane
-    compare package.sortY with actor.sortY
-
-package.sourceLevel > L + 1
-    package is higher terrain
-    actor draws before package
-```
-
-This rule prevents a neighboring hill-ground tile on the actor's current level from covering the actor while preserving wall-offset occlusion against the next level.
-
-Static and moving entities use the same `RenderActor` path. Visually overlapping entities use global screen-space `sortY`, including entities on different elevation bands. Non-overlapping entities do not create dependencies, so an unrelated tree cannot move a hero across a wall boundary.
-
-Traversal-surface entities are terrain anchored and do not participate in automatic entity-to-entity depth promotion. Their natural wall-offset band remains authoritative; active traversal still supplies an explicit ramp-to-actor constraint.
-
-Terrain lower bounds are hard constraints: supporting terrain must stay behind its actor. The next terrain boundary is an upper bound. If that upper bound conflicts with the visible depth order of overlapping entities, only that actor's upper bound is omitted. Terrain hierarchy and unrelated actors remain unchanged.
-
-## Ramp Rule
-
-Traversal owns movement state and supplies an explicit same-band constraint:
-
-```text
-wall A -> ramp anchor -> upper-portal tiles -> traversing actor -> wall B
-```
-
-Supplemental LDtk `Tiles` layer visuals that overlap a ramp's upper portal are tagged with that ramp's `RampId`. While traversal is active, only those tagged tiles are detached from their normal occluder package and inserted between the ramp and actor. The rest of the package stays intact. When traversal ends, the tiles return to normal package ownership and the actor returns to its natural terrain band. The planner does not change gameplay, collision, or traversal state.
+Traversal movement, collision levels, render-level state, portals, and ramp geometry remain unchanged. This foundation does not add ramp anchor or RampOut tile exceptions. Those rules belong in a later traversal render policy that must consume the stable terrain bands without changing their calculation.
 
 ## Ownership And Lifetime
 
-- `MapRuntime` owns terrain levels, visual tiles, and occluder groups.
+- `MapRuntime` owns terrain levels, visual tiles, and occluder packages.
 - `OccluderGroup::visualTiles` stores non-owning pointers into `MapRuntime::levels`.
-- `GameManager` owns all runtime entities.
-- `RenderActor`, `RenderScene`, `RenderNode`, and `DrawCommand` contain frame-local non-owning pointers.
-- `RenderPlan` is valid for the frame while the map and entities remain alive.
+- `GameManager` owns runtime entities.
+- `RenderActor` and `DrawCommand` contain frame-local non-owning pointers.
+- `RenderPlan` is valid while the map and entities remain alive.
 
 ## Validation
 
 `tests/RenderPlannerTests.cpp` verifies:
 
-- terrain package hierarchy
-- level 0 actor versus level 1 wall offset
-- current-level hill tiles always behind their actor
-- level 1 actor versus level 2 wall offset
-- global entity depth across levels
-- cross-band entity depth only where visual bounds overlap
-- ramp actor placement between the ramp's surrounding terrain packages
-- upper-portal tile placement behind an actively traversing actor
-- terrain-anchored ramps cannot be promoted by nearby upper-level entities
+- wall stacks stop at empty cells and unrelated walls
+- packages contain tiles from only their source level
+- separate wall faces remain separate packages
+- package order is level first, then wall offset
+- every visual tile has one stable owner
+- level-0 actors compare every level-1 package independently
+- level-1 actors compare only level-2 wall offsets
+- same-band entities use `sortY`
+- entity depth cannot cross a terrain package
 
 Run all checks with `validate.bat`.

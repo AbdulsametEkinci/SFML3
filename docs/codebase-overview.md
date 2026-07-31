@@ -1,6 +1,6 @@
 # SFML3 Codebase Overview
 
-> Historical architecture snapshot: the rendering chapters in this document describe the pre-`RenderGraph` pipeline. The current rendering source of truth is `docs/rendering-oop.md`.
+> Historical architecture snapshot: the rendering chapters in this document are retained for context. The current rendering source of truth is `docs/rendering-oop.md`.
 
 This document summarizes the current architecture of the SFML3 custom 2.5D/isometric engine. It is written as context for discussing ramp, collision, traversal, and render sorting behavior with another model or engineer.
 

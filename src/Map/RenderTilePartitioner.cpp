@@ -1,7 +1,6 @@
 #include "RenderTilePartitioner.hpp"
 
 #include <algorithm>
-#include <cmath>
 #include <map>
 
 namespace
@@ -15,23 +14,7 @@ bool betterOwner(
     const bool currentIsNative = current.sourceLevel == tile.levelIndex;
     if (candidateIsNative != currentIsNative)
     {
-        // A tile belongs to its own level's wall stack before an inherited upper stack.
         return candidateIsNative;
-    }
-
-    const int candidateLevelDistance = std::abs(candidate.sourceLevel - tile.levelIndex);
-    const int currentLevelDistance = std::abs(current.sourceLevel - tile.levelIndex);
-    if (candidateLevelDistance != currentLevelDistance)
-    {
-        return candidateLevelDistance < currentLevelDistance;
-    }
-
-    const float tileBottom = tile.position.y + static_cast<float>(tile.textureRect.size.y);
-    const float candidateDepthDistance = std::abs(candidate.sortY - tileBottom);
-    const float currentDepthDistance = std::abs(current.sortY - tileBottom);
-    if (candidateDepthDistance != currentDepthDistance)
-    {
-        return candidateDepthDistance < currentDepthDistance;
     }
 
     return candidate.stableOrder < current.stableOrder;

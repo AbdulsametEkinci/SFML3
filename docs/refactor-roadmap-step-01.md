@@ -1,6 +1,6 @@
 # Refactor Roadmap Step 01: Architecture Invariants
 
-> Historical baseline: this snapshot predates the unified `RenderActor`/`RenderGraph` pipeline. See `docs/rendering-oop.md` for the current rendering architecture.
+> Historical baseline: this snapshot predates the current level/offset render-band pipeline. See `docs/rendering-oop.md` for the current rendering architecture.
 
 This document is the first refactor step. It records the current architecture and the behavior boundaries that later refactors must preserve.
 

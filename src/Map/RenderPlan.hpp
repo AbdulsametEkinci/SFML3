@@ -12,7 +12,6 @@ namespace MapRender
 enum class DrawCommandKind
 {
     Occluder,
-    Tile,
     Entity
 };
 
@@ -20,7 +19,6 @@ struct DrawCommand
 {
     DrawCommandKind kind = DrawCommandKind::Occluder;
     const OccluderGroup* occluder = nullptr;
-    const VisualTile* tile = nullptr;
     const BaseEntity* entity = nullptr;
 };
 

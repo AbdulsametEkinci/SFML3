@@ -125,7 +125,6 @@ struct VisualTile
     sf::IntRect textureRect;
     GridPos cell;
     std::size_t stableOrder = 0;
-    std::optional<RampId> traversalRampId;
 };
 
 struct TerrainLevel

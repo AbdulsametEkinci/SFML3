@@ -2,6 +2,7 @@
 
 #include "../src/Map/RenderPlanner.hpp"
 #include "../src/Map/RenderTilePartitioner.hpp"
+#include "../src/Map/TerrainAlgorithms.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
@@ -24,15 +25,10 @@ struct GroupSpec
 class TestEntity final : public BaseEntity
 {
 public:
-    TestEntity(int level, float sortY, sf::FloatRect visualBounds = {})
-        : m_sortY(sortY),
-          m_visualBounds(visualBounds)
+    TestEntity(int level, float sortY)
+        : m_sortY(sortY)
     {
         setCurrentLevel(level);
-        if (m_visualBounds.size.x <= 0.0f || m_visualBounds.size.y <= 0.0f)
-        {
-            m_visualBounds = {{0.0f, sortY - 1.0f}, {1.0f, 1.0f}};
-        }
     }
 
     void update(float) override
@@ -45,12 +41,12 @@ public:
 
     [[nodiscard]] sf::FloatRect getWorldVisualRect() const override
     {
-        return m_visualBounds;
+        return {{0.0f, m_sortY - 1.0f}, {1.0f, 1.0f}};
     }
 
     [[nodiscard]] sf::FloatRect getWorldCollisionRect() const override
     {
-        return {{0.0f, m_sortY - 1.0f}, {1.0f, 1.0f}};
+        return getWorldVisualRect();
     }
 
     [[nodiscard]] CollisionShape getCollisionShape() const override
@@ -81,7 +77,6 @@ public:
 
 private:
     float m_sortY = 0.0f;
-    sf::FloatRect m_visualBounds;
 };
 
 class SyntheticMap
@@ -152,6 +147,55 @@ public:
     MapRuntime map;
 };
 
+void initializeLevel(TerrainLevel& level, int index, int width, int height, int gridSize)
+{
+    level.index = index;
+    level.width = width;
+    level.height = height;
+    level.gridSize = gridSize;
+    level.cells.assign(static_cast<std::size_t>(width * height), TerrainCell{});
+}
+
+void setCell(TerrainLevel& level, int x, int y, CellRole role, std::size_t stableOrder)
+{
+    TerrainCell& cell = level.at(x, y);
+    cell.rawValue = role == CellRole::Empty ? 0 : 1;
+    cell.role = role;
+
+    if (role == CellRole::Empty)
+    {
+        return;
+    }
+
+    VisualTile tile;
+    tile.levelIndex = level.index;
+    tile.position = {
+        static_cast<float>(x * level.gridSize),
+        static_cast<float>(y * level.gridSize),
+    };
+    tile.textureRect = {{0, 0}, {level.gridSize, level.gridSize}};
+    tile.cell = {x, y};
+    tile.stableOrder = stableOrder;
+    level.visualTiles.push_back(tile);
+}
+
+bool containsCell(const std::vector<GridPos>& cells, int x, int y)
+{
+    return std::find(cells.begin(), cells.end(), GridPos{x, y}) != cells.end();
+}
+
+const OccluderGroup* findPackage(const MapRuntime& map, int sourceLevel, int wallX, int wallY)
+{
+    for (const OccluderGroup& package : map.occluderGroups)
+    {
+        if (package.sourceLevel == sourceLevel && containsCell(package.wallCells, wallX, wallY))
+        {
+            return &package;
+        }
+    }
+    return nullptr;
+}
+
 std::size_t commandIndex(const MapRender::RenderPlan& plan, const BaseEntity* entity)
 {
     const std::vector<MapRender::DrawCommand>& commands = plan.commands();
@@ -162,7 +206,6 @@ std::size_t commandIndex(const MapRender::RenderPlan& plan, const BaseEntity* en
             return index;
         }
     }
-
     return std::numeric_limits<std::size_t>::max();
 }
 
@@ -176,28 +219,10 @@ std::size_t commandIndex(const MapRender::RenderPlan& plan, const OccluderGroup*
             return index;
         }
     }
-
     return std::numeric_limits<std::size_t>::max();
 }
 
-std::size_t commandIndex(const MapRender::RenderPlan& plan, const VisualTile* tile)
-{
-    const std::vector<MapRender::DrawCommand>& commands = plan.commands();
-    for (std::size_t index = 0; index < commands.size(); ++index)
-    {
-        if (commands[index].kind == MapRender::DrawCommandKind::Tile && commands[index].tile == tile)
-        {
-            return index;
-        }
-    }
-
-    return std::numeric_limits<std::size_t>::max();
-}
-
-bool expectBefore(
-    std::size_t before,
-    std::size_t after,
-    const std::string& scenario)
+bool expectBefore(std::size_t before, std::size_t after, const std::string& scenario)
 {
     const bool passed = before != std::numeric_limits<std::size_t>::max() &&
                         after != std::numeric_limits<std::size_t>::max() &&
@@ -213,243 +238,229 @@ MapRender::RenderPlan buildPlan(
     const MapRuntime& map,
     const std::vector<MapRender::RenderActor>& actors)
 {
-    const MapRender::RenderScene scene{map, actors};
-    return MapRender::RenderPlanner{}.build(scene);
+    return MapRender::RenderPlanner{}.build({map, actors});
 }
 
-bool testTerrainHierarchy()
+bool testWallPackageOwnsOnlyItsVerticalStack()
 {
-    SyntheticMap world({{1, 500.0f}, {1, 700.0f}, {2, 100.0f}});
-    const MapRender::RenderPlan plan = buildPlan(world.map, {});
+    MapRuntime map;
+    map.width = 5;
+    map.height = 4;
+    map.gridSize = 64;
+    map.levels.resize(3);
+    for (int levelIndex = 0; levelIndex < 3; ++levelIndex)
+    {
+        initializeLevel(map.levels[static_cast<std::size_t>(levelIndex)], levelIndex, 5, 4, 64);
+        map.levels[static_cast<std::size_t>(levelIndex)].visualTiles.reserve(8);
+    }
 
-    return expectBefore(
-               commandIndex(plan, &world.map.occluderGroups[0]),
-               commandIndex(plan, &world.map.occluderGroups[1]),
-               "same-level terrain follows wall depth") &&
-           expectBefore(
-               commandIndex(plan, &world.map.occluderGroups[1]),
-               commandIndex(plan, &world.map.occluderGroups[2]),
-               "lower terrain level precedes higher terrain level");
-}
+    TerrainLevel& level1 = map.levels[1];
+    setCell(level1, 0, 3, CellRole::Wall, 0);
+    setCell(level1, 1, 3, CellRole::Wall, 1);
+    setCell(level1, 0, 2, CellRole::Walkable, 2);
+    setCell(level1, 1, 2, CellRole::Walkable, 3);
+    setCell(level1, 0, 1, CellRole::Walkable, 4);
+    setCell(level1, 3, 2, CellRole::Wall, 5);
+    setCell(level1, 3, 1, CellRole::Walkable, 6);
 
-bool testTileHasOneStableOwner()
-{
-    SyntheticMap world({{1, 400.0f}});
+    TerrainLevel& level2 = map.levels[2];
+    setCell(level2, 0, 1, CellRole::Wall, 7);
+    setCell(level2, 0, 0, CellRole::Walkable, 8);
 
-    OccluderGroup inheritedOwner;
-    inheritedOwner.sourceLevel = 2;
-    inheritedOwner.targetLevel = 1;
-    inheritedOwner.sortY = 500.0f;
-    inheritedOwner.stableOrder = 1;
-    inheritedOwner.visualTiles = world.map.occluderGroups[0].visualTiles;
-    world.map.occluderGroups.push_back(std::move(inheritedOwner));
+    TerrainAlgorithms::buildOccluderGroups(map);
 
-    const MapRender::RenderTileLayout layout = MapRender::RenderTilePartitioner{}.partition(world.map);
-    const auto nativeTiles = layout.occluderTiles.find(&world.map.occluderGroups[0]);
-    const auto inheritedTiles = layout.occluderTiles.find(&world.map.occluderGroups[1]);
-    const bool passed = nativeTiles != layout.occluderTiles.end() &&
-                        nativeTiles->second.size() == 1 &&
-                        inheritedTiles == layout.occluderTiles.end() &&
-                        layout.backgroundTiles.empty();
+    const OccluderGroup* lowerPackage = findPackage(map, 1, 0, 3);
+    const OccluderGroup* separatePackage = findPackage(map, 1, 3, 2);
+    const OccluderGroup* upperPackage = findPackage(map, 2, 0, 1);
+    const bool packageCountIsCorrect = map.occluderGroups.size() == 3;
+    const bool lowerStackIsCorrect = lowerPackage && lowerPackage->visualCells.size() == 5 &&
+                                     containsCell(lowerPackage->visualCells, 0, 1) &&
+                                     !containsCell(lowerPackage->visualCells, 0, 0) &&
+                                     lowerPackage->sortY == 256.0f;
+    const bool separateWallIsIndependent = separatePackage && separatePackage->visualCells.size() == 2 &&
+                                           separatePackage->sortY == 192.0f;
+    const bool levelsDoNotShareTiles = lowerPackage && upperPackage &&
+                                      std::all_of(
+                                          lowerPackage->visualTiles.begin(),
+                                          lowerPackage->visualTiles.end(),
+                                          [](const VisualTile* tile)
+                                          {
+                                              return tile && tile->levelIndex == 1;
+                                          }) &&
+                                      std::all_of(
+                                          upperPackage->visualTiles.begin(),
+                                          upperPackage->visualTiles.end(),
+                                          [](const VisualTile* tile)
+                                          {
+                                              return tile && tile->levelIndex == 2;
+                                          });
+
+    const bool passed = packageCountIsCorrect && lowerStackIsCorrect &&
+                        separateWallIsIndependent && levelsDoNotShareTiles;
     if (!passed)
     {
-        std::cerr << "[RenderTest] FAILED: visual tile has one native package owner\n";
+        std::cerr << "[RenderTest] FAILED: wall packages own one level-local vertical stack\n";
     }
     return passed;
 }
 
-bool testWallOffsetAtLevelZero()
+bool testTerrainPackagesUseLevelThenOffsetOrder()
+{
+    SyntheticMap world({{2, 100.0f}, {1, 700.0f}, {1, 500.0f}});
+    const MapRender::RenderPlan plan = buildPlan(world.map, {});
+
+    return expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[2]),
+               commandIndex(plan, &world.map.occluderGroups[1]),
+               "same-level packages use wall offset") &&
+           expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[1]),
+               commandIndex(plan, &world.map.occluderGroups[0]),
+               "all level-1 packages render before level-2 packages");
+}
+
+bool testTileHasOneStablePackageOwner()
 {
     SyntheticMap world({{1, 400.0f}});
-    TestEntity behindWall(0, 300.0f);
-    TestEntity inFrontOfWall(0, 500.0f);
-    const std::vector<MapRender::RenderActor> actors{
-        {&behindWall, 0, behindWall.getSortY(), {}},
-        {&inFrontOfWall, 0, inFrontOfWall.getSortY(), {}},
-    };
-    const MapRender::RenderPlan plan = buildPlan(world.map, actors);
 
-    return expectBefore(
-               commandIndex(plan, &behindWall),
-               commandIndex(plan, &world.map.occluderGroups[0]),
-               "level-0 actor above wall offset renders behind wall") &&
-           expectBefore(
-               commandIndex(plan, &world.map.occluderGroups[0]),
-               commandIndex(plan, &inFrontOfWall),
-               "level-0 actor below wall offset renders in front of wall");
-}
+    OccluderGroup duplicateOwner;
+    duplicateOwner.sourceLevel = 2;
+    duplicateOwner.targetLevel = 1;
+    duplicateOwner.sortY = 500.0f;
+    duplicateOwner.stableOrder = 1;
+    duplicateOwner.visualTiles = world.map.occluderGroups[0].visualTiles;
+    world.map.occluderGroups.push_back(std::move(duplicateOwner));
 
-bool testCurrentLevelFloorNeverOccludesActor()
-{
-    SyntheticMap world({{1, 300.0f}, {1, 700.0f}, {2, 600.0f}});
-    TestEntity actor(1, 500.0f);
-    const std::vector<MapRender::RenderActor> actors{{&actor, 1, actor.getSortY(), {}}};
-    const MapRender::RenderPlan plan = buildPlan(world.map, actors);
-
-    return expectBefore(
-               commandIndex(plan, &world.map.occluderGroups[1]),
-               commandIndex(plan, &actor),
-               "adjacent current-level hill tile stays behind actor") &&
-           expectBefore(
-               commandIndex(plan, &actor),
-               commandIndex(plan, &world.map.occluderGroups[2]),
-               "next-level wall still occludes actor above its offset");
-}
-
-bool testNextLevelWallOffset()
-{
-    SyntheticMap world({{1, 200.0f}, {2, 500.0f}});
-    TestEntity behindWall(1, 400.0f);
-    TestEntity inFrontOfWall(1, 600.0f);
-    const std::vector<MapRender::RenderActor> actors{
-        {&behindWall, 1, behindWall.getSortY(), {}},
-        {&inFrontOfWall, 1, inFrontOfWall.getSortY(), {}},
-    };
-    const MapRender::RenderPlan plan = buildPlan(world.map, actors);
-
-    return expectBefore(
-               commandIndex(plan, &behindWall),
-               commandIndex(plan, &world.map.occluderGroups[1]),
-               "level-1 actor above level-2 wall offset renders behind wall") &&
-           expectBefore(
-               commandIndex(plan, &world.map.occluderGroups[1]),
-               commandIndex(plan, &inFrontOfWall),
-               "level-1 actor below level-2 wall offset renders in front of wall");
-}
-
-bool testEntityDepthIsGlobal()
-{
-    SyntheticMap world({});
-    TestEntity lowerLevelEntity(0, 600.0f);
-    TestEntity upperLevelEntity(2, 300.0f);
-    const std::vector<MapRender::RenderActor> actors{
-        {&lowerLevelEntity, 0, lowerLevelEntity.getSortY(), {}},
-        {&upperLevelEntity, 2, upperLevelEntity.getSortY(), {}},
-    };
-    const MapRender::RenderPlan plan = buildPlan(world.map, actors);
-
-    return expectBefore(
-        commandIndex(plan, &upperLevelEntity),
-        commandIndex(plan, &lowerLevelEntity),
-        "entities use global screen-space depth across levels");
-}
-
-bool testOverlappingEntitiesKeepGlobalDepthAcrossTerrainBands()
-{
-    SyntheticMap world({{1, 512.0f}, {2, 320.0f}});
-    TestEntity upperTree(1, 360.0f, {{0.0f, 168.0f}, {128.0f, 192.0f}});
-    TestEntity lowerTree(0, 504.0f, {{8.0f, 312.0f}, {128.0f, 192.0f}});
-    TestEntity unrelatedLowerTree(0, 504.0f, {{500.0f, 312.0f}, {128.0f, 192.0f}});
-
-    const std::vector<MapRender::RenderActor> actors{
-        {&lowerTree, 0, lowerTree.getSortY(), {}},
-        {&upperTree, 1, upperTree.getSortY(), {}},
-        {&unrelatedLowerTree, 0, unrelatedLowerTree.getSortY(), {}},
-    };
-    const MapRender::RenderPlan plan = buildPlan(world.map, actors);
-
-    return expectBefore(
-               commandIndex(plan, &world.map.occluderGroups[1]),
-               commandIndex(plan, &upperTree),
-               "upper-level terrain remains behind its entity") &&
-           expectBefore(
-               commandIndex(plan, &upperTree),
-               commandIndex(plan, &lowerTree),
-               "overlapping entities retain global depth across terrain bands") &&
-           expectBefore(
-               commandIndex(plan, &unrelatedLowerTree),
-               commandIndex(plan, &world.map.occluderGroups[0]),
-               "non-overlapping entity keeps its own wall-offset band");
-}
-
-bool testRampActorSharesAnchorTerrainBand()
-{
-    constexpr RampId rampId = 7;
-    SyntheticMap world({{1, 400.0f}, {1, 500.0f}, {1, 600.0f}});
-    VisualTile& traversalTile = world.map.levels[1].visualTiles[1];
-    traversalTile.traversalRampId = rampId;
-
-    TestEntity rampAnchor(0, 500.0f, {{0.0f, 372.0f}, {64.0f, 128.0f}});
-    TestEntity traversingActor(0, 450.0f, {{0.0f, 300.0f}, {96.0f, 192.0f}});
-    traversingActor.setRenderLevel(1);
-
-    const MapRender::RenderPlan inactivePlan = buildPlan(
-        world.map,
-        {{&rampAnchor, 0, rampAnchor.getSortY(), {}, false}});
-    const bool tileReturnsToPackage =
-        inactivePlan.tilesFor(world.map.occluderGroups[1]).size() == 1 &&
-        commandIndex(inactivePlan, &traversalTile) == std::numeric_limits<std::size_t>::max();
-    if (!tileReturnsToPackage)
+    const MapRender::RenderTileLayout layout = MapRender::RenderTilePartitioner{}.partition(world.map);
+    const auto nativeTiles = layout.occluderTiles.find(&world.map.occluderGroups[0]);
+    const auto duplicateTiles = layout.occluderTiles.find(&world.map.occluderGroups[1]);
+    const bool passed = nativeTiles != layout.occluderTiles.end() &&
+                        nativeTiles->second.size() == 1 &&
+                        duplicateTiles == layout.occluderTiles.end() &&
+                        layout.backgroundTiles.empty();
+    if (!passed)
     {
-        std::cerr << "[RenderTest] FAILED: inactive portal tile returns to its terrain package\n";
+        std::cerr << "[RenderTest] FAILED: each tile has one stable package owner\n";
     }
-
-    const std::vector<MapRender::RenderActor> actors{
-        {&rampAnchor, 0, rampAnchor.getSortY(), {}, false},
-        {
-            &traversingActor,
-            traversingActor.getRenderLevel(),
-            traversingActor.getSortY(),
-            MapRender::EntityRenderConstraint::afterInSameTerrainBand(&rampAnchor, rampId),
-        },
-    };
-    const MapRender::RenderPlan plan = buildPlan(world.map, actors);
-
-    return tileReturnsToPackage &&
-           expectBefore(
-               commandIndex(plan, &world.map.occluderGroups[0]),
-               commandIndex(plan, &rampAnchor),
-               "wall A renders before the ramp") &&
-           expectBefore(
-               commandIndex(plan, &rampAnchor),
-               commandIndex(plan, &traversalTile),
-               "ramp renders before its upper-portal tiles") &&
-           expectBefore(
-               commandIndex(plan, &traversalTile),
-               commandIndex(plan, &traversingActor),
-               "upper-portal tiles stay behind the traversing actor") &&
-           expectBefore(
-               commandIndex(plan, &traversingActor),
-               commandIndex(plan, &world.map.occluderGroups[2]),
-               "wall B remains in front of the traversing actor") &&
-           plan.tilesFor(world.map.occluderGroups[1]).empty();
+    return passed;
 }
 
-bool testTerrainAnchoredActorIsNotPromotedByEntityDepth()
+bool testLevelZeroUsesEachLevelOneWallOffset()
 {
-    SyntheticMap world({{1, 400.0f}});
-    TestEntity ramp(0, 300.0f, {{0.0f, 200.0f}, {64.0f, 128.0f}});
-    TestEntity upperLevelActor(1, 200.0f, {{0.0f, 150.0f}, {96.0f, 192.0f}});
-
+    SyntheticMap world({{2, 100.0f}, {1, 600.0f}, {1, 400.0f}});
+    TestEntity behindBothWalls(0, 300.0f);
+    TestEntity betweenWalls(0, 500.0f);
+    TestEntity inFrontOfBothWalls(0, 700.0f);
     const std::vector<MapRender::RenderActor> actors{
-        {&ramp, 0, ramp.getSortY(), {}, false},
-        {&upperLevelActor, 1, upperLevelActor.getSortY(), {}, true},
+        {&behindBothWalls, 0, behindBothWalls.getSortY()},
+        {&betweenWalls, 0, betweenWalls.getSortY()},
+        {&inFrontOfBothWalls, 0, inFrontOfBothWalls.getSortY()},
     };
     const MapRender::RenderPlan plan = buildPlan(world.map, actors);
 
     return expectBefore(
-               commandIndex(plan, &ramp),
+               commandIndex(plan, &behindBothWalls),
+               commandIndex(plan, &world.map.occluderGroups[2]),
+               "actor above both offsets renders behind both level-1 packages") &&
+           expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[2]),
+               commandIndex(plan, &betweenWalls),
+               "first level-1 package renders behind middle actor") &&
+           expectBefore(
+               commandIndex(plan, &betweenWalls),
+               commandIndex(plan, &world.map.occluderGroups[1]),
+               "second level-1 package renders in front of middle actor") &&
+           expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[1]),
+               commandIndex(plan, &inFrontOfBothWalls),
+               "actor below both offsets renders in front of both level-1 packages") &&
+           expectBefore(
+               commandIndex(plan, &inFrontOfBothWalls),
                commandIndex(plan, &world.map.occluderGroups[0]),
-               "terrain-anchored ramp keeps its wall upper bound") &&
+               "level-0 actor never compares offset against level 2");
+}
+
+bool testLevelOneUsesOnlyLevelTwoWallOffsets()
+{
+    SyntheticMap world({{3, 100.0f}, {1, 700.0f}, {2, 600.0f}, {1, 300.0f}, {2, 400.0f}});
+    TestEntity actor(1, 500.0f);
+    const MapRender::RenderPlan plan = buildPlan(
+        world.map,
+        {{&actor, 1, actor.getSortY()}});
+
+    return expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[1]),
+               commandIndex(plan, &actor),
+               "all current-level packages are supporting terrain") &&
+           expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[4]),
+               commandIndex(plan, &actor),
+               "passed level-2 offset renders behind level-1 actor") &&
+           expectBefore(
+               commandIndex(plan, &actor),
+               commandIndex(plan, &world.map.occluderGroups[2]),
+               "unpassed level-2 offset renders in front of level-1 actor") &&
+           expectBefore(
+               commandIndex(plan, &actor),
+               commandIndex(plan, &world.map.occluderGroups[0]),
+               "level-1 actor never compares offset against level 3");
+}
+
+bool testEntitiesSortByDepthInsideOneTerrainBand()
+{
+    SyntheticMap world({{1, 400.0f}});
+    TestEntity upperLevelEntity(1, 300.0f);
+    TestEntity lowerLevelEntity(0, 700.0f);
+    const MapRender::RenderPlan plan = buildPlan(
+        world.map,
+        {
+            {&lowerLevelEntity, 0, lowerLevelEntity.getSortY()},
+            {&upperLevelEntity, 1, upperLevelEntity.getSortY()},
+        });
+
+    return expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[0]),
+               commandIndex(plan, &upperLevelEntity),
+               "shared terrain band starts after its package") &&
+           expectBefore(
+               commandIndex(plan, &upperLevelEntity),
+               commandIndex(plan, &lowerLevelEntity),
+               "entities in one terrain band use global sortY");
+}
+
+bool testEntityDepthCannotCrossTerrainPackage()
+{
+    SyntheticMap world({{1, 400.0f}});
+    TestEntity lowerLevelEntity(0, 300.0f);
+    TestEntity upperLevelEntity(1, 100.0f);
+    const MapRender::RenderPlan plan = buildPlan(
+        world.map,
+        {
+            {&lowerLevelEntity, 0, lowerLevelEntity.getSortY()},
+            {&upperLevelEntity, 1, upperLevelEntity.getSortY()},
+        });
+
+    return expectBefore(
+               commandIndex(plan, &lowerLevelEntity),
+               commandIndex(plan, &world.map.occluderGroups[0]),
+               "lower entity keeps its offset band") &&
            expectBefore(
                commandIndex(plan, &world.map.occluderGroups[0]),
-               commandIndex(plan, &upperLevelActor),
-               "upper-level actor remains above its supporting terrain");
+               commandIndex(plan, &upperLevelEntity),
+               "entity depth cannot pull another entity across terrain");
 }
 }
 
 bool runRenderPlannerTests()
 {
     bool passed = true;
-    passed = testTerrainHierarchy() && passed;
-    passed = testTileHasOneStableOwner() && passed;
-    passed = testWallOffsetAtLevelZero() && passed;
-    passed = testCurrentLevelFloorNeverOccludesActor() && passed;
-    passed = testNextLevelWallOffset() && passed;
-    passed = testEntityDepthIsGlobal() && passed;
-    passed = testOverlappingEntitiesKeepGlobalDepthAcrossTerrainBands() && passed;
-    passed = testRampActorSharesAnchorTerrainBand() && passed;
-    passed = testTerrainAnchoredActorIsNotPromotedByEntityDepth() && passed;
+    passed = testWallPackageOwnsOnlyItsVerticalStack() && passed;
+    passed = testTerrainPackagesUseLevelThenOffsetOrder() && passed;
+    passed = testTileHasOneStablePackageOwner() && passed;
+    passed = testLevelZeroUsesEachLevelOneWallOffset() && passed;
+    passed = testLevelOneUsesOnlyLevelTwoWallOffsets() && passed;
+    passed = testEntitiesSortByDepthInsideOneTerrainBand() && passed;
+    passed = testEntityDepthCannotCrossTerrainPackage() && passed;
     std::cout << "[RenderTest] " << (passed ? "All checks passed" : "Checks failed") << "\n";
     return passed;
 }
