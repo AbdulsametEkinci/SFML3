@@ -180,6 +180,20 @@ std::size_t commandIndex(const MapRender::RenderPlan& plan, const OccluderGroup*
     return std::numeric_limits<std::size_t>::max();
 }
 
+std::size_t commandIndex(const MapRender::RenderPlan& plan, const VisualTile* tile)
+{
+    const std::vector<MapRender::DrawCommand>& commands = plan.commands();
+    for (std::size_t index = 0; index < commands.size(); ++index)
+    {
+        if (commands[index].kind == MapRender::DrawCommandKind::Tile && commands[index].tile == tile)
+        {
+            return index;
+        }
+    }
+
+    return std::numeric_limits<std::size_t>::max();
+}
+
 bool expectBefore(
     std::size_t before,
     std::size_t after,
@@ -350,34 +364,77 @@ bool testOverlappingEntitiesKeepGlobalDepthAcrossTerrainBands()
 
 bool testRampActorSharesAnchorTerrainBand()
 {
-    SyntheticMap world({{1, 400.0f}, {1, 600.0f}, {2, 800.0f}});
+    constexpr RampId rampId = 7;
+    SyntheticMap world({{1, 400.0f}, {1, 500.0f}, {1, 600.0f}});
+    VisualTile& traversalTile = world.map.levels[1].visualTiles[1];
+    traversalTile.traversalRampId = rampId;
+
     TestEntity rampAnchor(0, 500.0f, {{0.0f, 372.0f}, {64.0f, 128.0f}});
     TestEntity traversingActor(0, 450.0f, {{0.0f, 300.0f}, {96.0f, 192.0f}});
     traversingActor.setRenderLevel(1);
 
+    const MapRender::RenderPlan inactivePlan = buildPlan(
+        world.map,
+        {{&rampAnchor, 0, rampAnchor.getSortY(), {}, false}});
+    const bool tileReturnsToPackage =
+        inactivePlan.tilesFor(world.map.occluderGroups[1]).size() == 1 &&
+        commandIndex(inactivePlan, &traversalTile) == std::numeric_limits<std::size_t>::max();
+    if (!tileReturnsToPackage)
+    {
+        std::cerr << "[RenderTest] FAILED: inactive portal tile returns to its terrain package\n";
+    }
+
     const std::vector<MapRender::RenderActor> actors{
-        {&rampAnchor, 0, rampAnchor.getSortY(), {}},
+        {&rampAnchor, 0, rampAnchor.getSortY(), {}, false},
         {
             &traversingActor,
             traversingActor.getRenderLevel(),
             traversingActor.getSortY(),
-            MapRender::EntityRenderConstraint::afterInSameTerrainBand(&rampAnchor),
+            MapRender::EntityRenderConstraint::afterInSameTerrainBand(&rampAnchor, rampId),
         },
     };
     const MapRender::RenderPlan plan = buildPlan(world.map, actors);
 
-    return expectBefore(
+    return tileReturnsToPackage &&
+           expectBefore(
                commandIndex(plan, &world.map.occluderGroups[0]),
                commandIndex(plan, &rampAnchor),
                "wall A renders before the ramp") &&
            expectBefore(
                commandIndex(plan, &rampAnchor),
+               commandIndex(plan, &traversalTile),
+               "ramp renders before its upper-portal tiles") &&
+           expectBefore(
+               commandIndex(plan, &traversalTile),
                commandIndex(plan, &traversingActor),
-               "traversing actor renders directly in front of the ramp") &&
+               "upper-portal tiles stay behind the traversing actor") &&
            expectBefore(
                commandIndex(plan, &traversingActor),
-               commandIndex(plan, &world.map.occluderGroups[1]),
-               "wall B remains in front of the traversing actor");
+               commandIndex(plan, &world.map.occluderGroups[2]),
+               "wall B remains in front of the traversing actor") &&
+           plan.tilesFor(world.map.occluderGroups[1]).empty();
+}
+
+bool testTerrainAnchoredActorIsNotPromotedByEntityDepth()
+{
+    SyntheticMap world({{1, 400.0f}});
+    TestEntity ramp(0, 300.0f, {{0.0f, 200.0f}, {64.0f, 128.0f}});
+    TestEntity upperLevelActor(1, 200.0f, {{0.0f, 150.0f}, {96.0f, 192.0f}});
+
+    const std::vector<MapRender::RenderActor> actors{
+        {&ramp, 0, ramp.getSortY(), {}, false},
+        {&upperLevelActor, 1, upperLevelActor.getSortY(), {}, true},
+    };
+    const MapRender::RenderPlan plan = buildPlan(world.map, actors);
+
+    return expectBefore(
+               commandIndex(plan, &ramp),
+               commandIndex(plan, &world.map.occluderGroups[0]),
+               "terrain-anchored ramp keeps its wall upper bound") &&
+           expectBefore(
+               commandIndex(plan, &world.map.occluderGroups[0]),
+               commandIndex(plan, &upperLevelActor),
+               "upper-level actor remains above its supporting terrain");
 }
 }
 
@@ -392,6 +449,7 @@ bool runRenderPlannerTests()
     passed = testEntityDepthIsGlobal() && passed;
     passed = testOverlappingEntitiesKeepGlobalDepthAcrossTerrainBands() && passed;
     passed = testRampActorSharesAnchorTerrainBand() && passed;
+    passed = testTerrainAnchoredActorIsNotPromotedByEntityDepth() && passed;
     std::cout << "[RenderTest] " << (passed ? "All checks passed" : "Checks failed") << "\n";
     return passed;
 }

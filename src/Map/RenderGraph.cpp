@@ -13,8 +13,10 @@ int nodeKindPriority(MapRender::DrawCommandKind kind)
     {
     case MapRender::DrawCommandKind::Occluder:
         return 0;
-    case MapRender::DrawCommandKind::Entity:
+    case MapRender::DrawCommandKind::Tile:
         return 1;
+    case MapRender::DrawCommandKind::Entity:
+        return 2;
     }
 
     return 0;

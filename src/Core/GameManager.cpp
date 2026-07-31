@@ -274,6 +274,15 @@ void GameManager::render(sf::RenderTarget& target) const
 
 std::vector<MapRender::RenderActor> GameManager::buildRenderActors() const
 {
+    const auto traversalConstraintFor = [this](const BaseEntity& actor)
+    {
+        const BaseEntity* anchor = m_traversalSystem.renderAfterAnchor(actor);
+        const RampSurface* ramp = m_traversalSystem.activeRampSurface(actor);
+        return MapRender::EntityRenderConstraint::afterInSameTerrainBand(
+            anchor,
+            ramp ? std::optional<RampId>{ramp->id} : std::nullopt);
+    };
+
     std::vector<MapRender::RenderActor> actors;
     actors.reserve(m_sceneEntities.size() + 1);
     actors.push_back(
@@ -281,21 +290,21 @@ std::vector<MapRender::RenderActor> GameManager::buildRenderActors() const
             m_hero.get(),
             m_hero->getRenderLevel(),
             m_hero->getSortY(),
-            MapRender::EntityRenderConstraint::afterInSameTerrainBand(
-                m_traversalSystem.renderAfterAnchor(*m_hero)),
+            traversalConstraintFor(*m_hero),
         });
 
     for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
     {
         if (entity)
         {
+            const auto* sceneEntity = dynamic_cast<const SceneEntity*>(entity.get());
             actors.push_back(
                 {
                     entity.get(),
                     entity->getRenderLevel(),
                     entity->getSortY(),
-                    MapRender::EntityRenderConstraint::afterInSameTerrainBand(
-                        m_traversalSystem.renderAfterAnchor(*entity)),
+                    traversalConstraintFor(*entity),
+                    !sceneEntity || !sceneEntity->hasTraversalSurface(),
                 });
         }
     }

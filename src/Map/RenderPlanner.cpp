@@ -25,9 +25,11 @@ struct ActorNode
     MapRender::EntityRenderConstraint constraint;
     sf::FloatRect visualBounds;
     std::size_t terrainBand = 0;
+    bool participatesInAutomaticDepth = true;
 };
 
 using ActorIndices = std::map<const BaseEntity*, std::size_t>;
+using TraversalTilesByRamp = std::map<RampId, std::vector<const VisualTile*>>;
 
 void assertCompleteTilePartition(
     const MapRuntime& map,
@@ -59,6 +61,60 @@ void assertCompleteTilePartition(
     (void)map;
     (void)layout;
 #endif
+}
+
+TraversalTilesByRamp detachActiveTraversalTiles(
+    MapRender::RenderTileLayout& layout,
+    const std::vector<MapRender::RenderActor>& actors)
+{
+    std::set<RampId> activeRampIds;
+    for (const MapRender::RenderActor& actor : actors)
+    {
+        if (actor.constraint.traversalRampId)
+        {
+            activeRampIds.insert(*actor.constraint.traversalRampId);
+        }
+    }
+
+    TraversalTilesByRamp detachedTiles;
+    const auto detachFrom = [&activeRampIds, &detachedTiles](std::vector<const VisualTile*>& tiles)
+    {
+        tiles.erase(
+            std::remove_if(
+                tiles.begin(),
+                tiles.end(),
+                [&activeRampIds, &detachedTiles](const VisualTile* tile)
+                {
+                    if (!tile || !tile->traversalRampId ||
+                        activeRampIds.find(*tile->traversalRampId) == activeRampIds.end())
+                    {
+                        return false;
+                    }
+
+                    detachedTiles[*tile->traversalRampId].push_back(tile);
+                    return true;
+                }),
+            tiles.end());
+    };
+
+    detachFrom(layout.backgroundTiles);
+    for (auto& entry : layout.occluderTiles)
+    {
+        detachFrom(entry.second);
+    }
+
+    for (auto& entry : detachedTiles)
+    {
+        std::stable_sort(
+            entry.second.begin(),
+            entry.second.end(),
+            [](const VisualTile* lhs, const VisualTile* rhs)
+            {
+                return lhs->stableOrder < rhs->stableOrder;
+            });
+    }
+
+    return detachedTiles;
 }
 
 bool occluderDrawsBefore(const OccluderGroup& lhs, const OccluderGroup& rhs)
@@ -114,6 +170,17 @@ MapRender::RenderNode makeActorNode(const MapRender::RenderActor& actor, std::si
     node.command.entity = actor.entity;
     node.depthY = actor.sortY;
     node.level = actor.level;
+    node.stableOrder = stableOrder;
+    return node;
+}
+
+MapRender::RenderNode makeTileNode(const VisualTile& tile, std::size_t stableOrder)
+{
+    MapRender::RenderNode node;
+    node.command.kind = MapRender::DrawCommandKind::Tile;
+    node.command.tile = &tile;
+    node.depthY = tile.position.y + static_cast<float>(tile.textureRect.size.y);
+    node.level = tile.levelIndex;
     node.stableOrder = stableOrder;
     return node;
 }
@@ -179,7 +246,14 @@ std::vector<ActorNode> addActors(
 
         const MapRender::RenderNodeId nodeId = graph.addNode(makeActorNode(actor, stableOrder++));
         actorIndices.emplace(actor.entity, nodes.size());
-        nodes.push_back({nodeId, actor.constraint, actor.entity->getWorldVisualRect(), 0});
+        nodes.push_back(
+            {
+                nodeId,
+                actor.constraint,
+                actor.entity->getWorldVisualRect(),
+                0,
+                actor.participatesInAutomaticDepth,
+            });
     }
 
     return nodes;
@@ -304,7 +378,8 @@ void addOverlappingActorDepthDependencies(
         {
             const ActorNode& lhs = actors[lhsIndex];
             const ActorNode& rhs = actors[rhsIndex];
-            if (!GeometryUtils::rectsOverlap(lhs.visualBounds, rhs.visualBounds))
+            if (!lhs.participatesInAutomaticDepth || !rhs.participatesInAutomaticDepth ||
+                !GeometryUtils::rectsOverlap(lhs.visualBounds, rhs.visualBounds))
             {
                 continue;
             }
@@ -317,6 +392,74 @@ void addOverlappingActorDepthDependencies(
 
             // Explicit traversal constraints take precedence over ordinary depth.
             (void)graph.addDependency(before, after);
+        }
+    }
+}
+
+void addTraversalTileDependencies(
+    MapRender::RenderGraph& graph,
+    const std::vector<ActorNode>& actors,
+    const ActorIndices& actorIndices,
+    const std::vector<OccluderNode>& orderedOccluders,
+    const TraversalTilesByRamp& traversalTiles,
+    std::size_t& stableOrder)
+{
+    std::map<RampId, std::vector<MapRender::RenderNodeId>> tileNodes;
+    for (const auto& entry : traversalTiles)
+    {
+        std::vector<MapRender::RenderNodeId>& nodes = tileNodes[entry.first];
+        nodes.reserve(entry.second.size());
+        for (const VisualTile* tile : entry.second)
+        {
+            if (tile)
+            {
+                nodes.push_back(graph.addNode(makeTileNode(*tile, stableOrder++)));
+            }
+        }
+
+        for (std::size_t index = 1; index < nodes.size(); ++index)
+        {
+            if (!graph.addDependency(nodes[index - 1], nodes[index]))
+            {
+                throw std::logic_error("Invalid traversal tile order");
+            }
+        }
+    }
+
+    for (const ActorNode& actor : actors)
+    {
+        if (!actor.constraint.traversalRampId)
+        {
+            continue;
+        }
+
+        const auto nodes = tileNodes.find(*actor.constraint.traversalRampId);
+        if (nodes == tileNodes.end() || nodes->second.empty())
+        {
+            continue;
+        }
+
+        const MapRender::RenderNodeId firstTile = nodes->second.front();
+        const MapRender::RenderNodeId lastTile = nodes->second.back();
+        if (actor.terrainBand > 0 &&
+            !graph.addDependency(orderedOccluders[actor.terrainBand - 1].nodeId, firstTile))
+        {
+            throw std::logic_error("Invalid traversal tile terrain lower bound");
+        }
+
+        if (actor.constraint.anchor)
+        {
+            const auto anchor = actorIndices.find(actor.constraint.anchor);
+            if (anchor != actorIndices.end() &&
+                !graph.addDependency(actors[anchor->second].nodeId, firstTile))
+            {
+                throw std::logic_error("Traversal tile conflicts with ramp anchor");
+            }
+        }
+
+        if (!graph.addDependency(lastTile, actor.nodeId))
+        {
+            throw std::logic_error("Traversal tile conflicts with traversing actor");
         }
     }
 }
@@ -348,6 +491,7 @@ RenderPlan RenderPlanner::build(const RenderScene& scene) const
     const RenderTilePartitioner tilePartitioner;
     RenderTileLayout tileLayout = tilePartitioner.partition(scene.map);
     assertCompleteTilePartition(scene.map, tileLayout);
+    const TraversalTilesByRamp traversalTiles = detachActiveTraversalTiles(tileLayout, scene.actors);
 
     RenderGraph graph;
     std::size_t stableOrder = 0;
@@ -360,6 +504,13 @@ RenderPlan RenderPlanner::build(const RenderScene& scene) const
     assignActorTerrainBands(graph, actors, actorIndices, occluders);
     addActorTerrainLowerBounds(graph, actors, occluders);
     addActorConstraints(graph, actors, actorIndices);
+    addTraversalTileDependencies(
+        graph,
+        actors,
+        actorIndices,
+        occluders,
+        traversalTiles,
+        stableOrder);
     addOverlappingActorDepthDependencies(graph, actors);
     addActorTerrainUpperBounds(graph, actors, occluders);
 

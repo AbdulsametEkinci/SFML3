@@ -19,6 +19,7 @@ struct EntityRenderConstraint
 {
     EntityRenderConstraintKind kind = EntityRenderConstraintKind::None;
     const BaseEntity* anchor = nullptr;
+    std::optional<RampId> traversalRampId;
 
     [[nodiscard]] static EntityRenderConstraint none()
     {
@@ -35,12 +36,15 @@ struct EntityRenderConstraint
         return {anchorEntity ? EntityRenderConstraintKind::AfterEntity : EntityRenderConstraintKind::None, anchorEntity};
     }
 
-    [[nodiscard]] static EntityRenderConstraint afterInSameTerrainBand(const BaseEntity* anchorEntity)
+    [[nodiscard]] static EntityRenderConstraint afterInSameTerrainBand(
+        const BaseEntity* anchorEntity,
+        std::optional<RampId> rampId = std::nullopt)
     {
         return {
             anchorEntity ? EntityRenderConstraintKind::AfterEntityInSameTerrainBand
                          : EntityRenderConstraintKind::None,
             anchorEntity,
+            anchorEntity ? rampId : std::nullopt,
         };
     }
 };
@@ -51,6 +55,7 @@ struct RenderActor
     int level = 0;
     float sortY = 0.0f;
     EntityRenderConstraint constraint;
+    bool participatesInAutomaticDepth = true;
 };
 
 struct RenderScene

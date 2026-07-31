@@ -37,6 +37,12 @@ struct LayerDefInfo
     std::map<int, RawCellInfo> rawValues;
 };
 
+struct SupplementalTileRef
+{
+    int levelIndex = 0;
+    std::size_t stableOrder = 0;
+};
+
 struct CollisionArea
 {
     CollisionShape shape = CollisionShape::Rectangle;
@@ -593,7 +599,8 @@ void appendVisualTileFromLayerTile(
 bool parseTerrainInstances(
     const SimpleJson::Value& root,
     const std::map<int, LayerDefInfo>& defsByIndex,
-    MapRuntime& outMap)
+    MapRuntime& outMap,
+    std::vector<SupplementalTileRef>& supplementalTiles)
 {
     std::size_t stableOrder = 0;
 
@@ -687,11 +694,49 @@ bool parseTerrainInstances(
         const int tilesetUid = layerInstance.get("__tilesetDefUid").asInt(targetLevel->tilesetUid);
         for (const SimpleJson::Value& tile : layerInstance.get("gridTiles").asArray())
         {
+            supplementalTiles.push_back({targetLevelIndex, stableOrder});
             appendVisualTileFromLayerTile(*targetLevel, tile, tilesetUid, tileSize, stableOrder);
         }
     }
 
     return !outMap.levels.empty();
+}
+
+void assignTraversalRampIds(
+    MapRuntime& map,
+    const std::vector<SupplementalTileRef>& supplementalTiles)
+{
+    for (const SupplementalTileRef& tileRef : supplementalTiles)
+    {
+        TerrainLevel* level = TerrainAlgorithms::findLevel(map, tileRef.levelIndex);
+        if (!level)
+        {
+            continue;
+        }
+
+        const auto tile = std::find_if(
+            level->visualTiles.begin(),
+            level->visualTiles.end(),
+            [&tileRef](const VisualTile& candidate)
+            {
+                return candidate.stableOrder == tileRef.stableOrder;
+            });
+        if (tile == level->visualTiles.end())
+        {
+            continue;
+        }
+
+        for (const RampSurface& ramp : map.rampSurfaces)
+        {
+            if (ramp.upperLevel == tile->levelIndex &&
+                std::find(ramp.upperPortalCells.begin(), ramp.upperPortalCells.end(), tile->cell) !=
+                    ramp.upperPortalCells.end())
+            {
+                tile->traversalRampId = ramp.id;
+                break;
+            }
+        }
+    }
 }
 
 int inferLayerLevelFromStack(const SimpleJson::Value::Array& layerInstances, std::size_t layerIndex)
@@ -1005,7 +1050,8 @@ bool LdtkWorldLoader::loadFromFile(const std::string& path, MapRuntime& outMap, 
         return false;
     }
 
-    if (!parseTerrainInstances(root, defsByIndex, outMap))
+    std::vector<SupplementalTileRef> supplementalTiles;
+    if (!parseTerrainInstances(root, defsByIndex, outMap, supplementalTiles))
     {
         std::cerr << "[LDtk] No Level_N layer instances found\n";
         return false;
@@ -1017,6 +1063,8 @@ bool LdtkWorldLoader::loadFromFile(const std::string& path, MapRuntime& outMap, 
     {
         return false;
     }
+
+    assignTraversalRampIds(outMap, supplementalTiles);
 
     TerrainAlgorithms::buildCollisionMasks(outMap);
     TerrainAlgorithms::buildOccluderGroups(outMap);
