@@ -39,3 +39,13 @@ void BaseEntity::setRenderLevel(int level)
 {
     m_spatialState.renderLevel = level;
 }
+
+LineSegment BaseEntity::getWorldLevelOffset() const
+{
+    const sf::FloatRect collision = getWorldCollisionRect();
+    const float centerX = collision.position.x + collision.size.x * 0.5f;
+    return {
+        {centerX, collision.position.y},
+        {centerX, collision.position.y + collision.size.y},
+    };
+}

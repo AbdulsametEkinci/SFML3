@@ -3,6 +3,18 @@
 #include "../Map/TerrainAlgorithms.hpp"
 #include "GridCollision.hpp"
 
+namespace
+{
+void restoreSpatialState(BaseEntity& entity, const EntitySpatialState& state)
+{
+    entity.setCurrentLevel(state.collisionLevel);
+    entity.setRenderLevel(state.renderLevel);
+    entity.spatialState().mode = state.mode;
+    entity.spatialState().activeRampId = state.activeRampId;
+    entity.spatialState().transitionPhase = state.transitionPhase;
+}
+}
+
 EntityMovementResolver::EntityMovementResolver(
     const MapRuntime& map,
     const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,
@@ -24,6 +36,11 @@ void EntityMovementResolver::moveDynamicEntity(
         if (!canOccupyActiveTraversalCollision(entity, extraBlocker))
         {
             entity.setPosition(start);
+            restoreSpatialState(entity, startSpatialState);
+        }
+        else
+        {
+            m_traversalSystem.commitActiveMove(entity);
         }
         return;
     }
@@ -34,11 +51,11 @@ void EntityMovementResolver::moveDynamicEntity(
         {
             entity.setPosition(start);
             m_traversalSystem.cancel(entity);
-            entity.setCurrentLevel(startSpatialState.collisionLevel);
-            entity.setRenderLevel(startSpatialState.renderLevel);
-            entity.spatialState().mode = startSpatialState.mode;
-            entity.spatialState().activeRampId = startSpatialState.activeRampId;
-            entity.spatialState().transitionPhase = startSpatialState.transitionPhase;
+            restoreSpatialState(entity, startSpatialState);
+        }
+        else
+        {
+            m_traversalSystem.commitActiveMove(entity);
         }
         return;
     }
@@ -91,34 +108,15 @@ bool EntityMovementResolver::canOccupyActiveTraversalCollision(
         return true;
     }
 
-    std::vector<GridPos> ignoredCells = activeRamp->rampCells;
-    ignoredCells.insert(
-        ignoredCells.end(),
-        activeRamp->upperPortalCells.begin(),
-        activeRamp->upperPortalCells.end());
-
-    const CollisionMask* lowerMask = TerrainAlgorithms::findCollisionMask(m_map, activeRamp->lowerLevel);
-    const CollisionMask* upperMask = TerrainAlgorithms::findCollisionMask(m_map, activeRamp->upperLevel);
-    if (lowerMask &&
+    const CollisionMask* activeMask =
+        TerrainAlgorithms::findCollisionMask(m_map, entity.getCollisionLevel());
+    if (!activeMask ||
         GridCollision::areaHitsBlockedCells(
             entity.getWorldCollisionRect(),
             entity.getCollisionShape(),
-            *lowerMask,
+            *activeMask,
             m_map.gridSize,
-            ignoredCells,
-            upperMask))
-    {
-        return false;
-    }
-
-    if (upperMask &&
-        GridCollision::areaHitsBlockedCells(
-            entity.getWorldCollisionRect(),
-            entity.getCollisionShape(),
-            *upperMask,
-            m_map.gridSize,
-            ignoredCells,
-            lowerMask))
+            activeRamp->rampCells))
     {
         return false;
     }

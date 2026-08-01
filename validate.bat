@@ -38,6 +38,14 @@ if errorlevel 1 (
     exit /b 1
 )
 
+echo [validate] Running traversal validation...
+"%APP%" --validate-traversal
+if errorlevel 1 (
+    echo [validate] Traversal validation failed.
+    popd
+    exit /b 1
+)
+
 echo [validate] All checks passed.
 popd
 exit /b 0

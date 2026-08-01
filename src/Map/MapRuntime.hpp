@@ -66,6 +66,7 @@ struct TraversalSurface
     LineSegment entrance;
     LineSegment exit;
     LineSegment offset;
+    LineSegment levelOffset;
     LineSegment ground;
     sf::FloatRect bounds;
 };

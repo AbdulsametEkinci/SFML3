@@ -143,7 +143,10 @@ bool TraversalSystem::moveIfActive(BaseEntity& entity, sf::Vector2f velocity, fl
         if (const std::optional<TraversalSurface> surface = active->second.anchor->getWorldTraversalSurface())
         {
             moveOnSurface(entity, velocity, dt, *surface);
-            updateExit(entity, active->second);
+            if (active->second.ramp)
+            {
+                updateCollisionLevel(entity, *surface, *active->second.ramp);
+            }
             return true;
         }
     }
@@ -173,15 +176,23 @@ bool TraversalSystem::tryEnter(BaseEntity& entity, sf::Vector2f velocity, float 
     entity.spatialState().activeRampId = entry->ramp->id;
     entity.spatialState().transitionPhase = TransitionPhase::Entering;
 
-    entity.setCurrentLevel(entry->entity->getCurrentLevel());
     entity.setRenderLevel(entry->ramp->upperLevel);
     if (const std::optional<TraversalSurface> surface = entry->entity->getWorldTraversalSurface())
     {
         moveOnSurface(entity, velocity, dt, *surface);
-        updateExit(entity, traversal);
+        updateCollisionLevel(entity, *surface, *entry->ramp);
     }
 
     return true;
+}
+
+void TraversalSystem::commitActiveMove(BaseEntity& entity)
+{
+    const auto active = m_active.find(&entity);
+    if (active != m_active.end())
+    {
+        updateExit(entity, active->second);
+    }
 }
 
 bool TraversalSystem::hitsGroundBarrier(const BaseEntity& entity) const
@@ -353,6 +364,25 @@ void TraversalSystem::moveOnSurface(
     }
 }
 
+void TraversalSystem::updateCollisionLevel(
+    BaseEntity& entity,
+    const TraversalSurface& surface,
+    const RampSurface& ramp) const
+{
+    constexpr float thresholdTolerance = 0.001f;
+    const float entityOffsetX = TraversalGeometry::midpoint(entity.getWorldLevelOffset()).x;
+    const float rampOffsetX = TraversalGeometry::midpoint(surface.levelOffset).x;
+
+    if (entityOffsetX < rampOffsetX - thresholdTolerance)
+    {
+        entity.setCollisionLevel(ramp.lowerLevel);
+    }
+    else if (entityOffsetX > rampOffsetX + thresholdTolerance)
+    {
+        entity.setCollisionLevel(ramp.upperLevel);
+    }
+}
+
 void TraversalSystem::updateExit(BaseEntity& entity, ActiveTraversal& traversal)
 {
     if (!traversal.anchor || !traversal.ramp)
@@ -380,10 +410,10 @@ void TraversalSystem::updateExit(BaseEntity& entity, ActiveTraversal& traversal)
     const sf::Vector2f center = collisionCenter(entity);
     const bool overlapsSurface =
         TraversalGeometry::overlaps(entity.getWorldCollisionRect(), entity.getCollisionShape(), *surface);
-    entity.setCurrentLevel(lowerLevel);
 
     if (overlapsSurface)
     {
+        updateCollisionLevel(entity, *surface, *traversal.ramp);
         entity.spatialState().mode = LocomotionMode::Ramp;
         entity.spatialState().activeRampId = traversal.rampId;
         entity.spatialState().transitionPhase = TransitionPhase::Traversing;

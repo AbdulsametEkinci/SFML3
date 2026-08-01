@@ -22,6 +22,7 @@ public:
     [[nodiscard]] int getRenderLevel() const;
     void setCollisionLevel(int level);
     void setRenderLevel(int level);
+    [[nodiscard]] LineSegment getWorldLevelOffset() const;
 
     [[nodiscard]] virtual sf::FloatRect getWorldVisualRect() const = 0;
     [[nodiscard]] virtual sf::FloatRect getWorldCollisionRect() const = 0;

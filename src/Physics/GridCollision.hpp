@@ -17,8 +17,7 @@ namespace GridCollision
     CollisionShape shape,
     const CollisionMask& mask,
     int gridSize,
-    const std::vector<GridPos>& ignoredCells = {},
-    const CollisionMask* walkableOverrideMask = nullptr);
+    const std::vector<GridPos>& ignoredCells = {});
 [[nodiscard]] bool overlapsSceneEntity(
     const BaseEntity& entity,
     const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities,

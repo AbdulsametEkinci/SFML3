@@ -392,6 +392,12 @@ std::optional<TraversalSurface> makeTraversalSurface(
     const sf::Vector2f lowerRight{width, edgeSpacing};
     const sf::Vector2f lowerLeft{0.0f, height};
     const sf::Vector2f upperLeft{0.0f, offsetY};
+    const sf::Vector2f levelOffsetCenter{width * 0.5f, offsetY};
+    const float levelOffsetHalfHeight = edgeSpacing * 0.5f;
+    const LineSegment levelOffset{
+        {levelOffsetCenter.x, levelOffsetCenter.y - levelOffsetHalfHeight},
+        {levelOffsetCenter.x, levelOffsetCenter.y + levelOffsetHalfHeight},
+    };
 
     return TraversalSurface{
         LineSegment{upperRight, upperLeft},
@@ -399,6 +405,7 @@ std::optional<TraversalSurface> makeTraversalSurface(
         LineSegment{upperLeft, lowerLeft},
         LineSegment{upperRight, lowerRight},
         LineSegment{{0.0f, offsetY}, {width, offsetY}},
+        levelOffset,
         LineSegment{{0.0f, height}, {width, height}},
         sf::FloatRect{{0.0f, 0.0f}, {width, height}},
     };
@@ -428,6 +435,8 @@ TraversalSurface toWorldTraversalSurface(
     world.exit.end = toWorld(world.exit.end);
     world.offset.start = toWorld(world.offset.start);
     world.offset.end = toWorld(world.offset.end);
+    world.levelOffset.start = toWorld(world.levelOffset.start);
+    world.levelOffset.end = toWorld(world.levelOffset.end);
     world.ground.start = toWorld(world.ground.start);
     world.ground.end = toWorld(world.ground.end);
     world.bounds.position = toWorld(world.bounds.position);

@@ -116,6 +116,8 @@ std::optional<TraversalSurface> SceneEntity::getWorldTraversalSurface() const
     world.exit.end = toWorld(world.exit.end);
     world.offset.start = toWorld(world.offset.start);
     world.offset.end = toWorld(world.offset.end);
+    world.levelOffset.start = toWorld(world.levelOffset.start);
+    world.levelOffset.end = toWorld(world.levelOffset.end);
     world.ground.start = toWorld(world.ground.start);
     world.ground.end = toWorld(world.ground.end);
     world.bounds.position = toWorld(world.bounds.position);

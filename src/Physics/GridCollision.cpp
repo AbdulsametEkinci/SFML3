@@ -187,8 +187,7 @@ bool areaHitsBlockedCells(
     CollisionShape shape,
     const CollisionMask& mask,
     int gridSize,
-    const std::vector<GridPos>& ignoredCells,
-    const CollisionMask* walkableOverrideMask)
+    const std::vector<GridPos>& ignoredCells)
 {
     if (gridSize <= 0 || mask.width <= 0 || mask.height <= 0 || rect.size.x <= 0.0f || rect.size.y <= 0.0f)
     {
@@ -201,20 +200,6 @@ bool areaHitsBlockedCells(
                    ignoredCells.begin(),
                    ignoredCells.end(),
                    [x, y](const GridPos& cell) { return cell.x == x && cell.y == y; }) != ignoredCells.end();
-    };
-
-    const auto isWalkableOverride = [walkableOverrideMask](int x, int y)
-    {
-        if (!walkableOverrideMask || x < 0 || y < 0 || x >= walkableOverrideMask->width || y >= walkableOverrideMask->height)
-        {
-            return false;
-        }
-
-        const std::size_t idx = cellIndex(*walkableOverrideMask, x, y);
-        return idx < walkableOverrideMask->walkable.size() &&
-               idx < walkableOverrideMask->blocked.size() &&
-               walkableOverrideMask->walkable[idx] &&
-               !walkableOverrideMask->blocked[idx];
     };
 
     const float right = rect.position.x + rect.size.x - 0.001f;
@@ -251,10 +236,6 @@ bool areaHitsBlockedCells(
 
             if (!mask.walkable[idx] || mask.blocked[idx])
             {
-                if (isWalkableOverride(x, y))
-                {
-                    continue;
-                }
                 return true;
             }
         }
@@ -270,7 +251,15 @@ bool canOccupyRect(const sf::FloatRect& rect, const CollisionMask& mask, int gri
 
 bool overlapsEntity(const BaseEntity& lhs, const BaseEntity& rhs)
 {
-    if (&lhs == &rhs || !rhs.blocksMovement() || lhs.getCurrentLevel() != rhs.getCurrentLevel())
+    if (&lhs == &rhs || !rhs.blocksMovement())
+    {
+        return false;
+    }
+
+    const std::optional<RampId>& lhsRamp = lhs.getSpatialState().activeRampId;
+    const std::optional<RampId>& rhsRamp = rhs.getSpatialState().activeRampId;
+    const bool sharesActiveRamp = lhsRamp && rhsRamp && *lhsRamp == *rhsRamp;
+    if (lhs.getCurrentLevel() != rhs.getCurrentLevel() && !sharesActiveRamp)
     {
         return false;
     }

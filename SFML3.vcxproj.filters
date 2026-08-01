@@ -149,6 +149,9 @@
     <ClCompile Include="tests\RenderPlannerTests.cpp">
       <Filter>Source Files\Tests</Filter>
     </ClCompile>
+    <ClCompile Include="tests\TraversalSystemTests.cpp">
+      <Filter>Source Files\Tests</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Entity\AnimationClip.hpp">
@@ -257,6 +260,9 @@
       <Filter>Header Files\Utility</Filter>
     </ClInclude>
     <ClInclude Include="tests\RenderPlannerTests.hpp">
+      <Filter>Header Files\Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="tests\TraversalSystemTests.hpp">
       <Filter>Header Files\Tests</Filter>
     </ClInclude>
   </ItemGroup>

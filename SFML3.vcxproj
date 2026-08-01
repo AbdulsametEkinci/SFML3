@@ -175,6 +175,7 @@
     <ClCompile Include="src\Physics\TraversalSystem.cpp" />
     <ClCompile Include="src\Utility\SimpleJson.cpp" />
     <ClCompile Include="tests\RenderPlannerTests.cpp" />
+    <ClCompile Include="tests\TraversalSystemTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Entity\AnimationClip.hpp" />
@@ -213,6 +214,7 @@
     <ClInclude Include="src\Physics\TraversalSystem.hpp" />
     <ClInclude Include="src\Utility\SimpleJson.hpp" />
     <ClInclude Include="tests\RenderPlannerTests.hpp" />
+    <ClInclude Include="tests\TraversalSystemTests.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

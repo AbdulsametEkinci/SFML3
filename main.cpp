@@ -1,6 +1,7 @@
 #include "src/Core/GameManager.hpp"
 #include "src/Map/LdtkWorldLoader.hpp"
 #include "tests/RenderPlannerTests.hpp"
+#include "tests/TraversalSystemTests.hpp"
 
 #include <SFML/Graphics.hpp>
 
@@ -36,6 +37,11 @@ int main(int argc, char** argv)
     if (argc > 1 && std::string(argv[1]) == "--validate-render")
     {
         return runRenderPlannerTests() ? 0 : 1;
+    }
+
+    if (argc > 1 && std::string(argv[1]) == "--validate-traversal")
+    {
+        return runTraversalSystemTests() ? 0 : 1;
     }
 
     sf::RenderWindow window(sf::VideoMode({1920, 1080}), "LDtk IntGrid Runtime");

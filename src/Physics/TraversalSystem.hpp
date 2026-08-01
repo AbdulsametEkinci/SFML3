@@ -19,6 +19,7 @@ public:
 
     [[nodiscard]] bool moveIfActive(BaseEntity& entity, sf::Vector2f velocity, float dt);
     [[nodiscard]] bool tryEnter(BaseEntity& entity, sf::Vector2f velocity, float dt);
+    void commitActiveMove(BaseEntity& entity);
     [[nodiscard]] bool hitsGroundBarrier(const BaseEntity& entity) const;
     [[nodiscard]] const BaseEntity* renderAfterAnchor(const BaseEntity& actor) const;
     [[nodiscard]] const RampSurface* activeRampSurface(const BaseEntity& actor) const;
@@ -41,6 +42,10 @@ private:
     [[nodiscard]] const RampSurface* findRamp(RampId rampId) const;
     [[nodiscard]] const RegisteredSurface* findEntry(const BaseEntity& entity, sf::Vector2f velocity, float dt) const;
     void moveOnSurface(BaseEntity& entity, sf::Vector2f velocity, float dt, const TraversalSurface& surface) const;
+    void updateCollisionLevel(
+        BaseEntity& entity,
+        const TraversalSurface& surface,
+        const RampSurface& ramp) const;
     void updateExit(BaseEntity& entity, ActiveTraversal& traversal);
 
     std::vector<const RampSurface*> m_runtimeSurfaces;
