@@ -3,6 +3,7 @@
 #include "RenderPlan.hpp"
 #include "RenderScene.hpp"
 #include "TerrainPackageHierarchy.hpp"
+#include "TraversalRenderResolver.hpp"
 
 #include <vector>
 
@@ -15,6 +16,6 @@ public:
         const TerrainPackageLayout& packageLayout,
         const std::vector<RenderActor>& actors,
         int gridSize,
-        const TraversalTilesByRamp& traversalTiles) const;
+        const TraversalForegroundPackages& foregroundPackages) const;
 };
 }

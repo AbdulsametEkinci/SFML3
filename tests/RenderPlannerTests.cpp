@@ -191,10 +191,17 @@ void initializeLevel(TerrainLevel& level, int index, int width, int height, int 
     level.cells.assign(static_cast<std::size_t>(width * height), TerrainCell{});
 }
 
-void setCell(TerrainLevel& level, int x, int y, CellRole role, std::size_t stableOrder)
+void setCell(
+    TerrainLevel& level,
+    int x,
+    int y,
+    CellRole role,
+    std::size_t stableOrder,
+    const std::string& identifier = {})
 {
     TerrainCell& cell = level.at(x, y);
     cell.rawValue = role == CellRole::Empty ? 0 : 1;
+    cell.identifier = identifier;
     cell.role = role;
 
     if (role == CellRole::Empty)
@@ -229,6 +236,53 @@ const OccluderGroup* findPackage(const MapRuntime& map, int sourceLevel, int wal
         }
     }
     return nullptr;
+}
+
+VisualTile* findTile(TerrainLevel& level, int x, int y)
+{
+    const auto tile = std::find_if(
+        level.visualTiles.begin(),
+        level.visualTiles.end(),
+        [x, y](const VisualTile& candidate)
+        {
+            return candidate.cell == GridPos{x, y};
+        });
+    return tile != level.visualTiles.end() ? &*tile : nullptr;
+}
+
+void buildTraversalPackageMap(MapRuntime& map, RampId rampId, bool lowerBandIsHillGround)
+{
+    map.width = 5;
+    map.height = 3;
+    map.gridSize = 64;
+    map.levels.resize(2);
+    initializeLevel(map.levels[0], 0, map.width, map.height, map.gridSize);
+    initializeLevel(map.levels[1], 1, map.width, map.height, map.gridSize);
+
+    TerrainLevel& upperLevel = map.levels[1];
+    upperLevel.visualTiles.reserve(6);
+    setCell(upperLevel, 0, 2, CellRole::Wall, 0);
+    setCell(upperLevel, 0, 1, CellRole::Walkable, 1, "hillGround");
+    setCell(upperLevel, 2, 2, CellRole::Wall, 2);
+    setCell(
+        upperLevel,
+        2,
+        1,
+        CellRole::Walkable,
+        3,
+        lowerBandIsHillGround ? "hillGround" : "ground");
+    setCell(upperLevel, 4, 2, CellRole::Wall, 4);
+    setCell(upperLevel, 4, 1, CellRole::Walkable, 5, "hillGround");
+
+    TerrainAlgorithms::buildOccluderGroups(map);
+
+    RampSurface ramp;
+    ramp.id = rampId;
+    ramp.lowerLevel = 0;
+    ramp.upperLevel = 1;
+    ramp.rampCells = {{2, 0}, {2, 1}};
+    ramp.broadPhaseBounds = {{128.0f, 0.0f}, {64.0f, 128.0f}};
+    map.rampSurfaces.push_back(ramp);
 }
 
 std::size_t commandIndex(const MapRender::RenderPlan& plan, const BaseEntity* entity)
@@ -571,83 +625,133 @@ bool testVisualFootprintPromotesActorToLaterSiblingPackage()
                "visual overlap promotes actor beyond the adjacent sibling package");
 }
 
-bool testTraversingActorRendersImmediatelyAfterRampAnchor()
+bool testTraversingActorUsesEffectiveRenderLevel()
 {
     SyntheticMap world({{1, 400.0f}, {1, 600.0f}});
     TestEntity ramp(0, 500.0f);
-    TestEntity traversingActor(1, 350.0f);
-    const MapRender::RenderPlan plan = buildPlan(
+    TestEntity lowerActor(0, 350.0f);
+    TestEntity upperActor(1, 350.0f);
+    const MapRender::RenderPlan lowerPlan = buildPlan(
         world.map,
         {
-            renderActorFor(traversingActor, &ramp),
+            renderActorFor(lowerActor, &ramp),
+            renderActorFor(ramp),
+        });
+    const MapRender::RenderPlan upperPlan = buildPlan(
+        world.map,
+        {
+            renderActorFor(upperActor, &ramp),
             renderActorFor(ramp),
         });
 
     return expectBefore(
-               commandIndex(plan, &world.map.occluderGroups[0]),
-               commandIndex(plan, &ramp),
-               "first wall package renders before its ramp") &&
+               commandIndex(lowerPlan, &ramp),
+               commandIndex(lowerPlan, &lowerActor),
+               "lower-side traversal keeps the ramp behind its actor") &&
            expectBefore(
-               commandIndex(plan, &ramp),
-               commandIndex(plan, &traversingActor),
-               "active traversal actor renders after the ramp anchor") &&
+               commandIndex(lowerPlan, &lowerActor),
+               commandIndex(lowerPlan, &world.map.occluderGroups[0]),
+               "lower-side traversal actor remains in the lower render plane") &&
            expectBefore(
-               commandIndex(plan, &traversingActor),
-               commandIndex(plan, &world.map.occluderGroups[1]),
-               "active traversal actor remains before the next wall package");
+               commandIndex(upperPlan, &world.map.occluderGroups[1]),
+               commandIndex(upperPlan, &ramp),
+               "upper-side traversal moves the ramp group past upper-level terrain") &&
+           expectBefore(
+               commandIndex(upperPlan, &ramp),
+               commandIndex(upperPlan, &upperActor),
+               "upper-side traversal keeps the ramp immediately behind its actor");
 }
 
-bool testTraversalPortalTilesRenderBetweenRampAndActor()
+bool testTraversalHillGroundDefersOnlyItsExactPackage()
 {
     constexpr RampId rampId = 42;
-    SyntheticMap world({{1, 400.0f}, {1, 600.0f}});
-    TerrainLevel& level = world.map.levels[1];
-    OccluderGroup& nextPackage = world.map.occluderGroups[1];
+    MapRuntime map;
+    buildTraversalPackageMap(map, rampId, true);
 
-    VisualTile& portalTile = level.visualTiles[1];
-    portalTile.traversalRampId = rampId;
+    const OccluderGroup* leftPackage = findPackage(map, 1, 0, 2);
+    const OccluderGroup* selectedPackage = findPackage(map, 1, 2, 2);
+    const OccluderGroup* rightPackage = findPackage(map, 1, 4, 2);
+    VisualTile* selectedTile = findTile(map.levels[1], 2, 1);
+    if (!leftPackage || !selectedPackage || !rightPackage || !selectedTile)
+    {
+        std::cerr << "[RenderTest] FAILED: traversal package fixture\n";
+        return false;
+    }
+    selectedTile->traversalRampId = rampId;
 
-    VisualTile remainingTile;
-    remainingTile.levelIndex = 1;
-    remainingTile.position = {128.0f, 0.0f};
-    remainingTile.textureRect = {{0, 0}, {64, 64}};
-    remainingTile.cell = {2, 0};
-    remainingTile.stableOrder = level.visualTiles.size();
-    level.visualTiles.push_back(remainingTile);
-    nextPackage.visualTiles.push_back(&level.visualTiles.back());
-    nextPackage.visualCells.push_back(remainingTile.cell);
-
-    TestEntity ramp(0, 500.0f);
-    TestEntity traversingActor(1, 350.0f);
-    const MapRender::RenderPlan activePlan = buildPlan(
-        world.map,
+    TestEntity ramp(0, 160.0f, 160.0f);
+    TestEntity traversingActor(1, 96.0f, 160.0f);
+    const MapRender::RenderPlan plan = buildPlan(
+        map,
         {
             renderActorFor(traversingActor, &ramp, rampId),
             renderActorFor(ramp),
         });
-    const MapRender::RenderPlan inactivePlan = buildPlan(
-        world.map,
-        {renderActorFor(ramp)});
 
-    const std::vector<const VisualTile*>& inactivePackageTiles = inactivePlan.tilesFor(nextPackage);
-    const bool inactiveTileKeepsOwner =
-        commandIndex(inactivePlan, &portalTile) == std::numeric_limits<std::size_t>::max() &&
-        std::find(inactivePackageTiles.begin(), inactivePackageTiles.end(), &portalTile) !=
-            inactivePackageTiles.end();
+    const std::vector<const VisualTile*>& selectedTiles = plan.tilesFor(*selectedPackage);
+    const bool tileStayedInPackage =
+        commandIndex(plan, selectedTile) == std::numeric_limits<std::size_t>::max() &&
+        std::find(selectedTiles.begin(), selectedTiles.end(), selectedTile) != selectedTiles.end();
 
-    return inactiveTileKeepsOwner &&
+    return tileStayedInPackage &&
            expectBefore(
-               commandIndex(activePlan, &ramp),
-               commandIndex(activePlan, &portalTile),
-               "active portal tile renders after its ramp") &&
+               commandIndex(plan, leftPackage),
+               commandIndex(plan, rightPackage),
+               "unrelated sibling packages keep their relative order") &&
            expectBefore(
-               commandIndex(activePlan, &portalTile),
-               commandIndex(activePlan, &traversingActor),
-               "active portal tile renders before its traversing actor") &&
+               commandIndex(plan, rightPackage),
+               commandIndex(plan, &ramp),
+               "unrelated packages remain behind the upper-side traversal group") &&
            expectBefore(
-               commandIndex(activePlan, &traversingActor),
-               commandIndex(activePlan, &nextPackage),
-               "remaining wall package stays in front of the traversing actor");
+               commandIndex(plan, &ramp),
+               commandIndex(plan, &traversingActor),
+               "ramp remains behind the traversing actor") &&
+           expectBefore(
+               commandIndex(plan, &traversingActor),
+               commandIndex(plan, selectedPackage),
+               "only the exact hillGround package renders in front of the traversal actor");
+}
+
+bool testTraversalWithoutHillGroundKeepsNormalPackageOrder()
+{
+    constexpr RampId rampId = 43;
+    MapRuntime map;
+    buildTraversalPackageMap(map, rampId, false);
+
+    const OccluderGroup* leftPackage = findPackage(map, 1, 0, 2);
+    const OccluderGroup* middlePackage = findPackage(map, 1, 2, 2);
+    const OccluderGroup* rightPackage = findPackage(map, 1, 4, 2);
+    if (!leftPackage || !middlePackage || !rightPackage)
+    {
+        std::cerr << "[RenderTest] FAILED: traversal no-HG fixture\n";
+        return false;
+    }
+
+    TestEntity ramp(0, 160.0f, 160.0f);
+    TestEntity traversingActor(1, 96.0f, 160.0f);
+    const MapRender::RenderPlan plan = buildPlan(
+        map,
+        {
+            renderActorFor(traversingActor, &ramp, rampId),
+            renderActorFor(ramp),
+        });
+
+    return expectBefore(
+               commandIndex(plan, leftPackage),
+               commandIndex(plan, middlePackage),
+               "no-HG traversal keeps the first package boundary") &&
+           expectBefore(
+               commandIndex(plan, middlePackage),
+               commandIndex(plan, rightPackage),
+               "no-HG traversal keeps the second package boundary") &&
+           expectBefore(
+               commandIndex(plan, rightPackage),
+               commandIndex(plan, &ramp),
+               "no-HG traversal applies no package exception") &&
+           expectBefore(
+               commandIndex(plan, &ramp),
+               commandIndex(plan, &traversingActor),
+               "no-HG traversal still keeps its anchor behind the actor");
 }
 }
 
@@ -663,8 +767,9 @@ bool runRenderPlannerTests()
     passed = testEntityDepthCannotCrossTerrainPackage() && passed;
     passed = testNestedPackagesOrderTreesAcrossThreeLevels() && passed;
     passed = testVisualFootprintPromotesActorToLaterSiblingPackage() && passed;
-    passed = testTraversingActorRendersImmediatelyAfterRampAnchor() && passed;
-    passed = testTraversalPortalTilesRenderBetweenRampAndActor() && passed;
+    passed = testTraversingActorUsesEffectiveRenderLevel() && passed;
+    passed = testTraversalHillGroundDefersOnlyItsExactPackage() && passed;
+    passed = testTraversalWithoutHillGroundKeepsNormalPackageOrder() && passed;
     std::cout << "[RenderTest] " << (passed ? "All checks passed" : "Checks failed") << "\n";
     return passed;
 }

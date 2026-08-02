@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <tuple>
 #include <vector>
 
 namespace MapRender
@@ -23,6 +24,11 @@ struct TerrainPackageLayout
 {
     std::vector<TerrainPackageNode> nodes;
     std::map<int, std::vector<TerrainPackageNodeIndex>> rootsByTargetLevel;
+    std::map<std::tuple<int, int, int>, TerrainPackageNodeIndex> packageByVisualCell;
+
+    [[nodiscard]] std::optional<TerrainPackageNodeIndex> packageAt(
+        int sourceLevel,
+        GridPos cell) const;
 };
 
 class TerrainPackageHierarchy

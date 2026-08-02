@@ -25,7 +25,6 @@ struct DrawCommand
 };
 
 using OccluderTilesByGroup = std::map<const OccluderGroup*, std::vector<const VisualTile*>>;
-using TraversalTilesByRamp = std::map<RampId, std::vector<const VisualTile*>>;
 
 class RenderPlan
 {

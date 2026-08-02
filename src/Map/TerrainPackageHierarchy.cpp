@@ -34,6 +34,16 @@ bool packageDrawsBefore(const OccluderGroup* lhs, const OccluderGroup* rhs)
 
 namespace MapRender
 {
+std::optional<TerrainPackageNodeIndex> TerrainPackageLayout::packageAt(
+    int sourceLevel,
+    GridPos cell) const
+{
+    const auto owner = packageByVisualCell.find({sourceLevel, cell.x, cell.y});
+    return owner != packageByVisualCell.end()
+               ? std::optional<TerrainPackageNodeIndex>{owner->second}
+               : std::nullopt;
+}
+
 TerrainPackageLayout TerrainPackageHierarchy::build(
     const MapRuntime& map,
     const RenderTileLayout& tileLayout) const
@@ -55,6 +65,21 @@ TerrainPackageLayout TerrainPackageHierarchy::build(
     for (const OccluderGroup* package : visiblePackages)
     {
         layout.nodes.push_back({package, std::nullopt, {}});
+    }
+
+    for (TerrainPackageNodeIndex index = 0; index < layout.nodes.size(); ++index)
+    {
+        const OccluderGroup* package = layout.nodes[index].package;
+        for (const GridPos& cell : package->visualCells)
+        {
+            const auto key = std::make_tuple(package->sourceLevel, cell.x, cell.y);
+            const auto inserted = layout.packageByVisualCell.emplace(key, index);
+            if (!inserted.second &&
+                package->stableOrder < layout.nodes[inserted.first->second].package->stableOrder)
+            {
+                inserted.first->second = index;
+            }
+        }
     }
 
     for (TerrainPackageNodeIndex childIndex = 0; childIndex < layout.nodes.size(); ++childIndex)

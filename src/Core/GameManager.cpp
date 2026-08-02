@@ -288,7 +288,7 @@ std::vector<MapRender::RenderActor> GameManager::buildRenderActors() const
         const RampSurface* activeRamp = m_traversalSystem.activeRampSurface(entity);
         return MapRender::RenderActor{
             &entity,
-            entity.getRenderLevel(),
+            activeRamp ? entity.getCollisionLevel() : entity.getRenderLevel(),
             renderSortPosition(entity),
             m_traversalSystem.renderAfterAnchor(entity),
             entity.getWorldVisualRect(),

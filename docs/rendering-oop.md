@@ -108,6 +108,7 @@ render level
 sort position
 optional render-after anchor
 render bounds
+optional traversal foreground cell
 ```
 
 The sort position uses the collision center on X and the entity's existing `getSortY()` on Y.
@@ -162,34 +163,39 @@ flowchart TD
     A[GameManager captures RenderActors] --> B[MapRenderer]
     B --> C[RenderPlanner]
     C --> D[RenderTilePartitioner assigns each tile once]
-    D --> E[Active portal visuals are detached frame-locally]
-    E --> F[TerrainPackageHierarchy links physical parent and child packages]
-    F --> G[EntityPackageResolver assigns actors by standing cell and render footprint]
-    G --> H[RenderOrderComposer emits package subtrees and traversal anchors]
-    H --> I[RenderPlan]
-    I --> J[Draw background tiles]
-    J --> K[Draw package, tile, and entity commands]
+    D --> E[TerrainPackageHierarchy links physical parent and child packages]
+    E --> F[EntityPackageResolver assigns ordinary actors]
+    F --> G[RenderOrderComposer applies active traversal placement]
+    G --> H[RenderPlan]
+    H --> I[Draw background tiles]
+    I --> J[Draw package and entity commands]
 ```
 
-There is no dependency graph, so level/offset ordering cannot form cycles or silently discard constraints.
+There is no general-purpose ordering graph, so level/offset ordering cannot form cycles or silently discard constraints.
 
 ## Ramp Boundary
 
-Traversal movement, collision levels, render-level state, portals, and ramp geometry remain unchanged. While an actor is actively traversing, `TraversalSystem` supplies the ramp entity through `renderAfterAnchor`. `GameManager` captures that non-owning relationship in the frame's `RenderActor`.
+Traversal movement, collision, portals, and exit decisions remain owned by `TraversalSystem`. During active traversal it sets the actor's render level to the ramp's upper level and supplies the ramp entity through `renderAfterAnchor`.
 
-Supplemental LDtk `Tiles` next to an upper portal act as data-driven portal visual markers. The loader associates a marker with the nearest compatible upper portal and assigns that `RampId` to every visual tile in the marked cell, including the underlying auto-tile. Absolute map coordinates are not stored in renderer policy.
+`LdtkWorldLoader` also records the IntGrid cell immediately inside the ramp's lower portal. `GameManager` copies that cell into the frame-local `RenderActor`; it does not identify a package or contain map-specific coordinates.
 
-While the ramp is inactive, tagged tiles retain their ordinary background or wall-package owner. When an actor actively traverses that ramp, `RenderPlanner` detaches only its tagged tiles from the frame-local tile partition. The ramp keeps its normal level/offset placement, and `RenderOrderComposer` emits the detached tiles between the ramp anchor and its traversing actors:
+`RenderOrderComposer` treats the active actor as an orphan on the upper-level virtual plane. Therefore ordinary packages from that upper level render below the actor, while packages from the next level retain their normal offset comparison. The ramp entity is relocated immediately below its traversing actors, so its own `sortY` cannot cross them.
+
+There is one data-driven exception. If an upper-level wall package owns the recorded lower-ramp cell, that complete package is relocated immediately in front of the traversal group:
 
 ```text
-wall package A
+ordinary upper-level packages
 ramp
-upper portal visuals
-traversing actor
-wall package B
+traversing actors
+lower-ramp-cell package
+that package's child subtree
 ```
 
-When traversal ends, the anchor and active `RampId` are null. The next frame does not detach any tiles, so ordinary package ownership resumes automatically. The rule applies equally to the hero and AI-controlled dynamic entities.
+This handles the vertical `[walkable, wall, walkable, wall]` case without a hardcoded map coordinate. The wall between the two walkable cells splits them into independent packages; only the lower package owns the lower-ramp cell and becomes foreground.
+
+LDtk manual `Tiles` never detach from terrain. A manual tile in a package-owned IntGrid cell is drawn with that package, so another entity cannot be inserted between visual layers of the same cell. If several dynamic entities traverse ramps covered by the same package, the package waits until every dependent traversal group has been emitted.
+
+When traversal ends, both the anchor and traversal foreground cell disappear from the next frame's `RenderActor`. All entities and packages then use the ordinary ownership and offset rules again. The policy is identical for the hero and AI-controlled dynamic entities.
 
 ## Ownership And Lifetime
 
@@ -205,6 +211,7 @@ When traversal ends, the anchor and active `RampId` are null. The next frame doe
 `tests/RenderPlannerTests.cpp` verifies:
 
 - wall stacks stop at empty cells and unrelated walls
+- an intervening wall splits the exact `[walkable, wall, walkable, wall]` ramp stack
 - packages contain tiles from only their source level
 - separate wall faces remain separate packages
 - sibling packages use their own wall offsets
@@ -216,8 +223,10 @@ When traversal ends, the anchor and active `RampId` are null. The next frame doe
 - nested level-2, level-1, and level-0 trees render in global visual order
 - an unrelated sibling package cannot split a supporting subtree
 - a same-level actor can move beyond a visually overlapping later sibling without changing standing cells
-- an active traversal actor renders after its ramp portal visuals and before the next wall package
-- active upper-portal visuals render after their ramp and before every actor traversing that ramp
-- inactive portal visuals remain with their ordinary terrain package
+- an active traversal actor occupies the upper-level virtual plane
+- the ramp renders immediately below its active traversal actors
+- only the package owning the lower-ramp cell renders in front of traversal
+- manual tiles remain atomically owned by that package
+- a shared foreground package waits for every traversing dynamic entity
 
 Run all checks with `validate.bat`.

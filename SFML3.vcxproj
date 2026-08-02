@@ -170,6 +170,7 @@
     <ClCompile Include="src\Map\TerrainQueries.cpp" />
     <ClCompile Include="src\Map\TextureManager.cpp" />
     <ClCompile Include="src\Map\TraversalGeometry.cpp" />
+    <ClCompile Include="src\Map\TraversalRenderResolver.cpp" />
     <ClCompile Include="src\Physics\EntityMovementResolver.cpp" />
     <ClCompile Include="src\Physics\GridCollision.cpp" />
     <ClCompile Include="src\Physics\TraversalSystem.cpp" />
@@ -209,6 +210,7 @@
     <ClInclude Include="src\Map\TerrainQueries.hpp" />
     <ClInclude Include="src\Map\TextureManager.hpp" />
     <ClInclude Include="src\Map\TraversalGeometry.hpp" />
+    <ClInclude Include="src\Map\TraversalRenderResolver.hpp" />
     <ClInclude Include="src\Physics\EntityMovementResolver.hpp" />
     <ClInclude Include="src\Physics\GridCollision.hpp" />
     <ClInclude Include="src\Physics\TraversalSystem.hpp" />

@@ -134,6 +134,9 @@
     <ClCompile Include="src\Map\TraversalGeometry.cpp">
       <Filter>Source Files\Map</Filter>
     </ClCompile>
+    <ClCompile Include="src\Map\TraversalRenderResolver.cpp">
+      <Filter>Source Files\Map</Filter>
+    </ClCompile>
     <ClCompile Include="src\Physics\EntityMovementResolver.cpp">
       <Filter>Source Files\Physics</Filter>
     </ClCompile>
@@ -245,6 +248,9 @@
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Map\TraversalGeometry.hpp">
+      <Filter>Header Files\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Map\TraversalRenderResolver.hpp">
       <Filter>Header Files\Map</Filter>
     </ClInclude>
     <ClInclude Include="src\Physics\EntityMovementResolver.hpp">
