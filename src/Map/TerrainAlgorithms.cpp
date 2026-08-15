@@ -47,9 +47,4 @@ void buildCollisionMasks(MapRuntime& map)
 {
     map.collisionMasks = Detail::buildCollisionMasks(map);
 }
-
-void buildOccluderGroups(MapRuntime& map)
-{
-    map.occluderGroups = Detail::buildOccluderGroups(map);
-}
 }

@@ -19,5 +19,4 @@ namespace TerrainAlgorithms
     const std::vector<GridPos>& wallGroup);
 
 void buildCollisionMasks(MapRuntime& map);
-void buildOccluderGroups(MapRuntime& map);
 }

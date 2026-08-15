@@ -2,7 +2,6 @@
 
 #include "LdtkPathResolver.hpp"
 #include "TerrainAlgorithms.hpp"
-#include "TraversalGeometry.hpp"
 #include "../Utility/SimpleJson.hpp"
 
 #include <SFML/Graphics/Rect.hpp>
@@ -33,7 +32,6 @@ struct LayerDefInfo
     int index = 0;
     std::string identifier;
     int gridSize = 64;
-    int tilesetUid = -1;
     std::map<int, RawCellInfo> rawValues;
 };
 
@@ -49,12 +47,6 @@ struct CollisionMargins
     float right = 0.0f;
     float top = 0.0f;
     float bottom = 0.0f;
-};
-
-struct SupplementalTileRef
-{
-    int levelIndex = 0;
-    std::size_t stableOrder = 0;
 };
 
 std::string toLower(std::string value)
@@ -75,75 +67,6 @@ bool startsWith(const std::string& value, const std::string& prefix)
 bool contains(const std::string& value, const std::string& needle)
 {
     return value.find(needle) != std::string::npos;
-}
-
-float vectorLength(sf::Vector2f value)
-{
-    return std::sqrt(value.x * value.x + value.y * value.y);
-}
-
-sf::Vector2f normalizeOrZero(sf::Vector2f value)
-{
-    const float length = vectorLength(value);
-    if (length <= 0.0f)
-    {
-        return {};
-    }
-
-    return {value.x / length, value.y / length};
-}
-
-sf::Vector2f segmentMidpoint(const LineSegment& segment)
-{
-    return {
-        (segment.start.x + segment.end.x) * 0.5f,
-        (segment.start.y + segment.end.y) * 0.5f,
-    };
-}
-
-GridPos cellAtPoint(sf::Vector2f point, int gridSize)
-{
-    if (gridSize <= 0)
-    {
-        return {};
-    }
-
-    return {
-        static_cast<int>(std::floor(point.x / static_cast<float>(gridSize))),
-        static_cast<int>(std::floor(point.y / static_cast<float>(gridSize))),
-    };
-}
-
-void appendUniqueCell(std::vector<GridPos>& cells, GridPos cell)
-{
-    const auto found = std::find(cells.begin(), cells.end(), cell);
-    if (found == cells.end())
-    {
-        cells.push_back(cell);
-    }
-}
-
-void appendCellsCoveredByRect(std::vector<GridPos>& cells, const sf::FloatRect& rect, int gridSize)
-{
-    if (gridSize <= 0 || rect.size.x <= 0.0f || rect.size.y <= 0.0f)
-    {
-        return;
-    }
-
-    const float right = rect.position.x + rect.size.x - 0.001f;
-    const float bottom = rect.position.y + rect.size.y - 0.001f;
-    const int leftCell = static_cast<int>(std::floor(rect.position.x / static_cast<float>(gridSize)));
-    const int rightCell = static_cast<int>(std::floor(right / static_cast<float>(gridSize)));
-    const int topCell = static_cast<int>(std::floor(rect.position.y / static_cast<float>(gridSize)));
-    const int bottomCell = static_cast<int>(std::floor(bottom / static_cast<float>(gridSize)));
-
-    for (int y = topCell; y <= bottomCell; ++y)
-    {
-        for (int x = leftCell; x <= rightCell; ++x)
-        {
-            appendUniqueCell(cells, {x, y});
-        }
-    }
 }
 
 bool parseLevelIndex(const std::string& identifier, int& outIndex)
@@ -195,12 +118,6 @@ CellRole classifyCell(int rawValue, const std::string& identifier, const std::st
     return CellRole::Empty;
 }
 
-int arrayInt(const SimpleJson::Value& value, std::size_t index, int fallback = 0)
-{
-    const auto& array = value.asArray();
-    return index < array.size() ? array[index].asInt(fallback) : fallback;
-}
-
 sf::Vector2f arrayVector2f(const SimpleJson::Value& value, sf::Vector2f fallback = {})
 {
     const auto& array = value.asArray();
@@ -219,11 +136,6 @@ sf::IntRect readTileRect(const SimpleJson::Value& value)
     };
 }
 
-int readTileTilesetUid(const SimpleJson::Value& value, int fallback = -1)
-{
-    return value.get("tilesetUid").asInt(fallback);
-}
-
 std::map<int, sf::IntRect> readEntityDefinitionTileRects(const SimpleJson::Value& root)
 {
     std::map<int, sf::IntRect> rects;
@@ -237,27 +149,6 @@ std::map<int, sf::IntRect> readEntityDefinitionTileRects(const SimpleJson::Value
         }
     }
     return rects;
-}
-
-std::map<int, int> readEntityDefinitionTilesets(const SimpleJson::Value& root)
-{
-    std::map<int, int> tilesets;
-    for (const SimpleJson::Value& entityDef : root.get("defs").get("entities").asArray())
-    {
-        const int uid = entityDef.get("uid").asInt(-1);
-        if (uid < 0)
-        {
-            continue;
-        }
-
-        int tilesetUid = entityDef.get("tilesetId").asInt(-1);
-        if (const SimpleJson::Value& tileRect = entityDef.get("tileRect"); tileRect.isObject())
-        {
-            tilesetUid = readTileTilesetUid(tileRect, tilesetUid);
-        }
-        tilesets[uid] = tilesetUid;
-    }
-    return tilesets;
 }
 
 CollisionArea fallbackEntityCollision(const sf::IntRect& tileRect)
@@ -303,17 +194,6 @@ CollisionArea ellipseColliderFromFrameMargins(
     };
 }
 
-CollisionArea fullRectCollider(const sf::IntRect& entityTileRect)
-{
-    return {
-        CollisionShape::Rectangle,
-        {
-            {0.0f, 0.0f},
-            {static_cast<float>(entityTileRect.size.x), static_cast<float>(entityTileRect.size.y)},
-        },
-    };
-}
-
 CollisionArea ellipseColliderFromCenterAndRadii(sf::Vector2f localCenter, sf::Vector2f radii)
 {
     return {
@@ -343,37 +223,67 @@ CollisionArea castleCollider(const sf::IntRect& entityTileRect)
     return ellipseColliderFromBottomOffsetAndRadii(entityTileRect, {centerX, bottomOffsetY}, {radiusX, radiusY});
 }
 
-CollisionArea collisionAreaForEntity(const std::string& identifier, const sf::IntRect& entityTileRect)
+CollisionArea collisionAreaForEntity(
+    const std::string& identifier,
+    const sf::IntRect& entityTileRect,
+    sf::Vector2f pivot,
+    sf::Vector2f scale)
 {
-    if (identifier == "Hero" || identifier == "AI_Unit")
+    if (identifier == "Hero")
     {
-        return ellipseColliderFromFrameMargins(entityTileRect, {192.0f, 192.0f}, {72.0f, 72.0f, 112.0f, 48.0f});
+        // Gameplay position is the LDtk pivot/standing point. Keep the Hero
+        // ellipse exactly 48x32 world pixels and centered on that point.
+        return {
+            CollisionShape::Ellipse,
+            {{-24.0f, -16.0f}, {48.0f, 32.0f}},
+        };
     }
 
-    if (identifier == "Sheep")
+    // Ramp entities currently retain only their authored point/line data.
+    // They have no entity collider until the mechanic is rebuilt.
+    if (startsWith(identifier, "Ramp"))
     {
-        return ellipseColliderFromFrameMargins(entityTileRect, {128.0f, 128.0f}, {44.0f, 44.0f, 64.0f, 44.0f});
+        return {};
     }
 
-    if (identifier == "Tree")
+    CollisionArea collision;
+    if (identifier == "AI_Unit")
     {
-        return ellipseColliderFromFrameMargins(entityTileRect, {192.0f, 256.0f}, {64.0f, 64.0f, 208.0f, 16.0f});
+        collision = ellipseColliderFromFrameMargins(entityTileRect, {192.0f, 192.0f}, {72.0f, 72.0f, 112.0f, 48.0f});
+    }
+    else if (identifier == "Sheep")
+    {
+        collision = ellipseColliderFromFrameMargins(entityTileRect, {128.0f, 128.0f}, {44.0f, 44.0f, 64.0f, 44.0f});
+    }
+    else if (identifier == "Tree")
+    {
+        collision = ellipseColliderFromFrameMargins(entityTileRect, {192.0f, 256.0f}, {64.0f, 64.0f, 208.0f, 16.0f});
+    }
+    else if (identifier == "Castle")
+    {
+        collision = castleCollider(entityTileRect);
+    }
+    else
+    {
+        collision = fallbackEntityCollision(entityTileRect);
     }
 
-    if (identifier == "Castle")
-    {
-        return castleCollider(entityTileRect);
-    }
-
-    if (identifier == "Ramp" || identifier == "RampOut")
-    {
-        return fullRectCollider(entityTileRect);
-    }
-
-    return fallbackEntityCollision(entityTileRect);
+    const sf::Vector2f sourcePivot{
+        std::round(pivot.x * static_cast<float>(entityTileRect.size.x)),
+        std::round(pivot.y * static_cast<float>(entityTileRect.size.y)),
+    };
+    collision.localRect.position = {
+        (collision.localRect.position.x - sourcePivot.x) * scale.x,
+        (collision.localRect.position.y - sourcePivot.y) * scale.y,
+    };
+    collision.localRect.size = {
+        collision.localRect.size.x * scale.x,
+        collision.localRect.size.y * scale.y,
+    };
+    return collision;
 }
 
-std::optional<TraversalSurface> makeTraversalSurface(
+std::optional<RampPointData> makeRampPointData(
     const std::string& identifier,
     const sf::IntRect& entityTileRect)
 {
@@ -393,107 +303,14 @@ std::optional<TraversalSurface> makeTraversalSurface(
     const sf::Vector2f lowerLeft{0.0f, height};
     const sf::Vector2f upperLeft{0.0f, offsetY};
 
-    return TraversalSurface{
-        LineSegment{upperRight, upperLeft},
-        LineSegment{lowerRight, lowerLeft},
+    return RampPointData{
+        LineSegment{upperLeft, upperRight},
+        LineSegment{lowerLeft, lowerRight},
         LineSegment{upperLeft, lowerLeft},
         LineSegment{upperRight, lowerRight},
         LineSegment{{0.0f, offsetY}, {width, offsetY}},
         LineSegment{{0.0f, height}, {width, height}},
-        sf::FloatRect{{0.0f, 0.0f}, {width, height}},
     };
-}
-
-TraversalSurface toWorldTraversalSurface(
-    const TraversalSurface& local,
-    sf::Vector2f position,
-    sf::Vector2f scale)
-{
-    const auto toWorld = [position, scale](sf::Vector2f localPoint)
-    {
-        return sf::Vector2f{
-            position.x + localPoint.x * scale.x,
-            position.y + localPoint.y * scale.y,
-        };
-    };
-
-    TraversalSurface world = local;
-    world.sideA.start = toWorld(world.sideA.start);
-    world.sideA.end = toWorld(world.sideA.end);
-    world.sideB.start = toWorld(world.sideB.start);
-    world.sideB.end = toWorld(world.sideB.end);
-    world.entrance.start = toWorld(world.entrance.start);
-    world.entrance.end = toWorld(world.entrance.end);
-    world.exit.start = toWorld(world.exit.start);
-    world.exit.end = toWorld(world.exit.end);
-    world.offset.start = toWorld(world.offset.start);
-    world.offset.end = toWorld(world.offset.end);
-    world.ground.start = toWorld(world.ground.start);
-    world.ground.end = toWorld(world.ground.end);
-    world.bounds.position = toWorld(world.bounds.position);
-    world.bounds.size = {world.bounds.size.x * scale.x, world.bounds.size.y * scale.y};
-    return world;
-}
-
-Portal portalToward(const LineSegment& segment, sf::Vector2f interiorReference)
-{
-    const sf::Vector2f midpoint = segmentMidpoint(segment);
-    return {
-        segment.start,
-        segment.end,
-        normalizeOrZero({interiorReference.x - midpoint.x, interiorReference.y - midpoint.y}),
-    };
-}
-
-RampSurface makeRampSurface(
-    RampId id,
-    int lowerLevel,
-    const TraversalSurface& localSurface,
-    sf::Vector2f position,
-    sf::Vector2f scale,
-    int gridSize)
-{
-    const TraversalSurface world = toWorldTraversalSurface(localSurface, position, scale);
-    const sf::Vector2f lowerCenter = segmentMidpoint(world.entrance);
-    const sf::Vector2f upperCenter = segmentMidpoint(world.exit);
-    const sf::Vector2f longitudinal = normalizeOrZero({upperCenter.x - lowerCenter.x, upperCenter.y - lowerCenter.y});
-    const sf::Vector2f lateral = normalizeOrZero({-longitudinal.y, longitudinal.x});
-    const Portal lowerPortal = portalToward(world.entrance, upperCenter);
-    const Portal upperPortal = portalToward(world.exit, lowerCenter);
-
-    RampSurface ramp;
-    ramp.id = id;
-    ramp.lowerLevel = lowerLevel;
-    ramp.upperLevel = lowerLevel + 1;
-    ramp.lowerPortal = lowerPortal;
-    ramp.upperPortal = upperPortal;
-    ramp.leftBoundary = world.sideA;
-    ramp.rightBoundary = world.sideB;
-    ramp.longitudinalAxis = longitudinal;
-    ramp.lateralAxis = lateral;
-    ramp.broadPhaseBounds = world.bounds;
-    appendCellsCoveredByRect(ramp.rampCells, ramp.broadPhaseBounds, gridSize);
-    ramp.length = vectorLength({upperCenter.x - lowerCenter.x, upperCenter.y - lowerCenter.y});
-    ramp.halfWidth = std::max(vectorLength({world.entrance.end.x - world.entrance.start.x, world.entrance.end.y - world.entrance.start.y}),
-                              vectorLength({world.exit.end.x - world.exit.start.x, world.exit.end.y - world.exit.start.y})) *
-                     0.5f;
-
-    const float portalCellSampleDistance = static_cast<float>(gridSize) * 0.5f;
-    const sf::Vector2f lowerLandingNormal{-lowerPortal.inwardNormal.x, -lowerPortal.inwardNormal.y};
-    const sf::Vector2f upperLandingNormal{-upperPortal.inwardNormal.x, -upperPortal.inwardNormal.y};
-    appendUniqueCell(
-        ramp.lowerPortalCells,
-        cellAtPoint(lowerPortal.a + lowerLandingNormal * portalCellSampleDistance, gridSize));
-    appendUniqueCell(
-        ramp.lowerPortalCells,
-        cellAtPoint(lowerPortal.b + lowerLandingNormal * portalCellSampleDistance, gridSize));
-    appendUniqueCell(
-        ramp.upperPortalCells,
-        cellAtPoint(upperPortal.a + upperLandingNormal * portalCellSampleDistance, gridSize));
-    appendUniqueCell(
-        ramp.upperPortalCells,
-        cellAtPoint(upperPortal.b + upperLandingNormal * portalCellSampleDistance, gridSize));
-    return ramp;
 }
 
 std::map<int, LayerDefInfo> readLayerDefs(const SimpleJson::Value& root)
@@ -522,7 +339,6 @@ std::map<int, LayerDefInfo> readLayerDefs(const SimpleJson::Value& root)
         def.index = levelIndex;
         def.identifier = identifier;
         def.gridSize = layerDef.get("gridSize").asInt(64);
-        def.tilesetUid = layerDef.get("tilesetDefUid").asInt(-1);
         def.rawValues[0] = {"", CellRole::Empty};
 
         for (const SimpleJson::Value& value : layerDef.get("intGridValues").asArray())
@@ -541,69 +357,13 @@ std::map<int, LayerDefInfo> readLayerDefs(const SimpleJson::Value& root)
     return defsByIndex;
 }
 
-std::vector<TilesetDef> readTilesets(
-    const SimpleJson::Value& root,
-    const std::filesystem::path& ldtkPath,
-    const std::filesystem::path& projectRoot)
-{
-    std::vector<TilesetDef> tilesets;
-
-    for (const SimpleJson::Value& tilesetJson : root.get("defs").get("tilesets").asArray())
-    {
-        TilesetDef tileset;
-        tileset.uid = tilesetJson.get("uid").asInt(-1);
-        tileset.identifier = tilesetJson.get("identifier").asString();
-        tileset.relPath = tilesetJson.get("relPath").asString();
-        tileset.tileGridSize = tilesetJson.get("tileGridSize").asInt(0);
-        tileset.width = tilesetJson.get("pxWid").asInt(0);
-        tileset.height = tilesetJson.get("pxHei").asInt(0);
-        tileset.columns = tilesetJson.get("__cWid").asInt(0);
-        if (tileset.columns <= 0 && tileset.tileGridSize > 0)
-        {
-            tileset.columns = tileset.width / tileset.tileGridSize;
-        }
-        tileset.resolvedPath = LdtkPathResolver::resolveAssetPath(ldtkPath, projectRoot, tileset.relPath).string();
-        tilesets.push_back(std::move(tileset));
-    }
-
-    return tilesets;
-}
-
 int inferLayerLevelFromStack(const SimpleJson::Value::Array& layerInstances, std::size_t layerIndex);
-
-void appendVisualTileFromLayerTile(
-    TerrainLevel& level,
-    const SimpleJson::Value& tile,
-    int tilesetUid,
-    int tileSize,
-    std::size_t& stableOrder)
-{
-    const sf::Vector2f px = arrayVector2f(tile.get("px"));
-    const int srcX = arrayInt(tile.get("src"), 0);
-    const int srcY = arrayInt(tile.get("src"), 1);
-    const int visualTileSize = tileSize > 0 ? tileSize : level.gridSize;
-
-    VisualTile visual;
-    visual.levelIndex = level.index;
-    visual.tilesetUid = tilesetUid;
-    visual.position = px;
-    visual.textureRect = {{srcX, srcY}, {visualTileSize, visualTileSize}};
-    visual.cell = {
-        level.gridSize > 0 ? static_cast<int>(px.x) / level.gridSize : 0,
-        level.gridSize > 0 ? static_cast<int>(px.y) / level.gridSize : 0,
-    };
-    visual.stableOrder = stableOrder++;
-    level.visualTiles.push_back(visual);
-}
 
 bool parseTerrainInstances(
     const SimpleJson::Value& root,
     const std::map<int, LayerDefInfo>& defsByIndex,
-    MapRuntime& outMap,
-    std::vector<SupplementalTileRef>& supplementalTiles)
+    MapRuntime& outMap)
 {
-    std::size_t stableOrder = 0;
-
     if (root.get("levels").asArray().empty())
     {
         std::cerr << "[LDtk] No levels found in project\n";
@@ -633,7 +393,6 @@ bool parseTerrainInstances(
         level.width = layerInstance.get("__cWid").asInt(0);
         level.height = layerInstance.get("__cHei").asInt(0);
         level.gridSize = layerInstance.get("__gridSize").asInt(def.gridSize);
-        level.tilesetUid = layerInstance.get("__tilesetDefUid").asInt(def.tilesetUid);
 
         const int cellCount = level.width * level.height;
         level.cells.reserve(static_cast<std::size_t>(cellCount));
@@ -646,16 +405,6 @@ bool parseTerrainInstances(
                                          ? infoFound->second
                                          : RawCellInfo{"value_" + std::to_string(raw), CellRole::Empty};
             level.cells.push_back({raw, info.identifier, info.role});
-        }
-
-        for (const SimpleJson::Value& tile : layerInstance.get("autoLayerTiles").asArray())
-        {
-            appendVisualTileFromLayerTile(
-                level,
-                tile,
-                layerInstance.get("__tilesetDefUid").asInt(level.tilesetUid),
-                level.gridSize,
-                stableOrder);
         }
 
         if (outMap.levels.empty())
@@ -673,127 +422,7 @@ bool parseTerrainInstances(
         outMap.levels.end(),
         [](const TerrainLevel& lhs, const TerrainLevel& rhs) { return lhs.index < rhs.index; });
 
-    const SimpleJson::Value::Array& layerInstances = levelJson.get("layerInstances").asArray();
-    for (std::size_t layerIndex = 0; layerIndex < layerInstances.size(); ++layerIndex)
-    {
-        const SimpleJson::Value& layerInstance = layerInstances[layerIndex];
-        const std::string layerType = layerInstance.get("__type").asStringOr(layerInstance.get("type").asStringOr(""));
-        if (layerType != "Tiles")
-        {
-            continue;
-        }
-
-        const int targetLevelIndex = inferLayerLevelFromStack(layerInstances, layerIndex);
-        TerrainLevel* targetLevel = TerrainAlgorithms::findLevel(outMap, targetLevelIndex);
-        if (!targetLevel)
-        {
-            continue;
-        }
-
-        const int tileSize = layerInstance.get("__gridSize").asInt(targetLevel->gridSize);
-        const int tilesetUid = layerInstance.get("__tilesetDefUid").asInt(targetLevel->tilesetUid);
-        for (const SimpleJson::Value& tile : layerInstance.get("gridTiles").asArray())
-        {
-            supplementalTiles.push_back({targetLevelIndex, stableOrder});
-            appendVisualTileFromLayerTile(*targetLevel, tile, tilesetUid, tileSize, stableOrder);
-        }
-    }
-
     return !outMap.levels.empty();
-}
-
-bool marksUpperPortal(const VisualTile& tile, const RampSurface& ramp)
-{
-    if (tile.levelIndex != ramp.upperLevel)
-    {
-        return false;
-    }
-
-    return std::any_of(
-        ramp.upperPortalCells.begin(),
-        ramp.upperPortalCells.end(),
-        [&tile](const GridPos& portalCell)
-        {
-            return tile.cell.x == portalCell.x &&
-                   (tile.cell.y == portalCell.y || tile.cell.y + 1 == portalCell.y);
-        });
-}
-
-float squaredDistanceToUpperPortal(const VisualTile& tile, const RampSurface& ramp, int gridSize)
-{
-    const sf::Vector2f tileCenter{
-        tile.position.x + static_cast<float>(gridSize) * 0.5f,
-        tile.position.y + static_cast<float>(gridSize) * 0.5f,
-    };
-    const sf::Vector2f portalCenter{
-        (ramp.upperPortal.a.x + ramp.upperPortal.b.x) * 0.5f,
-        (ramp.upperPortal.a.y + ramp.upperPortal.b.y) * 0.5f,
-    };
-    const float dx = tileCenter.x - portalCenter.x;
-    const float dy = tileCenter.y - portalCenter.y;
-    return dx * dx + dy * dy;
-}
-
-void assignTraversalRampIds(
-    MapRuntime& map,
-    const std::vector<SupplementalTileRef>& supplementalTiles)
-{
-    std::size_t assignedTileCount = 0;
-    for (const SupplementalTileRef& tileRef : supplementalTiles)
-    {
-        TerrainLevel* level = TerrainAlgorithms::findLevel(map, tileRef.levelIndex);
-        if (!level)
-        {
-            continue;
-        }
-
-        const auto marker = std::find_if(
-            level->visualTiles.begin(),
-            level->visualTiles.end(),
-            [&tileRef](const VisualTile& tile)
-            {
-                return tile.stableOrder == tileRef.stableOrder;
-            });
-        if (marker == level->visualTiles.end())
-        {
-            continue;
-        }
-
-        const RampSurface* owner = nullptr;
-        float bestDistance = 0.0f;
-        for (const RampSurface& ramp : map.rampSurfaces)
-        {
-            if (!marksUpperPortal(*marker, ramp))
-            {
-                continue;
-            }
-
-            const float distance = squaredDistanceToUpperPortal(*marker, ramp, map.gridSize);
-            if (!owner || distance < bestDistance)
-            {
-                owner = &ramp;
-                bestDistance = distance;
-            }
-        }
-        if (!owner)
-        {
-            continue;
-        }
-
-        for (VisualTile& tile : level->visualTiles)
-        {
-            if (tile.cell == marker->cell)
-            {
-                if (!tile.traversalRampId || *tile.traversalRampId != owner->id)
-                {
-                    ++assignedTileCount;
-                }
-                tile.traversalRampId = owner->id;
-            }
-        }
-    }
-
-    std::cout << "[LDtk] Traversal portal visual tiles=" << assignedTileCount << "\n";
 }
 
 int inferLayerLevelFromStack(const SimpleJson::Value::Array& layerInstances, std::size_t layerIndex)
@@ -830,125 +459,81 @@ sf::Vector2f readEntityPosition(const SimpleJson::Value& entity)
                : arrayVector2f(entity.get("px"));
 }
 
-sf::Vector2f readEntityPivot(const SimpleJson::Value& entity)
-{
-    return arrayVector2f(entity.get("__pivot"), {0.0f, 0.0f});
-}
-
-sf::Vector2f visualSize(const sf::IntRect& textureRect, sf::Vector2f scale)
-{
-    return {
-        static_cast<float>(textureRect.size.x) * scale.x,
-        static_cast<float>(textureRect.size.y) * scale.y,
-    };
-}
-
-sf::Vector2f collisionCenter(sf::Vector2f position, const sf::FloatRect& localRect, sf::Vector2f scale)
-{
-    return {
-        position.x + (localRect.position.x + localRect.size.x * 0.5f) * scale.x,
-        position.y + (localRect.position.y + localRect.size.y * 0.5f) * scale.y,
-    };
-}
-
-sf::Vector2f topLeftFromStandingPoint(
-    const SimpleJson::Value& entity,
-    sf::Vector2f standingPoint,
-    const sf::IntRect& textureRect,
-    sf::Vector2f scale)
-{
-    const sf::Vector2f pivot = readEntityPivot(entity);
-    const sf::Vector2f size = visualSize(textureRect, scale);
-    return {
-        standingPoint.x - pivot.x * size.x,
-        standingPoint.y - pivot.y * size.y,
-    };
-}
-
-int resolveEntityLevelAtStandingPoint(const MapRuntime& map, sf::Vector2f standingPoint, int fallbackLevel)
-{
-    int resolvedLevel = fallbackLevel;
-    bool foundWalkable = false;
-
-    for (const TerrainLevel& level : map.levels)
-    {
-        if (level.gridSize <= 0)
-        {
-            continue;
-        }
-
-        const int cellX = static_cast<int>(std::floor(standingPoint.x / static_cast<float>(level.gridSize)));
-        const int cellY = static_cast<int>(std::floor(standingPoint.y / static_cast<float>(level.gridSize)));
-        if (!level.inside(cellX, cellY))
-        {
-            continue;
-        }
-
-        if (TerrainAlgorithms::isWalkable(level.at(cellX, cellY)))
-        {
-            resolvedLevel = level.index;
-            foundWalkable = true;
-        }
-    }
-
-    return foundWalkable ? resolvedLevel : fallbackLevel;
-}
-
 sf::Vector2f readEntityScale(
     const SimpleJson::Value& entity,
-    const sf::IntRect& textureRect,
+    const sf::IntRect& entityRect,
     sf::Vector2f fallback)
 {
-    if (textureRect.size.x <= 0 || textureRect.size.y <= 0)
+    if (entityRect.size.x <= 0 || entityRect.size.y <= 0)
     {
         return fallback;
     }
 
-    const int entityWidth = entity.get("width").asInt(textureRect.size.x);
-    const int entityHeight = entity.get("height").asInt(textureRect.size.y);
-    if (entityWidth == textureRect.size.x && entityHeight == textureRect.size.y)
+    const int entityWidth = entity.get("width").asInt(entityRect.size.x);
+    const int entityHeight = entity.get("height").asInt(entityRect.size.y);
+    if (entityWidth == entityRect.size.x && entityHeight == entityRect.size.y)
     {
         return fallback;
     }
 
     return {
-        static_cast<float>(entityWidth) / static_cast<float>(textureRect.size.x),
-        static_cast<float>(entityHeight) / static_cast<float>(textureRect.size.y),
+        static_cast<float>(entityWidth) / static_cast<float>(entityRect.size.x),
+        static_cast<float>(entityHeight) / static_cast<float>(entityRect.size.y),
     };
 }
 
-void readEntityVisual(
+sf::Vector2f readEntityPivot(const SimpleJson::Value& entity)
+{
+    return arrayVector2f(entity.get("__pivot"));
+}
+
+std::vector<sf::Vector2f> readMoveTargets(
     const SimpleJson::Value& entity,
-    const std::map<int, sf::IntRect>& entityTileRects,
-    const std::map<int, int>& entityTilesets,
-    sf::IntRect& outTextureRect,
-    int& outTilesetUid)
+    int entityLayerGridSize)
+{
+    std::vector<sf::Vector2f> targets;
+    if (entityLayerGridSize <= 0)
+    {
+        return targets;
+    }
+
+    for (const SimpleJson::Value& field : entity.get("fieldInstances").asArray())
+    {
+        if (field.get("__identifier").asStringOr("") != "MovesTo")
+        {
+            continue;
+        }
+
+        for (const SimpleJson::Value& point : field.get("__value").asArray())
+        {
+            targets.push_back(
+                {
+                    static_cast<float>(point.get("cx").asInt() * entityLayerGridSize),
+                    static_cast<float>(point.get("cy").asInt() * entityLayerGridSize),
+                });
+        }
+        break;
+    }
+    return targets;
+}
+
+sf::IntRect readEntityTileRect(
+    const SimpleJson::Value& entity,
+    const std::map<int, sf::IntRect>& entityTileRects)
 {
     const int defUid = entity.get("defUid").asInt(-1);
     if (const SimpleJson::Value& tile = entity.get("__tile"); tile.isObject())
     {
-        outTextureRect = readTileRect(tile);
-        outTilesetUid = readTileTilesetUid(tile, -1);
-        return;
+        return readTileRect(tile);
     }
 
     const auto rectFound = entityTileRects.find(defUid);
-    if (rectFound != entityTileRects.end())
-    {
-        outTextureRect = rectFound->second;
-    }
-
-    const auto tilesetFound = entityTilesets.find(defUid);
-    if (tilesetFound != entityTilesets.end())
-    {
-        outTilesetUid = tilesetFound->second;
-    }
+    return rectFound != entityTileRects.end() ? rectFound->second : sf::IntRect{};
 }
 
 bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, MapRuntime& outMap)
 {
     const auto entityTileRects = readEntityDefinitionTileRects(root);
-    const auto entityTilesets = readEntityDefinitionTilesets(root);
 
     if (root.get("levels").asArray().empty())
     {
@@ -956,7 +541,6 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
     }
 
     int heroCount = 0;
-    RampId nextRampId = 1;
     const SimpleJson::Value& levelJson = root.get("levels").asArray().front();
     const SimpleJson::Value::Array& layerInstances = levelJson.get("layerInstances").asArray();
 
@@ -969,6 +553,7 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
         }
 
         const int entityLevel = inferLayerLevelFromStack(layerInstances, layerIndex);
+        const int entityLayerGridSize = layerInstance.get("__gridSize").asInt(1);
         const std::string entityLayerIdentifier = layerInstance.get("__identifier").asString();
         std::cout << "[LDtk] Entity layer " << entityLayerIdentifier << " assigned to Level_" << entityLevel << "\n";
         for (const SimpleJson::Value& entity : layerInstance.get("entityInstances").asArray())
@@ -983,54 +568,46 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                 }
 
                 outHeroSpawn.position = readEntityPosition(entity);
+                outHeroSpawn.instanceId = entity.get("iid").asStringOr("");
                 outHeroSpawn.currentLevel = entityLevel;
-                readEntityVisual(
-                    entity,
-                    entityTileRects,
-                    entityTilesets,
-                    outHeroSpawn.textureRect,
-                    outHeroSpawn.tilesetUid);
-                outHeroSpawn.scale = readEntityScale(entity, outHeroSpawn.textureRect, outHeroSpawn.scale);
-                const CollisionArea collision = collisionAreaForEntity(identifier, outHeroSpawn.textureRect);
+                const sf::IntRect entityRect = readEntityTileRect(entity, entityTileRects);
+                const sf::Vector2f entityPivot = readEntityPivot(entity);
+                outHeroSpawn.geometryScale =
+                    readEntityScale(entity, entityRect, outHeroSpawn.geometryScale);
+                const CollisionArea collision = collisionAreaForEntity(
+                    identifier,
+                    entityRect,
+                    entityPivot,
+                    outHeroSpawn.geometryScale);
                 outHeroSpawn.collisionShape = collision.shape;
                 outHeroSpawn.collisionLocalRect = collision.localRect;
-                outHeroSpawn.standingPoint =
-                    collisionCenter(outHeroSpawn.position, outHeroSpawn.collisionLocalRect, {1.0f, 1.0f});
                 continue;
             }
 
             EntitySpawn spawn;
+            spawn.instanceId = entity.get("iid").asStringOr("");
             spawn.identifier = identifier;
             spawn.position = readEntityPosition(entity);
             spawn.currentLevel = entityLevel;
-            readEntityVisual(entity, entityTileRects, entityTilesets, spawn.textureRect, spawn.tilesetUid);
-            spawn.scale = readEntityScale(entity, spawn.textureRect, spawn.scale);
-            spawn.traversalSurface = makeTraversalSurface(spawn.identifier, spawn.textureRect);
-            spawn.blocksMovement = !spawn.traversalSurface.has_value() && spawn.identifier != "RampOut";
-            if (spawn.traversalSurface)
-            {
-                spawn.rampId = nextRampId++;
-                outMap.rampSurfaces.push_back(
-                    makeRampSurface(
-                        *spawn.rampId,
-                        spawn.currentLevel,
-                        *spawn.traversalSurface,
-                        spawn.position,
-                        spawn.scale,
-                        outMap.gridSize));
-            }
-            const CollisionArea collision = collisionAreaForEntity(spawn.identifier, spawn.textureRect);
+            spawn.moveTargets = readMoveTargets(entity, entityLayerGridSize);
+            const sf::IntRect entityRect = readEntityTileRect(entity, entityTileRects);
+            const sf::Vector2f entityPivot = readEntityPivot(entity);
+            spawn.geometryScale = readEntityScale(entity, entityRect, spawn.geometryScale);
+            spawn.visualLocalOrigin = {
+                -entityPivot.x * static_cast<float>(entityRect.size.x),
+                -entityPivot.y * static_cast<float>(entityRect.size.y),
+            };
+            spawn.rampPoints = makeRampPointData(
+                spawn.identifier,
+                entityRect);
+            spawn.blocksMovement = !startsWith(spawn.identifier, "Ramp");
+            const CollisionArea collision = collisionAreaForEntity(
+                spawn.identifier,
+                entityRect,
+                entityPivot,
+                spawn.geometryScale);
             spawn.collisionShape = collision.shape;
             spawn.collisionLocalRect = collision.localRect;
-            spawn.standingPoint = collisionCenter(spawn.position, spawn.collisionLocalRect, spawn.scale);
-            if (spawn.traversalSurface)
-            {
-                const sf::Vector2f offsetMidpoint = TraversalGeometry::midpoint(spawn.traversalSurface->offset);
-                spawn.standingPoint = {
-                    spawn.position.x + offsetMidpoint.x * spawn.scale.x,
-                    spawn.position.y + offsetMidpoint.y * spawn.scale.y,
-                };
-            }
             outMap.entitySpawns.push_back(std::move(spawn));
         }
     }
@@ -1041,8 +618,7 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
         return false;
     }
 
-    std::cout << "[LDtk] Hero spawn=(" << outHeroSpawn.position.x << ", " << outHeroSpawn.position.y
-              << ") tileset=" << outHeroSpawn.tilesetUid << "\n";
+    std::cout << "[LDtk] Hero spawn=(" << outHeroSpawn.position.x << ", " << outHeroSpawn.position.y << ")\n";
     std::cout << "[LDtk] Hero collision shape=" << collisionShapeName(outHeroSpawn.collisionShape) << " local rect=("
               << outHeroSpawn.collisionLocalRect.position.x << ", "
               << outHeroSpawn.collisionLocalRect.position.y << ", " << outHeroSpawn.collisionLocalRect.size.x
@@ -1051,15 +627,13 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
     for (const EntitySpawn& spawn : outMap.entitySpawns)
     {
         std::cout << "[LDtk] Entity " << spawn.identifier << " level=" << spawn.currentLevel << " position=("
-                  << spawn.position.x << ", " << spawn.position.y << ") tileset=" << spawn.tilesetUid
-                  << " collision shape=" << collisionShapeName(spawn.collisionShape) << " local rect=("
+                  << spawn.position.x << ", " << spawn.position.y << ") collision shape="
+                  << collisionShapeName(spawn.collisionShape) << " local rect=("
                   << spawn.collisionLocalRect.position.x << ", " << spawn.collisionLocalRect.position.y << ", "
                   << spawn.collisionLocalRect.size.x << ", " << spawn.collisionLocalRect.size.y << ")"
-                  << " rampId=" << (spawn.rampId ? std::to_string(*spawn.rampId) : "none")
-                  << " traversal=" << (spawn.traversalSurface ? "yes" : "no")
+                  << " rampPoints=" << (spawn.rampPoints ? "yes" : "no")
                   << " blocksMovement=" << (spawn.blocksMovement ? "yes" : "no") << "\n";
     }
-    std::cout << "[LDtk] Ramp surfaces=" << outMap.rampSurfaces.size() << "\n";
     return true;
 }
 
@@ -1078,7 +652,7 @@ void printLevelDebug(const MapRuntime& map)
 
         std::cout << "[LDtk] " << level.identifier << ": width=" << level.width << " height=" << level.height
                   << " gridSize=" << level.gridSize << " walkable=" << walkableCount << " walls=" << wallCount
-                  << " visualTiles=" << level.visualTiles.size() << "\n";
+                  << "\n";
     }
 }
 }
@@ -1097,9 +671,6 @@ bool LdtkWorldLoader::loadFromFile(const std::string& path, MapRuntime& outMap, 
         return false;
     }
 
-    const std::filesystem::path projectRoot = LdtkPathResolver::findProjectRoot(ldtkPath);
-    outMap.tilesets = readTilesets(root, ldtkPath, projectRoot);
-
     const std::map<int, LayerDefInfo> defsByIndex = readLayerDefs(root);
     if (defsByIndex.empty())
     {
@@ -1107,8 +678,7 @@ bool LdtkWorldLoader::loadFromFile(const std::string& path, MapRuntime& outMap, 
         return false;
     }
 
-    std::vector<SupplementalTileRef> supplementalTiles;
-    if (!parseTerrainInstances(root, defsByIndex, outMap, supplementalTiles))
+    if (!parseTerrainInstances(root, defsByIndex, outMap))
     {
         std::cerr << "[LDtk] No Level_N layer instances found\n";
         return false;
@@ -1121,10 +691,7 @@ bool LdtkWorldLoader::loadFromFile(const std::string& path, MapRuntime& outMap, 
         return false;
     }
 
-    assignTraversalRampIds(outMap, supplementalTiles);
-
     TerrainAlgorithms::buildCollisionMasks(outMap);
-    TerrainAlgorithms::buildOccluderGroups(outMap);
 
     return true;
 }

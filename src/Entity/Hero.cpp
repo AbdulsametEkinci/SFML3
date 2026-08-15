@@ -1,36 +1,14 @@
 #include "Hero.hpp"
 
-#include <utility>
-
-Hero::Hero(const HeroSpawn& spawn, std::shared_ptr<const sf::Texture> texture)
-    : m_renderer(std::move(texture), spawn.textureRect, spawn.scale),
-      m_collision(spawn.collisionShape, spawn.collisionLocalRect, {1.0f, 1.0f})
+Hero::Hero(const HeroSpawn& spawn)
+    : m_collision(spawn.collisionShape, spawn.collisionLocalRect, {1.0f, 1.0f})
 {
     m_position = spawn.position;
     setCurrentLevel(spawn.currentLevel);
 }
 
-void Hero::update(float dt)
+void Hero::update(float)
 {
-    const Animation::Clip& clip = activeMovementClip();
-    if (!clip.isValid())
-    {
-        return;
-    }
-
-    m_animationPlayer.play(clip);
-    m_animationPlayer.update(dt);
-    applyAnimationFrame();
-}
-
-void Hero::draw(sf::RenderTarget& target) const
-{
-    m_renderer.draw(target, m_position);
-}
-
-sf::FloatRect Hero::getWorldVisualRect() const
-{
-    return m_renderer.worldBounds(m_position);
 }
 
 sf::FloatRect Hero::getWorldCollisionRect() const
@@ -43,12 +21,6 @@ CollisionShape Hero::getCollisionShape() const
     return m_collision.shape();
 }
 
-float Hero::getSortY() const
-{
-    const sf::FloatRect rect = getWorldCollisionRect();
-    return rect.position.y + rect.size.y * 0.5f;
-}
-
 int Hero::getCurrentLevel() const
 {
     return getCollisionLevel();
@@ -57,8 +29,6 @@ int Hero::getCurrentLevel() const
 void Hero::setCurrentLevel(int level)
 {
     setCollisionLevel(level);
-    setRenderLevel(level);
-    currentLevel = level;
 }
 
 bool Hero::blocksMovement() const
@@ -79,37 +49,4 @@ sf::Vector2f Hero::getVelocity() const
 float Hero::getSpeed() const
 {
     return m_speed;
-}
-
-void Hero::setAnimations(AnimationSet animations)
-{
-    m_animations = std::move(animations);
-
-    if (m_animations.idle.isValid())
-    {
-        m_animationPlayer.play(m_animations.idle, true);
-        applyAnimationFrame();
-    }
-}
-
-const Animation::Clip& Hero::activeMovementClip() const
-{
-    const bool moving = m_velocity.x != 0.0f || m_velocity.y != 0.0f;
-    if (moving && m_animations.run.isValid())
-    {
-        return m_animations.run;
-    }
-
-    return m_animations.idle;
-}
-
-void Hero::applyAnimationFrame()
-{
-    std::shared_ptr<const sf::Texture> texture = m_animationPlayer.currentTexture();
-    if (!texture)
-    {
-        return;
-    }
-
-    m_renderer.setFrame(std::move(texture), m_animationPlayer.currentFrameRect());
 }

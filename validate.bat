@@ -30,10 +30,18 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [validate] Running render-order validation...
-"%APP%" --validate-render
+echo [validate] Running terrain sort validation...
+"%APP%" --validate-terrain-sort
 if errorlevel 1 (
-    echo [validate] Render-order validation failed.
+    echo [validate] Terrain sort validation failed.
+    popd
+    exit /b 1
+)
+
+echo [validate] Running frame sort validation...
+"%APP%" --validate-frame-sort
+if errorlevel 1 (
+    echo [validate] Frame sort validation failed.
     popd
     exit /b 1
 )

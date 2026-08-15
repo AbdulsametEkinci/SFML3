@@ -3,16 +3,18 @@
 #include "../Entity/BaseEntity.hpp"
 #include "../Entity/Hero.hpp"
 #include "../Entity/SceneEntity.hpp"
-#include "../Entity/WanderController.hpp"
-#include "../Map/MapRenderer.hpp"
+#include "../Entity/WaypointController.hpp"
 #include "../Map/MapRuntime.hpp"
-#include "../Map/TextureManager.hpp"
-#include "../Physics/TraversalSystem.hpp"
+#include "../Rendering/LdtkVisualScene.hpp"
+#include "../Rendering/RenderActorRegistry.hpp"
+#include "../Rendering/WorldRenderer.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
+#include <SFML/System/Vector2.hpp>
 #include <SFML/Window/Event.hpp>
 
+#include <cstddef>
 #include <memory>
 #include <vector>
 
@@ -22,24 +24,27 @@ public:
     [[nodiscard]] bool initialize();
 
     void handleEvent(const sf::Event& event, sf::RenderWindow& window);
-    void update(float dt);
+    void update(float dt, sf::Vector2f input = {});
     void render(sf::RenderTarget& target) const;
 
+    [[nodiscard]] int scenePixelWidth() const;
+    [[nodiscard]] int scenePixelHeight() const;
+
 private:
-    struct WanderingSceneEntity
+    struct WaypointEntity
     {
         SceneEntity* entity = nullptr;
-        WanderController controller;
+        WaypointController controller;
     };
 
-    [[nodiscard]] std::vector<MapRender::RenderActor> buildRenderActors() const;
+    void setHeroLevel(int level);
     MapRuntime m_map;
-    TextureManager m_textures;
-    MapRenderer m_renderer;
+    Rendering::LdtkVisualScene m_visualScene;
+    Rendering::WorldRenderer m_renderer;
+    Rendering::RenderActorRegistry m_renderActors;
     std::unique_ptr<Hero> m_hero;
     std::vector<std::unique_ptr<BaseEntity>> m_sceneEntities;
-    std::vector<WanderingSceneEntity> m_wanderingEntities;
-    TraversalSystem m_traversalSystem;
-    bool m_debugOverlay = false;
+    std::vector<WaypointEntity> m_waypointEntities;
+    bool m_showDebugGeometry = false;
     bool m_loaded = false;
 };

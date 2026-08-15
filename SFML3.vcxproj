@@ -83,7 +83,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>C:\SFML-3.1.0\SFML-3.1.0\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>sfml-graphics-d.lib;sfml-window-d.lib;sfml-audio-d.lib;sfml-network-d.lib;sfml-system-d.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>sfml-graphics-d.lib;sfml-window-d.lib;sfml-system-d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -103,7 +103,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>C:\SFML-3.1.0\SFML-3.1.0\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>sfml-graphics.lib;sfml-window.lib;sfml-audio.lib;sfml-network.lib;sfml-system.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>sfml-graphics.lib;sfml-window.lib;sfml-system.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -119,7 +119,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>C:\SFML-3.1.0\SFML-3.1.0\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>sfml-graphics-d.lib;sfml-window-d.lib;sfml-audio-d.lib;sfml-network-d.lib;sfml-system-d.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>sfml-graphics-d.lib;sfml-window-d.lib;sfml-system-d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -139,80 +139,80 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>C:\SFML-3.1.0\SFML-3.1.0\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>sfml-graphics.lib;sfml-window.lib;sfml-audio.lib;sfml-network.lib;sfml-system.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>sfml-graphics.lib;sfml-window.lib;sfml-system.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="src\Core\GameManager.cpp" />
-    <ClCompile Include="src\Entity\AnimationPlayer.cpp" />
     <ClCompile Include="src\Entity\BaseEntity.cpp" />
     <ClCompile Include="src\Entity\CollisionBody.cpp" />
     <ClCompile Include="src\Entity\EntityFactory.cpp" />
     <ClCompile Include="src\Entity\Hero.cpp" />
     <ClCompile Include="src\Entity\SceneEntity.cpp" />
-    <ClCompile Include="src\Entity\SpriteRenderer.cpp" />
     <ClCompile Include="src\Entity\WanderController.cpp" />
+    <ClCompile Include="src\Entity\WaypointController.cpp" />
     <ClCompile Include="src\Map\CollisionMaskBuilder.cpp" />
     <ClCompile Include="src\Map\LdtkPathResolver.cpp" />
     <ClCompile Include="src\Map\LdtkWorldLoader.cpp" />
-    <ClCompile Include="src\Map\MapDebugRenderer.cpp" />
-    <ClCompile Include="src\Map\MapRenderer.cpp" />
-    <ClCompile Include="src\Map\OccluderGroupBuilder.cpp" />
-    <ClCompile Include="src\Map\EntityPackageResolver.cpp" />
-    <ClCompile Include="src\Map\RenderOrderComposer.cpp" />
-    <ClCompile Include="src\Map\RenderPlan.cpp" />
-    <ClCompile Include="src\Map\RenderPlanner.cpp" />
-    <ClCompile Include="src\Map\RenderTilePartitioner.cpp" />
     <ClCompile Include="src\Map\TerrainAlgorithms.cpp" />
     <ClCompile Include="src\Map\TerrainGeometry.cpp" />
-    <ClCompile Include="src\Map\TerrainPackageHierarchy.cpp" />
     <ClCompile Include="src\Map\TerrainQueries.cpp" />
-    <ClCompile Include="src\Map\TextureManager.cpp" />
-    <ClCompile Include="src\Map\TraversalGeometry.cpp" />
     <ClCompile Include="src\Physics\EntityMovementResolver.cpp" />
     <ClCompile Include="src\Physics\GridCollision.cpp" />
-    <ClCompile Include="src\Physics\TraversalSystem.cpp" />
+    <ClCompile Include="src\Rendering\EntityRenderPartBuilder.cpp" />
+    <ClCompile Include="src\Rendering\FrameRenderPlanner.cpp" />
+    <ClCompile Include="src\Rendering\LdtkVisualScene.cpp" />
+    <ClCompile Include="src\Rendering\PreparedRenderWorld.cpp" />
+    <ClCompile Include="src\Rendering\RenderActorRegistry.cpp" />
+    <ClCompile Include="src\Rendering\RenderPartPlaneResolver.cpp" />
+    <ClCompile Include="src\Rendering\RenderPlanComposer.cpp" />
+    <ClCompile Include="src\Rendering\SfmlDrawExecutor.cpp" />
+    <ClCompile Include="src\Rendering\TerrainSortLayout.cpp" />
+    <ClCompile Include="src\Rendering\TerrainTilePartitioner.cpp" />
+    <ClCompile Include="src\Rendering\TextureStore.cpp" />
+    <ClCompile Include="src\Rendering\WorldRenderer.cpp" />
+    <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp" />
     <ClCompile Include="src\Utility\SimpleJson.cpp" />
-    <ClCompile Include="tests\RenderPlannerTests.cpp" />
+    <ClCompile Include="tests\FrameRenderPlannerTests.cpp" />
+    <ClCompile Include="tests\TerrainSortLayoutTests.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="src\Entity\AnimationClip.hpp" />
-    <ClInclude Include="src\Entity\AnimationPlayer.hpp" />
     <ClInclude Include="src\Core\GameManager.hpp" />
     <ClInclude Include="src\Entity\BaseEntity.hpp" />
     <ClInclude Include="src\Entity\CollisionBody.hpp" />
-    <ClInclude Include="src\Entity\EntityAnimationResources.hpp" />
     <ClInclude Include="src\Entity\EntityFactory.hpp" />
     <ClInclude Include="src\Entity\Hero.hpp" />
-    <ClInclude Include="src\Entity\HeroAnimationResources.hpp" />
     <ClInclude Include="src\Entity\SceneEntity.hpp" />
-    <ClInclude Include="src\Entity\SpriteRenderer.hpp" />
     <ClInclude Include="src\Entity\WanderController.hpp" />
+    <ClInclude Include="src\Entity\WaypointController.hpp" />
     <ClInclude Include="src\Map\GeometryUtils.hpp" />
     <ClInclude Include="src\Map\LdtkWorldLoader.hpp" />
     <ClInclude Include="src\Map\LdtkPathResolver.hpp" />
-    <ClInclude Include="src\Map\MapDebugRenderer.hpp" />
-    <ClInclude Include="src\Map\MapRenderer.hpp" />
     <ClInclude Include="src\Map\MapRuntime.hpp" />
-    <ClInclude Include="src\Map\EntityPackageResolver.hpp" />
-    <ClInclude Include="src\Map\RenderOrderComposer.hpp" />
-    <ClInclude Include="src\Map\RenderPlan.hpp" />
-    <ClInclude Include="src\Map\RenderPlanner.hpp" />
-    <ClInclude Include="src\Map\RenderScene.hpp" />
-    <ClInclude Include="src\Map\RenderTilePartitioner.hpp" />
     <ClInclude Include="src\Map\TerrainAlgorithms.hpp" />
     <ClInclude Include="src\Map\TerrainBuilders.hpp" />
     <ClInclude Include="src\Map\TerrainGeometry.hpp" />
-    <ClInclude Include="src\Map\TerrainPackageHierarchy.hpp" />
     <ClInclude Include="src\Map\TerrainQueries.hpp" />
-    <ClInclude Include="src\Map\TextureManager.hpp" />
-    <ClInclude Include="src\Map\TraversalGeometry.hpp" />
     <ClInclude Include="src\Physics\EntityMovementResolver.hpp" />
     <ClInclude Include="src\Physics\GridCollision.hpp" />
-    <ClInclude Include="src\Physics\TraversalSystem.hpp" />
+    <ClInclude Include="src\Rendering\EntityRenderPartBuilder.hpp" />
+    <ClInclude Include="src\Rendering\FrameRenderPlanner.hpp" />
+    <ClInclude Include="src\Rendering\LdtkVisualScene.hpp" />
+    <ClInclude Include="src\Rendering\PreparedRenderWorld.hpp" />
+    <ClInclude Include="src\Rendering\RenderActorRegistry.hpp" />
+    <ClInclude Include="src\Rendering\RenderPartPlaneResolver.hpp" />
+    <ClInclude Include="src\Rendering\RenderPlan.hpp" />
+    <ClInclude Include="src\Rendering\RenderPlanComposer.hpp" />
+    <ClInclude Include="src\Rendering\SfmlDrawExecutor.hpp" />
+    <ClInclude Include="src\Rendering\TerrainSortLayout.hpp" />
+    <ClInclude Include="src\Rendering\TerrainTilePartitioner.hpp" />
+    <ClInclude Include="src\Rendering\TextureStore.hpp" />
+    <ClInclude Include="src\Rendering\WorldRenderer.hpp" />
+    <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp" />
     <ClInclude Include="src\Utility\SimpleJson.hpp" />
-    <ClInclude Include="tests\RenderPlannerTests.hpp" />
+    <ClInclude Include="tests\FrameRenderPlannerTests.hpp" />
+    <ClInclude Include="tests\TerrainSortLayoutTests.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

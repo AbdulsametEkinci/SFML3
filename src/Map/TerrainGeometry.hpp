@@ -19,9 +19,4 @@ using CellSet = std::set<std::pair<int, int>>;
 [[nodiscard]] std::vector<GridPos> collectRoofCellsAboveWallGroup(
     const TerrainLevel& level,
     const std::vector<GridPos>& wallGroup);
-[[nodiscard]] std::vector<GridPos> collectNonEmptyStackCellsAboveWallGroup(
-    const TerrainLevel& level,
-    const std::vector<GridPos>& wallGroup,
-    bool includeWallRow);
-void appendVisualTilesForCells(TerrainLevel& level, const CellSet& cells, OccluderGroup& group);
 }
