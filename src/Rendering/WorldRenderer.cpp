@@ -1,50 +1,64 @@
 #include "WorldRenderer.hpp"
 
-#include "SfmlDrawExecutor.hpp"
+#include <SFML/Graphics/Sprite.hpp>
 
+#include <filesystem>
 #include <iostream>
+#include <set>
 
 namespace Rendering
 {
 bool WorldRenderer::initialize(
-    const MapRuntime& map,
-    const LdtkVisualScene& visualScene)
+    const std::string& ldtkPath,
+    const MapRuntime& map)
 {
-    m_initialized = false;
-    if (!m_textures.loadRequired(visualScene))
+    m_scene = {};
+    m_textures.clear();
+    if (!RenderSceneLoader{}.loadFromFile(ldtkPath, map, m_scene))
     {
         return false;
     }
 
-    m_world = PreparedRenderWorldBuilder{}.build(map, visualScene);
-    m_gridSize = map.gridSize;
-
-    if (!m_world.terrain.unsupportedCells.empty() ||
-        !m_world.terrain.unattachedBands.empty())
+    std::set<int> requiredTilesets;
+    for (const TerrainTileVisual& tile : m_scene.tiles)
     {
-        std::cerr << "[WorldRenderer] Invalid terrain layout: unsupportedCells="
-                  << m_world.terrain.unsupportedCells.size()
-                  << " unattachedBands=" << m_world.terrain.unattachedBands.size() << "\n";
+        requiredTilesets.insert(tile.tilesetUid);
+    }
+    for (const EntityVisual& entity : m_scene.entities)
+    {
+        requiredTilesets.insert(entity.tilesetUid);
+    }
+    for (const OnRampTileGroup& group : m_scene.onRampTileGroups)
+    {
+        for (const TerrainTileVisual& tile : group.tiles)
+        {
+            requiredTilesets.insert(tile.tilesetUid);
+        }
+    }
+    for (const TilesetAsset& tileset : m_scene.tilesets)
+    {
+        if (requiredTilesets.find(tileset.uid) == requiredTilesets.end())
+        {
+            continue;
+        }
+
+        auto texture = std::make_unique<sf::Texture>();
+        if (!texture->loadFromFile(std::filesystem::path(tileset.path)))
+        {
+            std::cerr << "[WorldRenderer] Texture could not be loaded: "
+                      << tileset.path << "\n";
+            return false;
+        }
+        m_textures[tileset.uid] = std::move(texture);
+        requiredTilesets.erase(tileset.uid);
+    }
+
+    if (!requiredTilesets.empty())
+    {
+        std::cerr << "[WorldRenderer] Missing tileset uid="
+                  << *requiredTilesets.begin() << "\n";
         return false;
     }
-    if (!m_world.visuals.unassignedTiles.empty())
-    {
-        std::cerr << "[WorldRenderer] Unassigned visual tiles="
-                  << m_world.visuals.unassignedTiles.size() << "\n";
-        return false;
-    }
-
-    std::cout << "[WorldRenderer] baseTiles=" << m_world.visuals.baseTiles.size()
-              << " wallBands=" << m_world.terrain.wallBands.size() << "\n";
-    for (const WallBand& band : m_world.terrain.wallBands)
-    {
-        std::cout << "[WallBand] w[" << band.id << "] level=" << band.sourceLevel
-                  << " row=" << band.wallRow
-                  << " offsetY=" << band.boundary.y
-                  << " walls=" << band.wallCells.size()
-                  << " intGrids=" << band.intGridCells.size() << "\n";
-    }
-    m_initialized = true;
     return true;
 }
 
@@ -52,47 +66,59 @@ void WorldRenderer::draw(
     sf::RenderTarget& target,
     const std::vector<RenderActor>& actors) const
 {
-    if (!m_initialized)
+    const RenderQueue queue = RenderQueueBuilder{}.build(m_scene, actors);
+    const auto drawEntityPart =
+        [this, &target](const EntityPartCommand& part)
     {
-        return;
-    }
+        const sf::Texture* texture = findTexture(part.tilesetUid);
+        if (!texture || part.sourceRect.size.x <= 0 ||
+            part.sourceRect.size.y <= 0)
+        {
+            return;
+        }
 
-    SfmlDrawExecutor{}.execute(target, buildPlan(actors), m_textures);
-}
+        sf::Sprite sprite(*texture, part.sourceRect);
+        sprite.setPosition(part.position);
+        sprite.setScale(part.scale);
+        target.draw(sprite);
+    };
 
-void WorldRenderer::drawDebug(
-    sf::RenderTarget& target,
-    const std::vector<RenderActor>& actors) const
-{
-    if (!m_initialized)
+    for (const DrawCommand& command : queue.commands)
     {
-        return;
+        if (command.kind == DrawCommandKind::TerrainTile && command.tile)
+        {
+            const sf::Texture* texture =
+                findTexture(command.tile->tilesetUid);
+            if (!texture)
+            {
+                continue;
+            }
+
+            sf::Sprite sprite(*texture, command.tile->sourceRect);
+            sprite.setPosition(command.tile->position);
+            target.draw(sprite);
+        }
+
+        for (const EntityPartCommand& part : command.entityParts)
+        {
+            drawEntityPart(part);
+        }
     }
-
-    WorldDebugRenderer{}.draw(target, m_world.terrain, actors);
 }
 
-FrameRenderPlan WorldRenderer::buildPlan(
-    const std::vector<RenderActor>& actors) const
+int WorldRenderer::pixelWidth() const
 {
-    if (!m_initialized)
-    {
-        return {};
-    }
-    return FrameRenderPlanner{}.build(
-        m_world.terrain,
-        m_world.visuals,
-        actors,
-        m_gridSize);
+    return m_scene.pixelWidth;
 }
 
-const TerrainSortLayout& WorldRenderer::layout() const
+int WorldRenderer::pixelHeight() const
 {
-    return m_world.terrain;
+    return m_scene.pixelHeight;
 }
 
-const TerrainVisualPartition& WorldRenderer::partition() const
+const sf::Texture* WorldRenderer::findTexture(int tilesetUid) const
 {
-    return m_world.visuals;
+    const auto found = m_textures.find(tilesetUid);
+    return found != m_textures.end() ? found->second.get() : nullptr;
 }
 }

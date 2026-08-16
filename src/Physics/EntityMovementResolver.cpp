@@ -1,59 +1,56 @@
 #include "EntityMovementResolver.hpp"
 
-#include "../Map/TerrainAlgorithms.hpp"
-#include "GridCollision.hpp"
+#include <algorithm>
+#include <cmath>
+
+namespace
+{
+constexpr float maximumStep = 8.0f;
+}
 
 EntityMovementResolver::EntityMovementResolver(
-    const MapRuntime& map,
-    const std::vector<std::unique_ptr<BaseEntity>>& sceneEntities)
-    : m_map(map), m_sceneEntities(sceneEntities)
+    const CollisionWorld& collisionWorld)
+    : m_collisionWorld(collisionWorld)
 {
 }
 
-void EntityMovementResolver::moveDynamicEntity(
+void EntityMovementResolver::move(
     BaseEntity& entity,
     sf::Vector2f velocity,
-    float dt,
-    const BaseEntity* extraBlocker) const
+    float dt) const
 {
-    if (const CollisionMask* mask = TerrainAlgorithms::findCollisionMask(m_map, entity.getCurrentLevel()))
+    if (dt <= 0.0f)
     {
-        moveEntityWithMapCollision(entity, velocity, dt, *mask, extraBlocker);
-    }
-}
-
-void EntityMovementResolver::moveEntityWithMapCollision(
-    BaseEntity& entity,
-    sf::Vector2f velocity,
-    float dt,
-    const CollisionMask& mask,
-    const BaseEntity* extraBlocker) const
-{
-    const sf::Vector2f start = entity.getPosition();
-
-    entity.setPosition({start.x + velocity.x * dt, start.y});
-    if (!canOccupyMapCollision(entity, mask, extraBlocker))
-    {
-        entity.setPosition(start);
+        return;
     }
 
-    const sf::Vector2f afterX = entity.getPosition();
-    entity.setPosition({afterX.x, afterX.y + velocity.y * dt});
-    if (!canOccupyMapCollision(entity, mask, extraBlocker))
-    {
-        entity.setPosition(afterX);
-    }
-}
+    const sf::Vector2f displacement = velocity * dt;
+    const float longestAxis =
+        std::max(std::abs(displacement.x), std::abs(displacement.y));
+    const int stepCount = std::max(
+        1,
+        static_cast<int>(std::ceil(longestAxis / maximumStep)));
+    const sf::Vector2f step =
+        displacement / static_cast<float>(stepCount);
 
-bool EntityMovementResolver::canOccupyMapCollision(
-    const BaseEntity& entity,
-    const CollisionMask& mask,
-    const BaseEntity* extraBlocker) const
-{
-    return GridCollision::canOccupyWorldArea(
-        entity,
-        mask,
-        m_map.gridSize,
-        m_sceneEntities,
-        extraBlocker);
+    for (int index = 0; index < stepCount; ++index)
+    {
+        sf::Vector2f candidate = entity.getPosition();
+        candidate.x += step.x;
+        if (m_collisionWorld.canOccupy(entity, candidate))
+        {
+            const sf::Vector2f previous = entity.getPosition();
+            entity.setPosition(candidate);
+            m_collisionWorld.positionAccepted(entity, previous);
+        }
+
+        candidate = entity.getPosition();
+        candidate.y += step.y;
+        if (m_collisionWorld.canOccupy(entity, candidate))
+        {
+            const sf::Vector2f previous = entity.getPosition();
+            entity.setPosition(candidate);
+            m_collisionWorld.positionAccepted(entity, previous);
+        }
+    }
 }

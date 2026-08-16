@@ -3,10 +3,10 @@
 #include "../Entity/BaseEntity.hpp"
 #include "../Entity/Hero.hpp"
 #include "../Entity/SceneEntity.hpp"
-#include "../Entity/WaypointController.hpp"
 #include "../Map/MapRuntime.hpp"
-#include "../Rendering/LdtkVisualScene.hpp"
-#include "../Rendering/RenderActorRegistry.hpp"
+#include "../Physics/TerrainCollisionMap.hpp"
+#include "../Rendering/RenderScene.hpp"
+#include "../Rendering/WorldDebugRenderer.hpp"
 #include "../Rendering/WorldRenderer.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
@@ -31,20 +31,14 @@ public:
     [[nodiscard]] int scenePixelHeight() const;
 
 private:
-    struct WaypointEntity
-    {
-        SceneEntity* entity = nullptr;
-        WaypointController controller;
-    };
-
     void setHeroLevel(int level);
     MapRuntime m_map;
-    Rendering::LdtkVisualScene m_visualScene;
+    TerrainCollisionMap m_terrainCollision;
     Rendering::WorldRenderer m_renderer;
-    Rendering::RenderActorRegistry m_renderActors;
+    Rendering::WorldDebugRenderer m_debugRenderer;
+    std::vector<Rendering::RenderActor> m_renderActors;
     std::unique_ptr<Hero> m_hero;
     std::vector<std::unique_ptr<BaseEntity>> m_sceneEntities;
-    std::vector<WaypointEntity> m_waypointEntities;
-    bool m_showDebugGeometry = false;
+    bool m_showDebug = false;
     bool m_loaded = false;
 };

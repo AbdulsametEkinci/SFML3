@@ -1,0 +1,47 @@
+#pragma once
+
+#include "RenderScene.hpp"
+
+#include <SFML/Graphics/Rect.hpp>
+#include <SFML/System/Vector2.hpp>
+
+#include <cstddef>
+#include <vector>
+
+namespace Rendering
+{
+enum class DrawCommandKind
+{
+    TerrainTile,
+    EntityPart
+};
+
+struct EntityPartCommand
+{
+    int tilesetUid = -1;
+    sf::IntRect sourceRect;
+    sf::Vector2f position;
+    sf::Vector2f scale{1.0f, 1.0f};
+};
+
+struct DrawCommand
+{
+    DrawCommandKind kind = DrawCommandKind::TerrainTile;
+    const TerrainTileVisual* tile = nullptr;
+    std::vector<EntityPartCommand> entityParts;
+};
+
+struct RenderQueue
+{
+    std::vector<DrawCommand> commands;
+    std::vector<std::string> unresolvedActors;
+};
+
+class RenderQueueBuilder
+{
+public:
+    [[nodiscard]] RenderQueue build(
+        const RenderScene& scene,
+        const std::vector<RenderActor>& actors) const;
+};
+}

@@ -1,10 +1,7 @@
 #include "LdtkWorldLoader.hpp"
 
 #include "LdtkPathResolver.hpp"
-#include "TerrainAlgorithms.hpp"
 #include "../Utility/SimpleJson.hpp"
-
-#include <SFML/Graphics/Rect.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -12,7 +9,7 @@
 #include <filesystem>
 #include <iostream>
 #include <map>
-#include <optional>
+#include <queue>
 #include <set>
 #include <string>
 #include <utility>
@@ -35,18 +32,13 @@ struct LayerDefInfo
     std::map<int, RawCellInfo> rawValues;
 };
 
-struct CollisionArea
+struct TilesetCollisionInfo
 {
-    CollisionShape shape = CollisionShape::Rectangle;
-    sf::FloatRect localRect;
-};
-
-struct CollisionMargins
-{
-    float left = 0.0f;
-    float right = 0.0f;
-    float top = 0.0f;
-    float bottom = 0.0f;
+    int gridSize = 0;
+    int columns = 0;
+    int spacing = 0;
+    int padding = 0;
+    std::set<int> tileIds;
 };
 
 std::string toLower(std::string value)
@@ -128,189 +120,207 @@ sf::Vector2f arrayVector2f(const SimpleJson::Value& value, sf::Vector2f fallback
     return {static_cast<float>(array[0].asDouble(fallback.x)), static_cast<float>(array[1].asDouble(fallback.y))};
 }
 
-sf::IntRect readTileRect(const SimpleJson::Value& value)
+std::map<int, TilesetCollisionInfo> readCollisionTilesets(
+    const SimpleJson::Value& root)
 {
-    return {
-        {value.get("x").asInt(), value.get("y").asInt()},
-        {value.get("w").asInt(), value.get("h").asInt()},
-    };
-}
-
-std::map<int, sf::IntRect> readEntityDefinitionTileRects(const SimpleJson::Value& root)
-{
-    std::map<int, sf::IntRect> rects;
-    for (const SimpleJson::Value& entityDef : root.get("defs").get("entities").asArray())
+    std::map<int, TilesetCollisionInfo> result;
+    for (const SimpleJson::Value& tileset :
+         root.get("defs").get("tilesets").asArray())
     {
-        const int uid = entityDef.get("uid").asInt(-1);
-        const SimpleJson::Value& tileRect = entityDef.get("tileRect");
-        if (uid >= 0 && tileRect.isObject())
+        const int gridSize = tileset.get("tileGridSize").asInt(0);
+        const int columns = tileset.get("__cWid").asInt(0);
+        if (gridSize <= 0 || columns <= 0)
         {
-            rects[uid] = readTileRect(tileRect);
+            continue;
+        }
+
+        TilesetCollisionInfo info;
+        info.gridSize = gridSize;
+        info.columns = columns;
+        info.spacing = tileset.get("spacing").asInt(0);
+        info.padding = tileset.get("padding").asInt(0);
+        for (const SimpleJson::Value& tag :
+             tileset.get("enumTags").asArray())
+        {
+            if (tag.get("enumValueId").asStringOr("") != "Collision")
+            {
+                continue;
+            }
+            for (const SimpleJson::Value& tileId :
+                 tag.get("tileIds").asArray())
+            {
+                info.tileIds.insert(tileId.asInt(-1));
+            }
+        }
+
+        if (!info.tileIds.empty())
+        {
+            result[tileset.get("uid").asInt(-1)] = std::move(info);
         }
     }
-    return rects;
+    return result;
 }
 
-CollisionArea fallbackEntityCollision(const sf::IntRect& tileRect)
+std::vector<EntityCollisionCell> readEntityCollisionCells(
+    const SimpleJson::Value& entity,
+    const std::map<int, TilesetCollisionInfo>& collisionTilesets)
 {
-    const float width = static_cast<float>(tileRect.size.x);
-    const float height = static_cast<float>(tileRect.size.y);
-    return {CollisionShape::Rectangle, {{width * 0.35f, height * 0.75f}, {width * 0.3f, height * 0.18f}}};
-}
-
-const char* collisionShapeName(CollisionShape shape)
-{
-    switch (shape)
+    std::vector<EntityCollisionCell> result;
+    const SimpleJson::Value& tile = entity.get("__tile");
+    if (!tile.isObject())
     {
-    case CollisionShape::Rectangle:
-        return "rectangle";
-    case CollisionShape::Ellipse:
-        return "ellipse";
+        return result;
     }
 
-    return "unknown";
-}
+    const auto collision = collisionTilesets.find(
+        tile.get("tilesetUid").asInt(-1));
+    if (collision == collisionTilesets.end())
+    {
+        return result;
+    }
 
-CollisionArea ellipseColliderFromFrameMargins(
-    const sf::IntRect& entityTileRect,
-    sf::Vector2f frameSize,
-    CollisionMargins margins)
-{
-    const sf::Vector2f spawnVisualSize{
-        static_cast<float>(entityTileRect.size.x),
-        static_cast<float>(entityTileRect.size.y),
+    const int sourceX = tile.get("x").asInt(0);
+    const int sourceY = tile.get("y").asInt(0);
+    const int sourceWidth = tile.get("w").asInt(0);
+    const int sourceHeight = tile.get("h").asInt(0);
+    if (sourceWidth <= 0 || sourceHeight <= 0)
+    {
+        return result;
+    }
+
+    const sf::Vector2f displaySize{
+        static_cast<float>(entity.get("width").asInt(sourceWidth)),
+        static_cast<float>(entity.get("height").asInt(sourceHeight)),
     };
-    const sf::Vector2f centeredFrameOffset{
-        (frameSize.x - spawnVisualSize.x) * 0.5f,
-        (frameSize.y - spawnVisualSize.y) * 0.5f,
+    const sf::Vector2f scale{
+        displaySize.x / static_cast<float>(sourceWidth),
+        displaySize.y / static_cast<float>(sourceHeight),
+    };
+    const sf::Vector2f pivot = arrayVector2f(entity.get("__pivot"));
+    const sf::Vector2f pivotPixels{
+        std::round(pivot.x * displaySize.x),
+        std::round(pivot.y * displaySize.y),
     };
 
-    return {
-        CollisionShape::Ellipse,
+    const TilesetCollisionInfo& info = collision->second;
+    result.reserve(info.tileIds.size());
+    for (const int tileId : info.tileIds)
+    {
+        if (tileId < 0)
         {
-            {margins.left - centeredFrameOffset.x, margins.top - centeredFrameOffset.y},
-            {frameSize.x - margins.left - margins.right, frameSize.y - margins.top - margins.bottom},
-        },
-    };
-}
-
-CollisionArea ellipseColliderFromCenterAndRadii(sf::Vector2f localCenter, sf::Vector2f radii)
-{
-    return {
-        CollisionShape::Ellipse,
+            continue;
+        }
+        const int column = tileId % info.columns;
+        const int row = tileId / info.columns;
+        const int tileX =
+            info.padding + column * (info.gridSize + info.spacing);
+        const int tileY =
+            info.padding + row * (info.gridSize + info.spacing);
+        if (tileX < sourceX || tileY < sourceY ||
+            tileX + info.gridSize > sourceX + sourceWidth ||
+            tileY + info.gridSize > sourceY + sourceHeight)
         {
-            {localCenter.x - radii.x, localCenter.y - radii.y},
-            {radii.x * 2.0f, radii.y * 2.0f},
-        },
-    };
+            continue;
+        }
+
+        result.push_back(
+            {
+                {
+                    static_cast<float>(tileX - sourceX) * scale.x -
+                        pivotPixels.x,
+                    static_cast<float>(tileY - sourceY) * scale.y -
+                        pivotPixels.y,
+                },
+                {
+                    static_cast<float>(info.gridSize) * scale.x,
+                    static_cast<float>(info.gridSize) * scale.y,
+                },
+            });
+    }
+    return result;
 }
 
-CollisionArea ellipseColliderFromBottomOffsetAndRadii(
-    const sf::IntRect& entityTileRect,
-    sf::Vector2f bottomOffset,
-    sf::Vector2f radii)
-{
-    const float height = static_cast<float>(entityTileRect.size.y);
-    return ellipseColliderFromCenterAndRadii({bottomOffset.x, height - bottomOffset.y}, radii);
-}
-
-CollisionArea castleCollider(const sf::IntRect& entityTileRect)
-{
-    constexpr float centerX = 160.0f;
-    constexpr float bottomOffsetY = 64.0f;
-    constexpr float radiusX = 144.0f;
-    constexpr float radiusY = 64.0f;
-    return ellipseColliderFromBottomOffsetAndRadii(entityTileRect, {centerX, bottomOffsetY}, {radiusX, radiusY});
-}
-
-CollisionArea collisionAreaForEntity(
+std::string readEntityStringField(
+    const SimpleJson::Value& entity,
     const std::string& identifier,
-    const sf::IntRect& entityTileRect,
-    sf::Vector2f pivot,
-    sf::Vector2f scale)
+    const std::string& fallback)
 {
-    if (identifier == "Hero")
+    for (const SimpleJson::Value& field :
+         entity.get("fieldInstances").asArray())
     {
-        // Gameplay position is the LDtk pivot/standing point. Keep the Hero
-        // ellipse exactly 48x32 world pixels and centered on that point.
-        return {
-            CollisionShape::Ellipse,
-            {{-24.0f, -16.0f}, {48.0f, 32.0f}},
-        };
+        if (field.get("__identifier").asStringOr("") == identifier)
+        {
+            return field.get("__value").asStringOr(fallback);
+        }
     }
-
-    // Ramp entities currently retain only their authored point/line data.
-    // They have no entity collider until the mechanic is rebuilt.
-    if (startsWith(identifier, "Ramp"))
-    {
-        return {};
-    }
-
-    CollisionArea collision;
-    if (identifier == "AI_Unit")
-    {
-        collision = ellipseColliderFromFrameMargins(entityTileRect, {192.0f, 192.0f}, {72.0f, 72.0f, 112.0f, 48.0f});
-    }
-    else if (identifier == "Sheep")
-    {
-        collision = ellipseColliderFromFrameMargins(entityTileRect, {128.0f, 128.0f}, {44.0f, 44.0f, 64.0f, 44.0f});
-    }
-    else if (identifier == "Tree")
-    {
-        collision = ellipseColliderFromFrameMargins(entityTileRect, {192.0f, 256.0f}, {64.0f, 64.0f, 208.0f, 16.0f});
-    }
-    else if (identifier == "Castle")
-    {
-        collision = castleCollider(entityTileRect);
-    }
-    else
-    {
-        collision = fallbackEntityCollision(entityTileRect);
-    }
-
-    const sf::Vector2f sourcePivot{
-        std::round(pivot.x * static_cast<float>(entityTileRect.size.x)),
-        std::round(pivot.y * static_cast<float>(entityTileRect.size.y)),
-    };
-    collision.localRect.position = {
-        (collision.localRect.position.x - sourcePivot.x) * scale.x,
-        (collision.localRect.position.y - sourcePivot.y) * scale.y,
-    };
-    collision.localRect.size = {
-        collision.localRect.size.x * scale.x,
-        collision.localRect.size.y * scale.y,
-    };
-    return collision;
+    return fallback;
 }
 
-std::optional<RampPointData> makeRampPointData(
-    const std::string& identifier,
-    const sf::IntRect& entityTileRect)
+sf::Vector2f readEntityPosition(const SimpleJson::Value& entity);
+
+RampGeometry makeRampGeometry(
+    const SimpleJson::Value& entity,
+    int lowerLevel)
 {
-    if (identifier != "Ramp" || entityTileRect.size.x <= 0 || entityTileRect.size.y <= 0)
-    {
-        return std::nullopt;
-    }
-
-    constexpr float rampEdgeSpacing = 64.0f;
-    const float width = static_cast<float>(entityTileRect.size.x);
-    const float height = static_cast<float>(entityTileRect.size.y);
-    const float edgeSpacing = std::min(rampEdgeSpacing, height);
-    const float offsetY = height - edgeSpacing;
-
-    const sf::Vector2f upperRight{width, 0.0f};
-    const sf::Vector2f lowerRight{width, edgeSpacing};
-    const sf::Vector2f lowerLeft{0.0f, height};
-    const sf::Vector2f upperLeft{0.0f, offsetY};
-
-    return RampPointData{
-        LineSegment{upperLeft, upperRight},
-        LineSegment{lowerLeft, lowerRight},
-        LineSegment{upperLeft, lowerLeft},
-        LineSegment{upperRight, lowerRight},
-        LineSegment{{0.0f, offsetY}, {width, offsetY}},
-        LineSegment{{0.0f, height}, {width, height}},
+    const sf::Vector2f position = readEntityPosition(entity);
+    const sf::Vector2f size{
+        static_cast<float>(entity.get("width").asInt(0)),
+        static_cast<float>(entity.get("height").asInt(0)),
     };
+    const sf::Vector2f pivot = arrayVector2f(entity.get("__pivot"));
+    const sf::Vector2f topLeft = position - sf::Vector2f{
+        std::round(pivot.x * size.x),
+        std::round(pivot.y * size.y),
+    };
+    const RampDirection direction =
+        toLower(readEntityStringField(entity, "Direction", "right")) ==
+                "left"
+            ? RampDirection::Left
+            : RampDirection::Right;
+
+    const auto toWorld = [topLeft, size, direction](sf::Vector2f local)
+    {
+        if (direction == RampDirection::Left)
+        {
+            local.x = size.x - local.x;
+        }
+        return topLeft + local;
+    };
+    const float middleY = size.y * 0.5f;
+
+    RampGeometry result;
+    result.instanceId = entity.get("iid").asStringOr("");
+    result.lowerLevel = lowerLevel;
+    result.direction = direction;
+    result.upperSide = {
+        toWorld({0.0f, middleY}),
+        toWorld({size.x, 0.0f}),
+    };
+    result.lowerSide = {
+        toWorld({0.0f, size.y}),
+        toWorld({size.x, middleY}),
+    };
+    result.lowerPortal = {
+        result.upperSide.start,
+        result.lowerSide.start,
+    };
+    result.upperPortal = {
+        result.upperSide.end,
+        result.lowerSide.end,
+    };
+    result.collisionLevelBoundary = {
+        toWorld({size.x * 0.5f, 0.0f}),
+        toWorld({size.x * 0.5f, size.y}),
+    };
+    result.backBarrier = {
+        toWorld({0.0f, middleY}),
+        toWorld({size.x, middleY}),
+    };
+    result.frontBarrier = {
+        toWorld({0.0f, size.y}),
+        toWorld({size.x, size.y}),
+    };
+    return result;
 }
 
 std::map<int, LayerDefInfo> readLayerDefs(const SimpleJson::Value& root)
@@ -459,101 +469,132 @@ sf::Vector2f readEntityPosition(const SimpleJson::Value& entity)
                : arrayVector2f(entity.get("px"));
 }
 
-sf::Vector2f readEntityScale(
-    const SimpleJson::Value& entity,
-    const sf::IntRect& entityRect,
-    sf::Vector2f fallback)
+void assignOnRampProtectedCells(
+    const SimpleJson::Value& root,
+    MapRuntime& map)
 {
-    if (entityRect.size.x <= 0 || entityRect.size.y <= 0)
+    if (root.get("levels").asArray().empty() || map.gridSize <= 0)
     {
-        return fallback;
+        return;
     }
 
-    const int entityWidth = entity.get("width").asInt(entityRect.size.x);
-    const int entityHeight = entity.get("height").asInt(entityRect.size.y);
-    if (entityWidth == entityRect.size.x && entityHeight == entityRect.size.y)
-    {
-        return fallback;
-    }
-
-    return {
-        static_cast<float>(entityWidth) / static_cast<float>(entityRect.size.x),
-        static_cast<float>(entityHeight) / static_cast<float>(entityRect.size.y),
+    const SimpleJson::Value& level = root.get("levels").asArray().front();
+    const sf::Vector2f levelOffset{
+        static_cast<float>(level.get("worldX").asInt(0)),
+        static_cast<float>(level.get("worldY").asInt(0)),
     };
-}
-
-sf::Vector2f readEntityPivot(const SimpleJson::Value& entity)
-{
-    return arrayVector2f(entity.get("__pivot"));
-}
-
-std::vector<sf::Vector2f> readMoveTargets(
-    const SimpleJson::Value& entity,
-    int entityLayerGridSize)
-{
-    std::vector<sf::Vector2f> targets;
-    if (entityLayerGridSize <= 0)
+    std::vector<GridCell> authoredCells;
+    for (const SimpleJson::Value& layer :
+         level.get("layerInstances").asArray())
     {
-        return targets;
-    }
-
-    for (const SimpleJson::Value& field : entity.get("fieldInstances").asArray())
-    {
-        if (field.get("__identifier").asStringOr("") != "MovesTo")
+        if (layer.get("__identifier").asStringOr("") != "OnRampP1")
         {
             continue;
         }
 
-        for (const SimpleJson::Value& point : field.get("__value").asArray())
+        const sf::Vector2f layerOffset = levelOffset + sf::Vector2f{
+            static_cast<float>(layer.get("__pxTotalOffsetX").asInt(0)),
+            static_cast<float>(layer.get("__pxTotalOffsetY").asInt(0)),
+        };
+        const auto appendCell = [&](const SimpleJson::Value& tile)
         {
-            targets.push_back(
-                {
-                    static_cast<float>(point.get("cx").asInt() * entityLayerGridSize),
-                    static_cast<float>(point.get("cy").asInt() * entityLayerGridSize),
-                });
+            const sf::Vector2f world =
+                layerOffset + arrayVector2f(tile.get("px"));
+            const GridCell cell{
+                static_cast<int>(std::floor(world.x / map.gridSize)),
+                static_cast<int>(std::floor(world.y / map.gridSize)),
+            };
+            if (std::find(
+                    authoredCells.begin(),
+                    authoredCells.end(),
+                    cell) == authoredCells.end())
+            {
+                authoredCells.push_back(cell);
+            }
+        };
+        for (const SimpleJson::Value& tile :
+             layer.get("autoLayerTiles").asArray())
+        {
+            appendCell(tile);
         }
-        break;
+        for (const SimpleJson::Value& tile :
+             layer.get("gridTiles").asArray())
+        {
+            appendCell(tile);
+        }
     }
-    return targets;
-}
 
-sf::IntRect readEntityTileRect(
-    const SimpleJson::Value& entity,
-    const std::map<int, sf::IntRect>& entityTileRects)
-{
-    const int defUid = entity.get("defUid").asInt(-1);
-    if (const SimpleJson::Value& tile = entity.get("__tile"); tile.isObject())
+    const auto adjacent = [](GridCell lhs, GridCell rhs)
     {
-        return readTileRect(tile);
-    }
+        return std::abs(lhs.x - rhs.x) + std::abs(lhs.y - rhs.y) == 1;
+    };
+    for (RampGeometry& ramp : map.ramps)
+    {
+        const sf::Vector2f entrance =
+            (ramp.lowerPortal.start + ramp.lowerPortal.end) * 0.5f;
+        const GridCell seed{
+            static_cast<int>(std::floor(entrance.x / map.gridSize)),
+            static_cast<int>(std::floor(entrance.y / map.gridSize)),
+        };
+        const auto seedFound = std::find(
+            authoredCells.begin(),
+            authoredCells.end(),
+            seed);
+        if (seedFound == authoredCells.end())
+        {
+            continue;
+        }
 
-    const auto rectFound = entityTileRects.find(defUid);
-    return rectFound != entityTileRects.end() ? rectFound->second : sf::IntRect{};
+        std::vector<bool> visited(authoredCells.size(), false);
+        std::queue<std::size_t> pending;
+        const std::size_t seedIndex = static_cast<std::size_t>(
+            std::distance(authoredCells.begin(), seedFound));
+        pending.push(seedIndex);
+        visited[seedIndex] = true;
+        while (!pending.empty())
+        {
+            const std::size_t current = pending.front();
+            pending.pop();
+            ramp.protectedUpperCells.push_back(authoredCells[current]);
+
+            for (std::size_t candidate = 0;
+                 candidate < authoredCells.size();
+                 ++candidate)
+            {
+                if (!visited[candidate] &&
+                    adjacent(authoredCells[current], authoredCells[candidate]))
+                {
+                    visited[candidate] = true;
+                    pending.push(candidate);
+                }
+            }
+        }
+    }
 }
 
 bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, MapRuntime& outMap)
 {
-    const auto entityTileRects = readEntityDefinitionTileRects(root);
-
     if (root.get("levels").asArray().empty())
     {
         return false;
     }
 
     int heroCount = 0;
+    const std::map<int, TilesetCollisionInfo> collisionTilesets =
+        readCollisionTilesets(root);
     const SimpleJson::Value& levelJson = root.get("levels").asArray().front();
     const SimpleJson::Value::Array& layerInstances = levelJson.get("layerInstances").asArray();
 
     for (std::size_t layerIndex = 0; layerIndex < layerInstances.size(); ++layerIndex)
     {
         const SimpleJson::Value& layerInstance = layerInstances[layerIndex];
-        if (layerInstance.get("__type").asString() != "Entities" || !layerInstance.get("entityInstances").isArray())
+        if (!layerInstance.get("entityInstances").isArray() ||
+            layerInstance.get("entityInstances").asArray().empty())
         {
             continue;
         }
 
         const int entityLevel = inferLayerLevelFromStack(layerInstances, layerIndex);
-        const int entityLayerGridSize = layerInstance.get("__gridSize").asInt(1);
         const std::string entityLayerIdentifier = layerInstance.get("__identifier").asString();
         std::cout << "[LDtk] Entity layer " << entityLayerIdentifier << " assigned to Level_" << entityLevel << "\n";
         for (const SimpleJson::Value& entity : layerInstance.get("entityInstances").asArray())
@@ -570,17 +611,6 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                 outHeroSpawn.position = readEntityPosition(entity);
                 outHeroSpawn.instanceId = entity.get("iid").asStringOr("");
                 outHeroSpawn.currentLevel = entityLevel;
-                const sf::IntRect entityRect = readEntityTileRect(entity, entityTileRects);
-                const sf::Vector2f entityPivot = readEntityPivot(entity);
-                outHeroSpawn.geometryScale =
-                    readEntityScale(entity, entityRect, outHeroSpawn.geometryScale);
-                const CollisionArea collision = collisionAreaForEntity(
-                    identifier,
-                    entityRect,
-                    entityPivot,
-                    outHeroSpawn.geometryScale);
-                outHeroSpawn.collisionShape = collision.shape;
-                outHeroSpawn.collisionLocalRect = collision.localRect;
                 continue;
             }
 
@@ -589,25 +619,13 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
             spawn.identifier = identifier;
             spawn.position = readEntityPosition(entity);
             spawn.currentLevel = entityLevel;
-            spawn.moveTargets = readMoveTargets(entity, entityLayerGridSize);
-            const sf::IntRect entityRect = readEntityTileRect(entity, entityTileRects);
-            const sf::Vector2f entityPivot = readEntityPivot(entity);
-            spawn.geometryScale = readEntityScale(entity, entityRect, spawn.geometryScale);
-            spawn.visualLocalOrigin = {
-                -entityPivot.x * static_cast<float>(entityRect.size.x),
-                -entityPivot.y * static_cast<float>(entityRect.size.y),
-            };
-            spawn.rampPoints = makeRampPointData(
-                spawn.identifier,
-                entityRect);
-            spawn.blocksMovement = !startsWith(spawn.identifier, "Ramp");
-            const CollisionArea collision = collisionAreaForEntity(
-                spawn.identifier,
-                entityRect,
-                entityPivot,
-                spawn.geometryScale);
-            spawn.collisionShape = collision.shape;
-            spawn.collisionLocalRect = collision.localRect;
+            spawn.collisionCells =
+                readEntityCollisionCells(entity, collisionTilesets);
+            if (identifier == "Ramp")
+            {
+                outMap.ramps.push_back(
+                    makeRampGeometry(entity, entityLevel));
+            }
             outMap.entitySpawns.push_back(std::move(spawn));
         }
     }
@@ -619,20 +637,14 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
     }
 
     std::cout << "[LDtk] Hero spawn=(" << outHeroSpawn.position.x << ", " << outHeroSpawn.position.y << ")\n";
-    std::cout << "[LDtk] Hero collision shape=" << collisionShapeName(outHeroSpawn.collisionShape) << " local rect=("
-              << outHeroSpawn.collisionLocalRect.position.x << ", "
-              << outHeroSpawn.collisionLocalRect.position.y << ", " << outHeroSpawn.collisionLocalRect.size.x
-              << ", " << outHeroSpawn.collisionLocalRect.size.y << ")\n";
     std::cout << "[LDtk] Static entity spawns=" << outMap.entitySpawns.size() << "\n";
+    std::cout << "[LDtk] Ramp geometries=" << outMap.ramps.size() << "\n";
     for (const EntitySpawn& spawn : outMap.entitySpawns)
     {
         std::cout << "[LDtk] Entity " << spawn.identifier << " level=" << spawn.currentLevel << " position=("
-                  << spawn.position.x << ", " << spawn.position.y << ") collision shape="
-                  << collisionShapeName(spawn.collisionShape) << " local rect=("
-                  << spawn.collisionLocalRect.position.x << ", " << spawn.collisionLocalRect.position.y << ", "
-                  << spawn.collisionLocalRect.size.x << ", " << spawn.collisionLocalRect.size.y << ")"
-                  << " rampPoints=" << (spawn.rampPoints ? "yes" : "no")
-                  << " blocksMovement=" << (spawn.blocksMovement ? "yes" : "no") << "\n";
+                  << spawn.position.x << ", " << spawn.position.y
+                  << ") collisionCells=" << spawn.collisionCells.size()
+                  << "\n";
     }
     return true;
 }
@@ -644,11 +656,11 @@ void printLevelDebug(const MapRuntime& map)
         const std::size_t walkableCount = std::count_if(
             level.cells.begin(),
             level.cells.end(),
-            [](const TerrainCell& cell) { return TerrainAlgorithms::isWalkable(cell); });
+            [](const TerrainCell& cell) { return cell.role == CellRole::Walkable; });
         const std::size_t wallCount = std::count_if(
             level.cells.begin(),
             level.cells.end(),
-            [](const TerrainCell& cell) { return TerrainAlgorithms::isWall(cell); });
+            [](const TerrainCell& cell) { return cell.role == CellRole::Wall; });
 
         std::cout << "[LDtk] " << level.identifier << ": width=" << level.width << " height=" << level.height
                   << " gridSize=" << level.gridSize << " walkable=" << walkableCount << " walls=" << wallCount
@@ -691,7 +703,7 @@ bool LdtkWorldLoader::loadFromFile(const std::string& path, MapRuntime& outMap, 
         return false;
     }
 
-    TerrainAlgorithms::buildCollisionMasks(outMap);
+    assignOnRampProtectedCells(root, outMap);
 
     return true;
 }

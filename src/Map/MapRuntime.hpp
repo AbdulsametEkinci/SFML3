@@ -1,10 +1,8 @@
 #pragma once
 
-#include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 
 #include <cstddef>
-#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -16,16 +14,10 @@ enum class CellRole
     Wall
 };
 
-enum class CollisionShape
+enum class RampDirection
 {
-    Rectangle,
-    Ellipse
-};
-
-struct GridPos
-{
-    int x = 0;
-    int y = 0;
+    Right,
+    Left
 };
 
 struct LineSegment
@@ -34,22 +26,31 @@ struct LineSegment
     sf::Vector2f end;
 };
 
-// Authoring data only. These lines describe the Ramp sprite in local space;
-// they do not participate in collision, movement, level transitions or sort.
-struct RampPointData
+struct GridCell
 {
-    LineSegment sideA;
-    LineSegment sideB;
-    LineSegment entrance;
-    LineSegment exit;
-    LineSegment offset;
-    LineSegment ground;
+    int x = 0;
+    int y = 0;
 };
 
-inline bool operator==(const GridPos& lhs, const GridPos& rhs)
+inline bool operator==(const GridCell& lhs, const GridCell& rhs)
 {
     return lhs.x == rhs.x && lhs.y == rhs.y;
 }
+
+struct RampGeometry
+{
+    std::string instanceId;
+    int lowerLevel = 0;
+    RampDirection direction = RampDirection::Right;
+    LineSegment upperSide;
+    LineSegment lowerSide;
+    LineSegment lowerPortal;
+    LineSegment upperPortal;
+    LineSegment collisionLevelBoundary;
+    LineSegment backBarrier;
+    LineSegment frontBarrier;
+    std::vector<GridCell> protectedUpperCells;
+};
 
 struct TerrainCell
 {
@@ -92,12 +93,10 @@ struct TerrainLevel
     }
 };
 
-struct CollisionMask
+struct EntityCollisionCell
 {
-    int width = 0;
-    int height = 0;
-    std::vector<bool> walkable;
-    std::vector<bool> blocked;
+    sf::Vector2f localPosition;
+    sf::Vector2f size;
 };
 
 struct EntitySpawn
@@ -106,13 +105,7 @@ struct EntitySpawn
     std::string identifier;
     sf::Vector2f position;
     int currentLevel = 0;
-    std::vector<sf::Vector2f> moveTargets;
-    sf::Vector2f geometryScale{1.0f, 1.0f};
-    sf::Vector2f visualLocalOrigin;
-    CollisionShape collisionShape = CollisionShape::Rectangle;
-    sf::FloatRect collisionLocalRect{{0.0f, 0.0f}, {0.0f, 0.0f}};
-    std::optional<RampPointData> rampPoints;
-    bool blocksMovement = true;
+    std::vector<EntityCollisionCell> collisionCells;
 };
 
 struct MapRuntime
@@ -122,8 +115,8 @@ struct MapRuntime
     int gridSize = 64;
 
     std::vector<TerrainLevel> levels;
-    std::vector<CollisionMask> collisionMasks;
     std::vector<EntitySpawn> entitySpawns;
+    std::vector<RampGeometry> ramps;
 };
 
 struct HeroSpawn
@@ -131,7 +124,4 @@ struct HeroSpawn
     std::string instanceId;
     sf::Vector2f position;
     int currentLevel = 0;
-    sf::Vector2f geometryScale{1.0f, 1.0f};
-    CollisionShape collisionShape = CollisionShape::Ellipse;
-    sf::FloatRect collisionLocalRect{{-24.0f, -16.0f}, {48.0f, 32.0f}};
 };

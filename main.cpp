@@ -1,7 +1,5 @@
 #include "src/Core/GameManager.hpp"
 #include "src/Map/LdtkWorldLoader.hpp"
-#include "tests/FrameRenderPlannerTests.hpp"
-#include "tests/TerrainSortLayoutTests.hpp"
 
 #include <SFML/Graphics.hpp>
 
@@ -47,54 +45,6 @@ int main(int argc, char** argv)
         HeroSpawn heroSpawn;
         return LdtkWorldLoader{}.loadFromFile("Assets/map.ldtk", map, heroSpawn) ? 0 : 1;
     }
-    if (command == "--validate-terrain-sort")
-    {
-        return runTerrainSortLayoutTests() ? 0 : 1;
-    }
-    if (command == "--validate-frame-sort")
-    {
-        return runFrameRenderPlannerTests() ? 0 : 1;
-    }
-    if (command == "--validate-runtime")
-    {
-        GameManager game;
-        if (!game.initialize())
-        {
-            return 1;
-        }
-
-        sf::RenderTexture target(
-            {
-                static_cast<unsigned int>(game.scenePixelWidth()),
-                static_cast<unsigned int>(game.scenePixelHeight()),
-            });
-        target.clear(sf::Color(64, 70, 91));
-        game.update(1.0f / 60.0f);
-        game.render(target);
-        target.display();
-        return 0;
-    }
-    if (command == "--capture-frame")
-    {
-        GameManager game;
-        if (!game.initialize())
-        {
-            return 1;
-        }
-
-        sf::RenderTexture target(
-            {
-                static_cast<unsigned int>(game.scenePixelWidth()),
-                static_cast<unsigned int>(game.scenePixelHeight()),
-            });
-        target.clear(sf::Color(64, 70, 91));
-        game.render(target);
-        target.display();
-        return target.getTexture().copyToImage().saveToFile("x64/Debug/render-test.png")
-                   ? 0
-                   : 1;
-    }
-
     GameManager game;
     if (!game.initialize())
     {
@@ -102,8 +52,8 @@ int main(int argc, char** argv)
     }
 
     sf::RenderWindow window(
-        sf::VideoMode({1600, 976}),
-        "LDtk Wall-Band Sorting Test");
+        sf::VideoMode({1920, 1080}),
+        "SFML3 Level Render");
     window.setFramerateLimit(120);
     window.setView(
         sf::View(

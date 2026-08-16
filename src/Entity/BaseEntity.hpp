@@ -1,9 +1,11 @@
 #pragma once
 
-#include "../Map/MapRuntime.hpp"
+#include "Collider.hpp"
 
-#include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
+
+#include <optional>
+#include <string>
 
 class BaseEntity
 {
@@ -14,16 +16,23 @@ public:
 
     [[nodiscard]] sf::Vector2f getPosition() const;
     void setPosition(sf::Vector2f position);
-    [[nodiscard]] int getCollisionLevel() const;
-    void setCollisionLevel(int level);
-
-    [[nodiscard]] virtual sf::FloatRect getWorldCollisionRect() const = 0;
-    [[nodiscard]] virtual CollisionShape getCollisionShape() const = 0;
-    [[nodiscard]] virtual int getCurrentLevel() const = 0;
-    virtual void setCurrentLevel(int level) = 0;
-    [[nodiscard]] virtual bool blocksMovement() const = 0;
+    [[nodiscard]] int getCurrentLevel() const;
+    void setCurrentLevel(int level);
+    [[nodiscard]] const std::optional<EllipseCollider>& getCollider() const;
+    [[nodiscard]] const std::optional<TileMaskCollider>&
+    getTileMaskCollider() const;
+    [[nodiscard]] const std::optional<std::string>& getActiveRampId() const;
+    void setActiveRampId(std::optional<std::string> rampId);
 
 protected:
+    void setCollider(EllipseCollider collider);
+    void setTileMaskCollider(TileMaskCollider collider);
+
     sf::Vector2f m_position;
-    int m_collisionLevel = 0;
+    int m_currentLevel = 0;
+
+private:
+    std::optional<EllipseCollider> m_collider;
+    std::optional<TileMaskCollider> m_tileMaskCollider;
+    std::optional<std::string> m_activeRampId;
 };

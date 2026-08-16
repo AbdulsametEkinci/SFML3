@@ -5,10 +5,6 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4B04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
-    </Filter>
     <Filter Include="Source Files\Core">
       <UniqueIdentifier>{8C6F5F5F-1234-4321-8765-ABCDEF123456}</UniqueIdentifier>
     </Filter>
@@ -21,11 +17,15 @@
     <Filter Include="Source Files\Physics">
       <UniqueIdentifier>{D74E4BBD-4BE3-4701-90DE-207D67F5A20C}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Rendering">
+      <UniqueIdentifier>{43D6DC92-CE7A-43D6-ABDB-A4A7B7899B52}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source Files\Utility">
       <UniqueIdentifier>{13B6C6C8-43B3-4F94-B4A4-966EAB066213}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\Rendering">
-      <UniqueIdentifier>{43D6DC92-CE7A-43D6-ABDB-A4A7B7899B52}</UniqueIdentifier>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4B04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
     </Filter>
     <Filter Include="Header Files\Core">
       <UniqueIdentifier>{DA78C6C4-277B-497D-B40B-0586C70D5EA5}</UniqueIdentifier>
@@ -39,219 +39,54 @@
     <Filter Include="Header Files\Physics">
       <UniqueIdentifier>{5BC04F9E-1627-48DB-B4DD-A7D6CA02C92C}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\Utility">
-      <UniqueIdentifier>{D2D26BC6-A8F4-4834-A1D3-6FCE62DCE3F4}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Header Files\Rendering">
       <UniqueIdentifier>{D5037113-4016-4CA2-B9DA-B9F01300FD1D}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Utility">
+      <UniqueIdentifier>{D2D26BC6-A8F4-4834-A1D3-6FCE62DCE3F4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="main.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\GameManager.cpp">
-      <Filter>Source Files\Core</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Entity\BaseEntity.cpp">
-      <Filter>Source Files\Entity</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Entity\CollisionBody.cpp">
-      <Filter>Source Files\Entity</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Entity\EntityFactory.cpp">
-      <Filter>Source Files\Entity</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Entity\Hero.cpp">
-      <Filter>Source Files\Entity</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Entity\SceneEntity.cpp">
-      <Filter>Source Files\Entity</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Entity\WanderController.cpp">
-      <Filter>Source Files\Entity</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Entity\WaypointController.cpp">
-      <Filter>Source Files\Entity</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Map\CollisionMaskBuilder.cpp">
-      <Filter>Source Files\Map</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Map\LdtkPathResolver.cpp">
-      <Filter>Source Files\Map</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Map\LdtkWorldLoader.cpp">
-      <Filter>Source Files\Map</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Map\TerrainAlgorithms.cpp">
-      <Filter>Source Files\Map</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Map\TerrainGeometry.cpp">
-      <Filter>Source Files\Map</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Map\TerrainQueries.cpp">
-      <Filter>Source Files\Map</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Physics\EntityMovementResolver.cpp">
-      <Filter>Source Files\Physics</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Physics\GridCollision.cpp">
-      <Filter>Source Files\Physics</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Utility\SimpleJson.cpp">
-      <Filter>Source Files\Utility</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\TerrainSortLayout.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\FrameRenderPlanner.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\LdtkVisualScene.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\TextureStore.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\WorldRenderer.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\EntityRenderPartBuilder.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\RenderPartPlaneResolver.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\PreparedRenderWorld.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\RenderActorRegistry.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\RenderPlanComposer.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\SfmlDrawExecutor.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\TerrainTilePartitioner.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp">
-      <Filter>Source Files\Rendering</Filter>
-    </ClCompile>
-    <ClCompile Include="tests\FrameRenderPlannerTests.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="tests\TerrainSortLayoutTests.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
+    <ClCompile Include="main.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Core\GameManager.cpp"><Filter>Source Files\Core</Filter></ClCompile>
+    <ClCompile Include="src\Entity\BaseEntity.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
+    <ClCompile Include="src\Entity\EntityFactory.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
+    <ClCompile Include="src\Entity\Hero.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
+    <ClCompile Include="src\Entity\SceneEntity.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
+    <ClCompile Include="src\Map\LdtkPathResolver.cpp"><Filter>Source Files\Map</Filter></ClCompile>
+    <ClCompile Include="src\Map\LdtkWorldLoader.cpp"><Filter>Source Files\Map</Filter></ClCompile>
+    <ClCompile Include="src\Physics\CollisionWorld.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
+    <ClCompile Include="src\Physics\EntityMovementResolver.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
+    <ClCompile Include="src\Physics\RampTraversalSystem.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
+    <ClCompile Include="src\Physics\TerrainCollisionMap.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\RenderQueue.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\RampRenderBuilder.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\RenderScene.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\ShorelineFoamBuilder.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\WorldRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\Utility\SimpleJson.cpp"><Filter>Source Files\Utility</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="src\Core\GameManager.hpp">
-      <Filter>Header Files\Core</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Entity\BaseEntity.hpp">
-      <Filter>Header Files\Entity</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Entity\CollisionBody.hpp">
-      <Filter>Header Files\Entity</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Entity\EntityFactory.hpp">
-      <Filter>Header Files\Entity</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Entity\Hero.hpp">
-      <Filter>Header Files\Entity</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Entity\SceneEntity.hpp">
-      <Filter>Header Files\Entity</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Entity\WanderController.hpp">
-      <Filter>Header Files\Entity</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Entity\WaypointController.hpp">
-      <Filter>Header Files\Entity</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\GeometryUtils.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\LdtkWorldLoader.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\LdtkPathResolver.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\MapRuntime.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\TerrainAlgorithms.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\TerrainBuilders.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\TerrainGeometry.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Map\TerrainQueries.hpp">
-      <Filter>Header Files\Map</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Physics\EntityMovementResolver.hpp">
-      <Filter>Header Files\Physics</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Physics\GridCollision.hpp">
-      <Filter>Header Files\Physics</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Utility\SimpleJson.hpp">
-      <Filter>Header Files\Utility</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\TerrainSortLayout.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\FrameRenderPlanner.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\LdtkVisualScene.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\TextureStore.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\WorldRenderer.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\EntityRenderPartBuilder.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\RenderPartPlaneResolver.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\PreparedRenderWorld.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\RenderActorRegistry.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\RenderPlan.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\RenderPlanComposer.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\SfmlDrawExecutor.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\TerrainTilePartitioner.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp">
-      <Filter>Header Files\Rendering</Filter>
-    </ClInclude>
-    <ClInclude Include="tests\FrameRenderPlannerTests.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="tests\TerrainSortLayoutTests.hpp">
-      <Filter>Header Files</Filter>
-    </ClInclude>
+    <ClInclude Include="src\Core\GameManager.hpp"><Filter>Header Files\Core</Filter></ClInclude>
+    <ClInclude Include="src\Entity\BaseEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\Collider.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\EntityFactory.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\Hero.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\SceneEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Map\LdtkPathResolver.hpp"><Filter>Header Files\Map</Filter></ClInclude>
+    <ClInclude Include="src\Map\LdtkWorldLoader.hpp"><Filter>Header Files\Map</Filter></ClInclude>
+    <ClInclude Include="src\Map\MapRuntime.hpp"><Filter>Header Files\Map</Filter></ClInclude>
+    <ClInclude Include="src\Physics\CollisionWorld.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
+    <ClInclude Include="src\Physics\EntityMovementResolver.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
+    <ClInclude Include="src\Physics\RampTraversalSystem.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
+    <ClInclude Include="src\Physics\TerrainCollisionMap.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\RenderQueue.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\RampRenderBuilder.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\RenderScene.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\ShorelineFoamBuilder.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\WorldRenderer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\Utility\SimpleJson.hpp"><Filter>Header Files\Utility</Filter></ClInclude>
   </ItemGroup>
 </Project>

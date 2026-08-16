@@ -1,0 +1,77 @@
+#pragma once
+
+#include "../Entity/BaseEntity.hpp"
+#include "../Map/MapRuntime.hpp"
+
+#include <SFML/Graphics/Rect.hpp>
+#include <SFML/System/Vector2.hpp>
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace Rendering
+{
+struct TilesetAsset
+{
+    int uid = -1;
+    std::string identifier;
+    std::string path;
+};
+
+struct TerrainTileVisual
+{
+    int level = 0;
+    int tilesetUid = -1;
+    sf::IntRect sourceRect;
+    sf::Vector2f position;
+    bool wall = false;
+    std::size_t stableOrder = 0;
+};
+
+struct EntityVisual
+{
+    std::string instanceId;
+    std::string identifier;
+    int tilesetUid = -1;
+    sf::IntRect sourceRect;
+    sf::Vector2f displaySize;
+    sf::Vector2f pivot;
+    std::size_t stableOrder = 0;
+};
+
+struct OnRampTileGroup
+{
+    std::string rampInstanceId;
+    std::vector<TerrainTileVisual> tiles;
+};
+
+struct RenderActor
+{
+    const BaseEntity* entity = nullptr;
+    std::string instanceId;
+};
+
+struct RenderScene
+{
+    int pixelWidth = 0;
+    int pixelHeight = 0;
+    std::vector<TilesetAsset> tilesets;
+    std::vector<TerrainTileVisual> tiles;
+    std::vector<EntityVisual> entities;
+    std::vector<OnRampTileGroup> onRampTileGroups;
+
+    [[nodiscard]] const EntityVisual* findEntity(const std::string& instanceId) const;
+    [[nodiscard]] const OnRampTileGroup* findOnRampTiles(
+        const std::string& rampInstanceId) const;
+};
+
+class RenderSceneLoader
+{
+public:
+    [[nodiscard]] bool loadFromFile(
+        const std::string& path,
+        const MapRuntime& map,
+        RenderScene& outScene) const;
+};
+}

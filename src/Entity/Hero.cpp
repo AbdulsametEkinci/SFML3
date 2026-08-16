@@ -1,39 +1,14 @@
 #include "Hero.hpp"
 
 Hero::Hero(const HeroSpawn& spawn)
-    : m_collision(spawn.collisionShape, spawn.collisionLocalRect, {1.0f, 1.0f})
 {
     m_position = spawn.position;
     setCurrentLevel(spawn.currentLevel);
+    setCollider({{48.0f, 32.0f}, {}});
 }
 
 void Hero::update(float)
 {
-}
-
-sf::FloatRect Hero::getWorldCollisionRect() const
-{
-    return m_collision.worldRect(m_position);
-}
-
-CollisionShape Hero::getCollisionShape() const
-{
-    return m_collision.shape();
-}
-
-int Hero::getCurrentLevel() const
-{
-    return getCollisionLevel();
-}
-
-void Hero::setCurrentLevel(int level)
-{
-    setCollisionLevel(level);
-}
-
-bool Hero::blocksMovement() const
-{
-    return true;
 }
 
 void Hero::setVelocity(sf::Vector2f velocity)

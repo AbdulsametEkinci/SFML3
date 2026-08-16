@@ -1,8 +1,6 @@
 #include "WorldDebugRenderer.hpp"
 
-#include "EntityRenderPartBuilder.hpp"
-
-#include "../Entity/SceneEntity.hpp"
+#include "ShorelineFoamBuilder.hpp"
 
 #include <SFML/Graphics/CircleShape.hpp>
 #include <SFML/Graphics/ConvexShape.hpp>
@@ -13,136 +11,205 @@
 
 namespace
 {
-constexpr sf::Color collisionColor{50, 220, 255, 210};
-constexpr sf::Color upperOffsetColor{255, 220, 55, 230};
-constexpr sf::Color lowerOffsetColor{255, 80, 220, 230};
-constexpr sf::Color wallOffsetColor{150, 90, 255, 150};
-constexpr sf::Color rampSideColor{60, 230, 255, 235};
-constexpr sf::Color rampMiddleColor{255, 220, 55, 245};
-constexpr sf::Color rampGroundColor{255, 80, 65, 245};
+constexpr sf::Color colliderColor{50, 220, 255, 220};
+constexpr sf::Color activeColliderColor{90, 255, 120, 235};
+constexpr sf::Color tileMaskColliderColor{255, 165, 65, 235};
+constexpr sf::Color rampSideColor{30, 220, 255, 245};
+constexpr sf::Color portalColor{80, 255, 120, 245};
+constexpr sf::Color collisionLevelBoundaryColor{190, 90, 255, 255};
+constexpr sf::Color backBarrierColor{255, 220, 55, 245};
+constexpr sf::Color frontBarrierColor{255, 80, 65, 245};
+constexpr sf::Color protectedCellColor{255, 70, 220, 220};
+constexpr sf::Color foamGroundEdgeColor{80, 235, 255, 235};
+constexpr sf::Color foamWallEdgeColor{255, 155, 60, 235};
 
 void drawLine(
     sf::RenderTarget& target,
-    sf::Vector2f start,
-    sf::Vector2f end,
+    const LineSegment& line,
     sf::Color color)
 {
-    sf::VertexArray line(sf::PrimitiveType::Lines, 2);
-    line[0] = sf::Vertex{start, color};
-    line[1] = sf::Vertex{end, color};
-    target.draw(line);
+    sf::VertexArray vertices(sf::PrimitiveType::Lines, 2);
+    vertices[0] = sf::Vertex{line.start, color};
+    vertices[1] = sf::Vertex{line.end, color};
+    target.draw(vertices);
 }
 
-void drawPoint(sf::RenderTarget& target, sf::Vector2f point, sf::Color color)
+void drawPoint(
+    sf::RenderTarget& target,
+    sf::Vector2f position,
+    sf::Color color)
 {
     constexpr float radius = 3.5f;
-    sf::CircleShape marker(radius);
-    marker.setOrigin({radius, radius});
-    marker.setPosition(point);
-    marker.setFillColor(color);
-    target.draw(marker);
+    sf::CircleShape point(radius);
+    point.setOrigin({radius, radius});
+    point.setPosition(position);
+    point.setFillColor(color);
+    target.draw(point);
 }
 
-void drawCollisionShape(
+void drawEntityCollider(
     sf::RenderTarget& target,
-    const BaseEntity& entity,
-    sf::Color color)
+    const BaseEntity& entity)
 {
-    const sf::FloatRect bounds = entity.getWorldCollisionRect();
-    if (bounds.size.x <= 0.0f || bounds.size.y <= 0.0f)
+    if (entity.getCollider())
     {
-        return;
-    }
-
-    if (entity.getCollisionShape() == CollisionShape::Ellipse)
-    {
+        const EllipseCollider& collider = *entity.getCollider();
+        const sf::FloatRect bounds =
+            collider.boundsAt(entity.getPosition());
         const float diameter = std::max(bounds.size.x, bounds.size.y);
-        if (diameter <= 0.0f)
+        if (diameter > 0.0f)
         {
-            return;
+            const sf::Color color = entity.getActiveRampId()
+                                        ? activeColliderColor
+                                        : colliderColor;
+            sf::CircleShape ellipse(diameter * 0.5f, 40);
+            ellipse.setOrigin({diameter * 0.5f, diameter * 0.5f});
+            ellipse.setPosition(
+                collider.centerAt(entity.getPosition()));
+            ellipse.setScale(
+                {bounds.size.x / diameter, bounds.size.y / diameter});
+            ellipse.setFillColor(
+                sf::Color{color.r, color.g, color.b, 28});
+            ellipse.setOutlineColor(color);
+            ellipse.setOutlineThickness(1.5f);
+            target.draw(ellipse);
+            drawPoint(
+                target,
+                collider.centerAt(entity.getPosition()),
+                color);
         }
+    }
 
-        sf::CircleShape ellipse(diameter * 0.5f, 40);
-        ellipse.setOrigin({diameter * 0.5f, diameter * 0.5f});
-        ellipse.setPosition(
-            bounds.position + sf::Vector2f{bounds.size.x * 0.5f, bounds.size.y * 0.5f});
-        ellipse.setScale({bounds.size.x / diameter, bounds.size.y / diameter});
-        ellipse.setFillColor(sf::Color{color.r, color.g, color.b, 30});
-        ellipse.setOutlineColor(color);
-        ellipse.setOutlineThickness(1.5f);
-        target.draw(ellipse);
+    if (entity.getTileMaskCollider())
+    {
+        for (const RectangleCollider& cell :
+             entity.getTileMaskCollider()->cells)
+        {
+            const sf::FloatRect bounds =
+                cell.boundsAt(entity.getPosition());
+            sf::RectangleShape rectangle(bounds.size);
+            rectangle.setPosition(bounds.position);
+            rectangle.setFillColor(
+                sf::Color{
+                    tileMaskColliderColor.r,
+                    tileMaskColliderColor.g,
+                    tileMaskColliderColor.b,
+                    32});
+            rectangle.setOutlineColor(tileMaskColliderColor);
+            rectangle.setOutlineThickness(1.0f);
+            target.draw(rectangle);
+        }
+        drawPoint(
+            target,
+            entity.getPosition(),
+            tileMaskColliderColor);
+    }
+}
+
+void drawRamp(
+    sf::RenderTarget& target,
+    const RampGeometry& ramp,
+    int gridSize)
+{
+    sf::ConvexShape corridor(4);
+    corridor.setPoint(0, ramp.upperSide.start);
+    corridor.setPoint(1, ramp.upperSide.end);
+    corridor.setPoint(2, ramp.lowerSide.end);
+    corridor.setPoint(3, ramp.lowerSide.start);
+    corridor.setFillColor(sf::Color{30, 180, 255, 24});
+    target.draw(corridor);
+
+    drawLine(target, ramp.upperSide, rampSideColor);
+    drawLine(target, ramp.lowerSide, rampSideColor);
+    drawLine(target, ramp.lowerPortal, portalColor);
+    drawLine(target, ramp.upperPortal, portalColor);
+    drawLine(target, ramp.backBarrier, backBarrierColor);
+    drawLine(target, ramp.frontBarrier, frontBarrierColor);
+    drawLine(
+        target,
+        ramp.collisionLevelBoundary,
+        collisionLevelBoundaryColor);
+    drawPoint(
+        target,
+        (ramp.collisionLevelBoundary.start +
+         ramp.collisionLevelBoundary.end) *
+            0.5f,
+        collisionLevelBoundaryColor);
+
+    for (const GridCell cell : ramp.protectedUpperCells)
+    {
+        sf::RectangleShape marker(
+            {static_cast<float>(gridSize), static_cast<float>(gridSize)});
+        marker.setPosition(
+            {
+                static_cast<float>(cell.x * gridSize),
+                static_cast<float>(cell.y * gridSize),
+            });
+        marker.setFillColor(
+            sf::Color{
+                protectedCellColor.r,
+                protectedCellColor.g,
+                protectedCellColor.b,
+                35});
+        marker.setOutlineColor(protectedCellColor);
+        marker.setOutlineThickness(2.0f);
+        target.draw(marker);
+    }
+}
+
+void drawFoamEdge(
+    sf::RenderTarget& target,
+    const Rendering::ShorelineEdgeCell& edge,
+    int gridSize)
+{
+    if (gridSize <= 0)
+    {
         return;
     }
 
-    sf::RectangleShape rectangle(bounds.size);
-    rectangle.setPosition(bounds.position);
-    rectangle.setFillColor(sf::Color{color.r, color.g, color.b, 25});
-    rectangle.setOutlineColor(color);
-    rectangle.setOutlineThickness(1.5f);
-    target.draw(rectangle);
-}
-
-sf::Color partOffsetColor(Rendering::EntityRenderPartKind kind)
-{
-    switch (kind)
-    {
-    case Rendering::EntityRenderPartKind::Upper:
-        return upperOffsetColor;
-    case Rendering::EntityRenderPartKind::Lower:
-        return lowerOffsetColor;
-    }
-    return upperOffsetColor;
-}
-
-void drawPartOffsets(
-    sf::RenderTarget& target,
-    const std::vector<Rendering::RenderActor>& actors)
-{
-    const Rendering::EntityRenderPartSet partSet =
-        Rendering::EntityRenderPartBuilder{}.build(actors);
-
-    for (const Rendering::EntityRenderPart& part : partSet.parts)
-    {
-        if (!part.actor.visual)
+    const sf::Color edgeColor =
+        edge.kind == Rendering::ShorelineEdgeKind::WallGroup
+            ? foamWallEdgeColor
+            : foamGroundEdgeColor;
+    const sf::Color stampColor{
+        edgeColor.r,
+        edgeColor.g,
+        edgeColor.b,
+        95};
+    const float size = static_cast<float>(gridSize);
+    sf::RectangleShape stamp({size * 3.0f, size * 3.0f});
+    stamp.setPosition(
         {
-            continue;
-        }
+            static_cast<float>((edge.cell.x - 1) * gridSize),
+            static_cast<float>((edge.cell.y - 1) * gridSize),
+        });
+    stamp.setFillColor(sf::Color::Transparent);
+    stamp.setOutlineColor(stampColor);
+    stamp.setOutlineThickness(1.0f);
+    target.draw(stamp);
 
-        const sf::Color color = partOffsetColor(part.kind);
-        const float spriteLeft = part.sortPoint.x - part.localSortOffset.x;
-        const float spriteRight = spriteLeft + part.actor.visual->displaySize.x;
-        drawLine(
-            target,
-            {spriteLeft, part.sortPoint.y},
-            {spriteRight, part.sortPoint.y},
-            color);
-        drawPoint(target, part.sortPoint, color);
-    }
-}
-
-void drawRampPoints(
-    sf::RenderTarget& target,
-    const RampPointData& points)
-{
-    sf::ConvexShape area(4);
-    area.setPoint(0, points.sideA.start);
-    area.setPoint(1, points.sideA.end);
-    area.setPoint(2, points.sideB.end);
-    area.setPoint(3, points.sideB.start);
-    area.setFillColor(sf::Color{50, 180, 255, 24});
-    target.draw(area);
-
-    drawLine(target, points.sideA.start, points.sideA.end, rampSideColor);
-    drawLine(target, points.sideB.start, points.sideB.end, rampSideColor);
-    drawLine(target, points.entrance.start, points.entrance.end, rampSideColor);
-    drawLine(target, points.exit.start, points.exit.end, rampSideColor);
-    drawLine(target, points.offset.start, points.offset.end, rampMiddleColor);
-    drawLine(target, points.ground.start, points.ground.end, rampGroundColor);
-
-    drawPoint(target, points.sideA.start, rampSideColor);
-    drawPoint(target, points.sideA.end, rampSideColor);
-    drawPoint(target, points.sideB.start, rampSideColor);
-    drawPoint(target, points.sideB.end, rampSideColor);
+    sf::RectangleShape center({size, size});
+    center.setPosition(
+        {
+            static_cast<float>(edge.cell.x * gridSize),
+            static_cast<float>(edge.cell.y * gridSize),
+        });
+    center.setFillColor(
+        sf::Color{
+            edgeColor.r,
+            edgeColor.g,
+            edgeColor.b,
+            28});
+    center.setOutlineColor(edgeColor);
+    center.setOutlineThickness(2.0f);
+    target.draw(center);
+    drawPoint(
+        target,
+        {
+            (static_cast<float>(edge.cell.x) + 0.5f) * size,
+            (static_cast<float>(edge.cell.y) + 0.5f) * size,
+        },
+        edgeColor);
 }
 }
 
@@ -150,42 +217,26 @@ namespace Rendering
 {
 void WorldDebugRenderer::draw(
     sf::RenderTarget& target,
-    const TerrainSortLayout& layout,
+    const MapRuntime& map,
     const std::vector<RenderActor>& actors) const
 {
-    for (const WallBand& band : layout.wallBands)
+    for (const ShorelineEdgeCell& edge :
+         ShorelineFoamBuilder{}.findEdgeCells(map))
     {
-        drawLine(
-            target,
-            {band.boundary.leftX, band.boundary.y},
-            {band.boundary.rightX, band.boundary.y},
-            wallOffsetColor);
+        drawFoamEdge(target, edge, map.gridSize);
     }
 
-    drawPartOffsets(target, actors);
+    for (const RampGeometry& ramp : map.ramps)
+    {
+        drawRamp(target, ramp, map.gridSize);
+    }
 
     for (const RenderActor& actor : actors)
     {
-        if (!actor.entity)
+        if (actor.entity)
         {
-            continue;
+            drawEntityCollider(target, *actor.entity);
         }
-
-        drawCollisionShape(target, *actor.entity, collisionColor);
-
-        const auto* sceneEntity = dynamic_cast<const SceneEntity*>(actor.entity);
-        if (!sceneEntity)
-        {
-            continue;
-        }
-
-        const std::optional<RampPointData> points =
-            sceneEntity->getWorldRampPoints();
-        if (!points)
-        {
-            continue;
-        }
-        drawRampPoints(target, *points);
     }
 }
 }

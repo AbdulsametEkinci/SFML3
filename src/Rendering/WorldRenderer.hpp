@@ -1,12 +1,14 @@
 #pragma once
 
-#include "FrameRenderPlanner.hpp"
-#include "PreparedRenderWorld.hpp"
-#include "TextureStore.hpp"
-#include "WorldDebugRenderer.hpp"
+#include "RenderQueue.hpp"
+#include "RenderScene.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
+#include <SFML/Graphics/Texture.hpp>
 
+#include <map>
+#include <memory>
+#include <string>
 #include <vector>
 
 namespace Rendering
@@ -15,27 +17,20 @@ class WorldRenderer
 {
 public:
     [[nodiscard]] bool initialize(
-        const MapRuntime& map,
-        const LdtkVisualScene& visualScene);
+        const std::string& ldtkPath,
+        const MapRuntime& map);
 
     void draw(
         sf::RenderTarget& target,
         const std::vector<RenderActor>& actors) const;
 
-    void drawDebug(
-        sf::RenderTarget& target,
-        const std::vector<RenderActor>& actors) const;
-
-    [[nodiscard]] FrameRenderPlan buildPlan(
-        const std::vector<RenderActor>& actors) const;
-
-    [[nodiscard]] const TerrainSortLayout& layout() const;
-    [[nodiscard]] const TerrainVisualPartition& partition() const;
+    [[nodiscard]] int pixelWidth() const;
+    [[nodiscard]] int pixelHeight() const;
 
 private:
-    TextureStore m_textures;
-    PreparedRenderWorld m_world;
-    int m_gridSize = 64;
-    bool m_initialized = false;
+    [[nodiscard]] const sf::Texture* findTexture(int tilesetUid) const;
+
+    RenderScene m_scene;
+    std::map<int, std::unique_ptr<sf::Texture>> m_textures;
 };
 }
