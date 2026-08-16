@@ -13,6 +13,7 @@ public:
     virtual ~BaseEntity() = default;
 
     virtual void update(float dt) = 0;
+    [[nodiscard]] virtual bool isMovingUnit() const;
 
     [[nodiscard]] sf::Vector2f getPosition() const;
     void setPosition(sf::Vector2f position);

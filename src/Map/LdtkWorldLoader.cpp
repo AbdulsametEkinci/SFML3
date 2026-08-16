@@ -256,6 +256,45 @@ std::string readEntityStringField(
     return fallback;
 }
 
+std::vector<sf::Vector2f> readEntityPointField(
+    const SimpleJson::Value& entity,
+    const std::string& identifier,
+    int gridSize,
+    sf::Vector2f layerOrigin)
+{
+    std::vector<sf::Vector2f> result;
+    if (gridSize <= 0)
+    {
+        return result;
+    }
+
+    for (const SimpleJson::Value& field :
+         entity.get("fieldInstances").asArray())
+    {
+        if (field.get("__identifier").asStringOr("") != identifier)
+        {
+            continue;
+        }
+
+        const float halfGrid = static_cast<float>(gridSize) * 0.5f;
+        for (const SimpleJson::Value& point :
+             field.get("__value").asArray())
+        {
+            result.push_back(
+                layerOrigin + sf::Vector2f{
+                    static_cast<float>(point.get("cx").asInt(0) *
+                                       gridSize) +
+                        halfGrid,
+                    static_cast<float>(point.get("cy").asInt(0) *
+                                       gridSize) +
+                        halfGrid,
+                });
+        }
+        break;
+    }
+    return result;
+}
+
 sf::Vector2f readEntityPosition(const SimpleJson::Value& entity);
 
 RampGeometry makeRampGeometry(
@@ -292,6 +331,7 @@ RampGeometry makeRampGeometry(
     result.instanceId = entity.get("iid").asStringOr("");
     result.lowerLevel = lowerLevel;
     result.direction = direction;
+    result.renderPivot = position;
     result.upperSide = {
         toWorld({0.0f, middleY}),
         toWorld({size.x, 0.0f}),
@@ -319,6 +359,28 @@ RampGeometry makeRampGeometry(
     result.frontBarrier = {
         toWorld({0.0f, size.y}),
         toWorld({size.x, size.y}),
+    };
+
+    // The render mask is a 2x2-grid square centered vertically on the Ramp
+    // pivot with the forward-bottom corner cut away. Entity pixels inside
+    // this polygon can later be replayed in the Ramp's upper render plane.
+    // Keep the mask in world space so rendering and F3 share one geometry.
+    const float maskUnit = middleY;
+    const auto maskPoint =
+        [position, direction](sf::Vector2f local)
+    {
+        if (direction == RampDirection::Left)
+        {
+            local.x = -local.x;
+        }
+        return position + local;
+    };
+    result.renderOcclusionMask = {
+        maskPoint({-maskUnit, -maskUnit}),
+        maskPoint({maskUnit, -maskUnit}),
+        maskPoint({maskUnit, 0.0f}),
+        maskPoint({0.0f, maskUnit}),
+        maskPoint({-maskUnit, maskUnit}),
     };
     return result;
 }
@@ -583,6 +645,10 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
     const std::map<int, TilesetCollisionInfo> collisionTilesets =
         readCollisionTilesets(root);
     const SimpleJson::Value& levelJson = root.get("levels").asArray().front();
+    const sf::Vector2f levelOrigin{
+        static_cast<float>(levelJson.get("worldX").asInt(0)),
+        static_cast<float>(levelJson.get("worldY").asInt(0)),
+    };
     const SimpleJson::Value::Array& layerInstances = levelJson.get("layerInstances").asArray();
 
     for (std::size_t layerIndex = 0; layerIndex < layerInstances.size(); ++layerIndex)
@@ -596,6 +662,14 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
 
         const int entityLevel = inferLayerLevelFromStack(layerInstances, layerIndex);
         const std::string entityLayerIdentifier = layerInstance.get("__identifier").asString();
+        const int entityGridSize = layerInstance.get("__gridSize").asInt(8);
+        const sf::Vector2f layerOrigin =
+            levelOrigin + sf::Vector2f{
+                static_cast<float>(
+                    layerInstance.get("__pxTotalOffsetX").asInt(0)),
+                static_cast<float>(
+                    layerInstance.get("__pxTotalOffsetY").asInt(0)),
+            };
         std::cout << "[LDtk] Entity layer " << entityLayerIdentifier << " assigned to Level_" << entityLevel << "\n";
         for (const SimpleJson::Value& entity : layerInstance.get("entityInstances").asArray())
         {
@@ -621,6 +695,11 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
             spawn.currentLevel = entityLevel;
             spawn.collisionCells =
                 readEntityCollisionCells(entity, collisionTilesets);
+            spawn.movementPoints = readEntityPointField(
+                entity,
+                "Point",
+                entityGridSize,
+                layerOrigin);
             if (identifier == "Ramp")
             {
                 outMap.ramps.push_back(
@@ -644,6 +723,7 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
         std::cout << "[LDtk] Entity " << spawn.identifier << " level=" << spawn.currentLevel << " position=("
                   << spawn.position.x << ", " << spawn.position.y
                   << ") collisionCells=" << spawn.collisionCells.size()
+                  << " movementPoints=" << spawn.movementPoints.size()
                   << "\n";
     }
     return true;

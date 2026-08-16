@@ -33,6 +33,8 @@ bool GameManager::initialize()
 
     m_renderActors.clear();
     m_renderActors.push_back({m_hero.get(), heroSpawn.instanceId});
+    m_collisionEntities.clear();
+    m_collisionEntities.push_back(m_hero.get());
     m_sceneEntities.clear();
     for (const EntitySpawn& spawn : m_map.entitySpawns)
     {
@@ -43,6 +45,7 @@ bool GameManager::initialize()
         }
 
         m_renderActors.push_back({entity.get(), spawn.instanceId});
+        m_collisionEntities.push_back(entity.get());
         m_sceneEntities.push_back(std::move(entity));
     }
 
@@ -111,14 +114,24 @@ void GameManager::update(float dt, sf::Vector2f input)
     const CollisionWorld collisionWorld(
         m_terrainCollision,
         m_map.ramps,
-        m_sceneEntities);
-    EntityMovementResolver(collisionWorld).move(*m_hero, velocity, dt);
+        m_collisionEntities);
+    const EntityMovementResolver movementResolver(collisionWorld);
+    movementResolver.move(*m_hero, velocity, dt);
     m_hero->update(dt);
 
     for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
     {
         if (entity)
         {
+            if (SceneEntity* sceneEntity =
+                    dynamic_cast<SceneEntity*>(entity.get()))
+            {
+                movementResolver.move(
+                    *sceneEntity,
+                    sceneEntity->routeVelocity(dt),
+                    dt,
+                    MovementCollisionResponse::Stop);
+            }
             entity->update(dt);
         }
     }

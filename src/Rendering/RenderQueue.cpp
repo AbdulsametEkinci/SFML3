@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <utility>
@@ -13,20 +14,21 @@ namespace
 {
 constexpr int entityBasePartHeight = 80;
 constexpr int castleBasePartHeight = 128;
+constexpr int tree7BasePartHeight = 88;
+constexpr int tree7TopPartHeight = 80;
 
 int basePartHeightFor(const Rendering::EntityVisual& visual)
 {
-    return visual.identifier == "Castle"
-               ? castleBasePartHeight
-               : entityBasePartHeight;
+    if (visual.identifier == "Castle")
+    {
+        return castleBasePartHeight;
+    }
+    if (visual.identifier == "Tree7")
+    {
+        return tree7BasePartHeight;
+    }
+    return entityBasePartHeight;
 }
-
-enum class EntityPartKind
-{
-    Base,
-    Upper,
-    Composite
-};
 
 struct EntityRenderItem
 {
@@ -35,9 +37,10 @@ struct EntityRenderItem
     std::size_t stableOrder = 0;
     std::vector<Rendering::EntityPartCommand> parts;
     const BaseEntity* owner = nullptr;
-    int ownerLevel = 0;
-    EntityPartKind partKind = EntityPartKind::Composite;
-    std::optional<float> activeRampPivotY;
+    const RampGeometry* activeRamp = nullptr;
+    const RampGeometry* rampMask = nullptr;
+    Rendering::RampMaskMode rampMaskMode =
+        Rendering::RampMaskMode::None;
 };
 
 struct BoundaryItem
@@ -54,21 +57,23 @@ struct BoundaryItem
     const Rendering::TerrainTileVisual* wall = nullptr;
     std::vector<Rendering::EntityPartCommand> parts;
     const BaseEntity* owner = nullptr;
-    int ownerLevel = 0;
-    EntityPartKind partKind = EntityPartKind::Composite;
-    std::optional<float> activeRampPivotY;
+    const RampGeometry* activeRamp = nullptr;
+    const RampGeometry* rampMask = nullptr;
+    Rendering::RampMaskMode rampMaskMode =
+        Rendering::RampMaskMode::None;
 };
 
-std::optional<float> findActiveRampPivotY(
+const RampGeometry* findActiveRamp(
+    const Rendering::RenderScene& scene,
     const BaseEntity& entity,
     const std::vector<Rendering::RenderActor>& actors)
 {
     if (!entity.getActiveRampId())
     {
-        return std::nullopt;
+        return nullptr;
     }
 
-    const auto ramp = std::find_if(
+    const auto actor = std::find_if(
         actors.begin(),
         actors.end(),
         [&entity](const Rendering::RenderActor& actor)
@@ -76,9 +81,13 @@ std::optional<float> findActiveRampPivotY(
             return actor.entity &&
                    actor.instanceId == *entity.getActiveRampId();
         });
-    return ramp != actors.end()
-               ? std::optional<float>{ramp->entity->getPosition().y}
-               : std::nullopt;
+    if (actor == actors.end())
+    {
+        return nullptr;
+    }
+
+    // Ramp geometry exists independently of optional OnRampP1 overlay tiles.
+    return scene.findRamp(*entity.getActiveRampId());
 }
 
 bool normalEntityLess(
@@ -100,8 +109,7 @@ void applyRampEntityPolicy(std::vector<BoundaryItem>& boundary)
         [](const BoundaryItem& item)
         {
             return item.kind == BoundaryItem::Kind::Entity &&
-                   item.owner && item.activeRampPivotY &&
-                   item.partKind != EntityPartKind::Composite;
+                   item.owner && item.activeRamp;
         });
     if (activeFound == boundary.end())
     {
@@ -109,9 +117,8 @@ void applyRampEntityPolicy(std::vector<BoundaryItem>& boundary)
     }
 
     const BaseEntity* activeOwner = activeFound->owner;
-    const int activeLevel = activeFound->ownerLevel;
-    const EntityPartKind activePartKind = activeFound->partKind;
-    const float rampPivotY = *activeFound->activeRampPivotY;
+    const float rampBoundaryY =
+        activeFound->activeRamp->renderPivot.y;
 
     std::vector<std::size_t> participantSlots;
     std::vector<BoundaryItem> normalSide;
@@ -119,16 +126,14 @@ void applyRampEntityPolicy(std::vector<BoundaryItem>& boundary)
     for (std::size_t index = 0; index < boundary.size(); ++index)
     {
         const BoundaryItem& item = boundary[index];
-        if (item.kind != BoundaryItem::Kind::Entity || !item.owner ||
-            item.ownerLevel != activeLevel ||
-            item.partKind != activePartKind)
+        if (item.kind != BoundaryItem::Kind::Entity || !item.owner)
         {
             continue;
         }
 
         participantSlots.push_back(index);
         if (item.owner != activeOwner &&
-            item.owner->getPosition().y > rampPivotY)
+            item.owner->getPosition().y > rampBoundaryY)
         {
             belowRampPivot.push_back(item);
         }
@@ -160,6 +165,114 @@ void applyRampEntityPolicy(std::vector<BoundaryItem>& boundary)
     {
         boundary[participantSlots[index]] = std::move(normalSide[index]);
     }
+}
+
+sf::FloatRect maskBounds(const RampGeometry& ramp)
+{
+    if (ramp.renderOcclusionMask.empty())
+    {
+        return {};
+    }
+
+    float left = ramp.renderOcclusionMask.front().x;
+    float right = left;
+    float top = ramp.renderOcclusionMask.front().y;
+    float bottom = top;
+    for (const sf::Vector2f point : ramp.renderOcclusionMask)
+    {
+        left = std::min(left, point.x);
+        right = std::max(right, point.x);
+        top = std::min(top, point.y);
+        bottom = std::max(bottom, point.y);
+    }
+    return {{left, top}, {right - left, bottom - top}};
+}
+
+sf::FloatRect partBounds(
+    const Rendering::EntityPartCommand& part)
+{
+    const sf::Vector2f opposite{
+        part.position.x +
+            static_cast<float>(part.sourceRect.size.x) * part.scale.x,
+        part.position.y +
+            static_cast<float>(part.sourceRect.size.y) * part.scale.y,
+    };
+    const sf::Vector2f topLeft{
+        std::min(part.position.x, opposite.x),
+        std::min(part.position.y, opposite.y),
+    };
+    const sf::Vector2f bottomRight{
+        std::max(part.position.x, opposite.x),
+        std::max(part.position.y, opposite.y),
+    };
+    return {topLeft, bottomRight - topLeft};
+}
+
+bool intersectsMask(
+    const EntityRenderItem& item,
+    const RampGeometry& ramp)
+{
+    if (ramp.renderOcclusionMask.size() < 3)
+    {
+        return false;
+    }
+
+    const sf::FloatRect bounds = maskBounds(ramp);
+    return std::any_of(
+        item.parts.begin(),
+        item.parts.end(),
+        [&bounds](const Rendering::EntityPartCommand& part)
+        {
+            return partBounds(part).findIntersection(bounds).has_value();
+        });
+}
+
+void appendRampMaskedReplays(std::vector<EntityRenderItem>& items)
+{
+    const std::size_t originalCount = items.size();
+    std::vector<std::size_t> riderIndices;
+    for (std::size_t index = 0; index < originalCount; ++index)
+    {
+        if (items[index].owner && items[index].activeRamp)
+        {
+            riderIndices.push_back(index);
+        }
+    }
+
+    std::vector<EntityRenderItem> replays;
+    for (const std::size_t riderIndex : riderIndices)
+    {
+        const EntityRenderItem& rider = items[riderIndex];
+        const RampGeometry& ramp = *rider.activeRamp;
+        for (std::size_t index = 0; index < originalCount; ++index)
+        {
+            EntityRenderItem& candidate = items[index];
+            if (!candidate.owner || candidate.owner == rider.owner ||
+                candidate.rampMask ||
+                candidate.owner->getCurrentLevel() != ramp.lowerLevel ||
+                candidate.level != ramp.lowerLevel ||
+                candidate.owner->getPosition().y <= ramp.renderPivot.y ||
+                !intersectsMask(candidate, ramp))
+            {
+                continue;
+            }
+
+            EntityRenderItem replay = candidate;
+            replay.level = ramp.lowerLevel + 1;
+            replay.activeRamp = nullptr;
+            replay.rampMask = &ramp;
+            replay.rampMaskMode = Rendering::RampMaskMode::Inside;
+            replays.push_back(std::move(replay));
+
+            candidate.rampMask = &ramp;
+            candidate.rampMaskMode = Rendering::RampMaskMode::Outside;
+        }
+    }
+
+    items.insert(
+        items.end(),
+        std::make_move_iterator(replays.begin()),
+        std::make_move_iterator(replays.end()));
 }
 
 void appendStandardEntityParts(
@@ -205,8 +318,8 @@ void appendStandardEntityParts(
 
         const std::optional<std::string>& activeRampId =
             actor.entity->getActiveRampId();
-        const std::optional<float> rampPivotY =
-            findActiveRampPivotY(*actor.entity, actors);
+        const RampGeometry* activeRamp =
+            findActiveRamp(scene, *actor.entity, actors);
         if (activeRampId)
         {
             std::vector<Rendering::EntityPartCommand> onRampParts;
@@ -245,9 +358,7 @@ void appendStandardEntityParts(
                     visual->stableOrder * 2,
                     std::move(onRampParts),
                     actor.entity,
-                    actor.entity->getCurrentLevel(),
-                    EntityPartKind::Base,
-                    rampPivotY,
+                    activeRamp,
                 });
             continue;
         }
@@ -256,7 +367,12 @@ void appendStandardEntityParts(
             std::min(
                 basePartHeightFor(*visual),
                 visual->sourceRect.size.y);
-        const int p2Height = visual->sourceRect.size.y - p1Height;
+        const int upperHeight = visual->sourceRect.size.y - p1Height;
+        const int p3Height =
+            visual->identifier == "Tree7"
+                ? std::min(tree7TopPartHeight, upperHeight)
+                : 0;
+        const int p2Height = upperHeight - p3Height;
 
         if (p1Height > 0)
         {
@@ -267,14 +383,16 @@ void appendStandardEntityParts(
                     {
                         {
                             visual->sourceRect.position.x,
-                            visual->sourceRect.position.y + p2Height,
+                            visual->sourceRect.position.y +
+                                p3Height + p2Height,
                         },
                         {visual->sourceRect.size.x, p1Height},
                     },
                     {
                         topLeft.x,
                         topLeft.y +
-                            static_cast<float>(p2Height) * scale.y,
+                            static_cast<float>(p3Height + p2Height) *
+                                scale.y,
                     },
                     scale,
                 });
@@ -286,9 +404,7 @@ void appendStandardEntityParts(
                     visual->stableOrder * 2,
                     std::move(p1Parts),
                     actor.entity,
-                    actor.entity->getCurrentLevel(),
-                    EntityPartKind::Base,
-                    std::nullopt,
+                    nullptr,
                 });
         }
 
@@ -297,23 +413,56 @@ void appendStandardEntityParts(
             outItems.push_back(
                 {
                     actor.entity->getCurrentLevel() + 1,
-                    topLeft.y + static_cast<float>(p2Height) * scale.y,
+                    topLeft.y +
+                        static_cast<float>(p3Height + p2Height) *
+                            scale.y,
+                    visual->stableOrder * 2 + 1,
+                    {
+                        {
+                            visual->tilesetUid,
+                            {
+                                {
+                                    visual->sourceRect.position.x,
+                                    visual->sourceRect.position.y +
+                                        p3Height,
+                                },
+                                {visual->sourceRect.size.x, p2Height},
+                            },
+                            {
+                                topLeft.x,
+                                topLeft.y +
+                                    static_cast<float>(p3Height) *
+                                        scale.y,
+                            },
+                            scale,
+                        },
+                    },
+                    actor.entity,
+                    nullptr,
+                });
+        }
+
+        if (p3Height > 0)
+        {
+            outItems.push_back(
+                {
+                    actor.entity->getCurrentLevel() + 2,
+                    topLeft.y +
+                        static_cast<float>(p3Height) * scale.y,
                     visual->stableOrder * 2 + 1,
                     {
                         {
                             visual->tilesetUid,
                             {
                                 visual->sourceRect.position,
-                                {visual->sourceRect.size.x, p2Height},
+                                {visual->sourceRect.size.x, p3Height},
                             },
                             topLeft,
                             scale,
                         },
                     },
                     actor.entity,
-                    actor.entity->getCurrentLevel(),
-                    EntityPartKind::Upper,
-                    std::nullopt,
+                    nullptr,
                 });
         }
     }
@@ -357,9 +506,7 @@ void appendRamps(
                 ramp->stableOrder,
                 ramp->bodyParts,
                 actor.entity,
-                actor.entity->getCurrentLevel(),
-                EntityPartKind::Composite,
-                std::nullopt,
+                nullptr,
             });
         if (ramp->upperWall && ramp->upperWallPart)
         {
@@ -395,6 +542,7 @@ RenderQueue RenderQueueBuilder::build(
         items,
         wallAttachments,
         result.unresolvedActors);
+    appendRampMaskedReplays(items);
 
     int maximumLevel = 0;
     for (const TerrainTileVisual& tile : scene.tiles)
@@ -433,9 +581,9 @@ RenderQueue RenderQueueBuilder::build(
                     nullptr,
                     item.parts,
                     item.owner,
-                    item.ownerLevel,
-                    item.partKind,
-                    item.activeRampPivotY,
+                    item.activeRamp,
+                    item.rampMask,
+                    item.rampMaskMode,
                 });
         }
 
@@ -486,6 +634,8 @@ RenderQueue RenderQueueBuilder::build(
                         : DrawCommandKind::EntityPart,
                     item.wall,
                     item.parts,
+                    item.rampMask,
+                    item.rampMaskMode,
                 });
         }
     }

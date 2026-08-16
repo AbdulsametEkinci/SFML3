@@ -51,9 +51,14 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    sf::ContextSettings contextSettings;
+    contextSettings.stencilBits = 8;
     sf::RenderWindow window(
         sf::VideoMode({1920, 1080}),
-        "SFML3 Level Render");
+        "SFML3 Level Render",
+        sf::Style::Default,
+        sf::State::Windowed,
+        contextSettings);
     window.setFramerateLimit(120);
     window.setView(
         sf::View(

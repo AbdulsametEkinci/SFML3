@@ -16,7 +16,13 @@ public:
     [[nodiscard]] int collisionLevelForPosition(
         sf::Vector2f entityPivot,
         const RampGeometry& ramp) const;
+    [[nodiscard]] int collisionLevelForEntity(
+        const BaseEntity& entity) const;
     [[nodiscard]] bool allowsPosition(
+        const BaseEntity& entity,
+        sf::Vector2f position,
+        const RampGeometry& ramp) const;
+    [[nodiscard]] bool ownsObstacleCollision(
         const BaseEntity& entity,
         sf::Vector2f position,
         const RampGeometry& ramp) const;

@@ -19,6 +19,7 @@ constexpr sf::Color portalColor{80, 255, 120, 245};
 constexpr sf::Color collisionLevelBoundaryColor{190, 90, 255, 255};
 constexpr sf::Color backBarrierColor{255, 220, 55, 245};
 constexpr sf::Color frontBarrierColor{255, 80, 65, 245};
+constexpr sf::Color rampRenderMaskColor{255, 70, 185, 245};
 constexpr sf::Color protectedCellColor{255, 70, 220, 220};
 constexpr sf::Color foamGroundEdgeColor{80, 235, 255, 235};
 constexpr sf::Color foamWallEdgeColor{255, 155, 60, 235};
@@ -111,6 +112,26 @@ void drawRamp(
     const RampGeometry& ramp,
     int gridSize)
 {
+    if (ramp.renderOcclusionMask.size() >= 3)
+    {
+        sf::ConvexShape renderMask(ramp.renderOcclusionMask.size());
+        for (std::size_t index = 0;
+             index < ramp.renderOcclusionMask.size();
+             ++index)
+        {
+            renderMask.setPoint(index, ramp.renderOcclusionMask[index]);
+        }
+        renderMask.setFillColor(
+            sf::Color{
+                rampRenderMaskColor.r,
+                rampRenderMaskColor.g,
+                rampRenderMaskColor.b,
+                38});
+        renderMask.setOutlineColor(rampRenderMaskColor);
+        renderMask.setOutlineThickness(2.0f);
+        target.draw(renderMask);
+    }
+
     sf::ConvexShape corridor(4);
     corridor.setPoint(0, ramp.upperSide.start);
     corridor.setPoint(1, ramp.upperSide.end);

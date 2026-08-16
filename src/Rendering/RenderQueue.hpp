@@ -16,6 +16,13 @@ enum class DrawCommandKind
     EntityPart
 };
 
+enum class RampMaskMode
+{
+    None,
+    Outside,
+    Inside
+};
+
 struct EntityPartCommand
 {
     int tilesetUid = -1;
@@ -29,6 +36,8 @@ struct DrawCommand
     DrawCommandKind kind = DrawCommandKind::TerrainTile;
     const TerrainTileVisual* tile = nullptr;
     std::vector<EntityPartCommand> entityParts;
+    const RampGeometry* rampMask = nullptr;
+    RampMaskMode rampMaskMode = RampMaskMode::None;
 };
 
 struct RenderQueue

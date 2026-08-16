@@ -286,6 +286,19 @@ const EntityVisual* RenderScene::findEntity(const std::string& instanceId) const
     return found != entities.end() ? &*found : nullptr;
 }
 
+const RampGeometry* RenderScene::findRamp(
+    const std::string& instanceId) const
+{
+    const auto found = std::find_if(
+        ramps.begin(),
+        ramps.end(),
+        [&instanceId](const RampGeometry& ramp)
+        {
+            return ramp.instanceId == instanceId;
+        });
+    return found != ramps.end() ? &*found : nullptr;
+}
+
 const OnRampTileGroup* RenderScene::findOnRampTiles(
     const std::string& rampInstanceId) const
 {
@@ -305,6 +318,7 @@ bool RenderSceneLoader::loadFromFile(
     RenderScene& outScene) const
 {
     outScene = {};
+    outScene.ramps = map.ramps;
     const std::filesystem::path ldtkPath =
         LdtkPathResolver::locateReadableFile(std::filesystem::path(path));
 

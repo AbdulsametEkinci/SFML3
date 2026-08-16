@@ -59,9 +59,12 @@ struct RenderScene
     std::vector<TilesetAsset> tilesets;
     std::vector<TerrainTileVisual> tiles;
     std::vector<EntityVisual> entities;
+    std::vector<RampGeometry> ramps;
     std::vector<OnRampTileGroup> onRampTileGroups;
 
     [[nodiscard]] const EntityVisual* findEntity(const std::string& instanceId) const;
+    [[nodiscard]] const RampGeometry* findRamp(
+        const std::string& instanceId) const;
     [[nodiscard]] const OnRampTileGroup* findOnRampTiles(
         const std::string& rampInstanceId) const;
 };

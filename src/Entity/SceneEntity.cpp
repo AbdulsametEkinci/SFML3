@@ -1,9 +1,12 @@
 #include "SceneEntity.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <utility>
 
 SceneEntity::SceneEntity(const EntitySpawn& spawn)
-    : m_identifier(spawn.identifier)
+    : m_identifier(spawn.identifier),
+      m_movementPoints(spawn.movementPoints)
 {
     m_position = spawn.position;
     setCurrentLevel(spawn.currentLevel);
@@ -26,13 +29,51 @@ SceneEntity::SceneEntity(const EntitySpawn& spawn)
     {
         setCollider({{48.0f, 32.0f}, {}});
     }
+    else if (m_identifier == "AI_Unit")
+    {
+        setCollider({{32.0f, 16.0f}, {}});
+    }
 }
 
 void SceneEntity::update(float)
 {
 }
 
+bool SceneEntity::isMovingUnit() const
+{
+    return m_identifier == "AI_Unit" || m_identifier == "Sheep";
+}
+
 const std::string& SceneEntity::getIdentifier() const
 {
     return m_identifier;
+}
+
+sf::Vector2f SceneEntity::routeVelocity(float dt)
+{
+    constexpr float arrivalTolerance = 0.5f;
+    if (dt <= 0.0f || m_movementPoints.empty())
+    {
+        return {};
+    }
+
+    for (std::size_t attempts = 0;
+         attempts < m_movementPoints.size();
+         ++attempts)
+    {
+        const sf::Vector2f delta =
+            m_movementPoints[m_nextMovementPoint] - m_position;
+        const float distance =
+            std::sqrt(delta.x * delta.x + delta.y * delta.y);
+        if (distance > arrivalTolerance)
+        {
+            const float requestedDistance =
+                std::min(m_routeSpeed * dt, distance);
+            return delta * (requestedDistance / distance / dt);
+        }
+
+        m_nextMovementPoint =
+            (m_nextMovementPoint + 1) % m_movementPoints.size();
+    }
+    return {};
 }

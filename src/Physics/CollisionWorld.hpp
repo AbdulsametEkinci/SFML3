@@ -4,7 +4,6 @@
 #include "TerrainCollisionMap.hpp"
 #include "../Entity/BaseEntity.hpp"
 
-#include <memory>
 #include <vector>
 
 class CollisionWorld
@@ -13,7 +12,7 @@ public:
     CollisionWorld(
         const TerrainCollisionMap& terrain,
         const std::vector<RampGeometry>& ramps,
-        const std::vector<std::unique_ptr<BaseEntity>>& entities);
+        const std::vector<const BaseEntity*>& entities);
 
     [[nodiscard]] bool canOccupy(
         const BaseEntity& entity,
@@ -35,9 +34,9 @@ private:
         const BaseEntity& entity,
         sf::Vector2f position,
         int level,
-        const RampGeometry* ramp = nullptr) const;
+        bool movingUnitsOnly = false) const;
 
     const TerrainCollisionMap& m_terrain;
     RampTraversalSystem m_rampTraversal;
-    const std::vector<std::unique_ptr<BaseEntity>>& m_entities;
+    const std::vector<const BaseEntity*>& m_entities;
 };

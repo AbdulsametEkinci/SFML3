@@ -42,6 +42,7 @@ struct RampGeometry
     std::string instanceId;
     int lowerLevel = 0;
     RampDirection direction = RampDirection::Right;
+    sf::Vector2f renderPivot;
     LineSegment upperSide;
     LineSegment lowerSide;
     LineSegment lowerPortal;
@@ -49,6 +50,7 @@ struct RampGeometry
     LineSegment collisionLevelBoundary;
     LineSegment backBarrier;
     LineSegment frontBarrier;
+    std::vector<sf::Vector2f> renderOcclusionMask;
     std::vector<GridCell> protectedUpperCells;
 };
 
@@ -106,6 +108,7 @@ struct EntitySpawn
     sf::Vector2f position;
     int currentLevel = 0;
     std::vector<EntityCollisionCell> collisionCells;
+    std::vector<sf::Vector2f> movementPoints;
 };
 
 struct MapRuntime

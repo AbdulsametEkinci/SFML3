@@ -2,6 +2,12 @@
 
 #include "CollisionWorld.hpp"
 
+enum class MovementCollisionResponse
+{
+    Slide,
+    Stop
+};
+
 class EntityMovementResolver
 {
 public:
@@ -10,7 +16,9 @@ public:
     void move(
         BaseEntity& entity,
         sf::Vector2f velocity,
-        float dt) const;
+        float dt,
+        MovementCollisionResponse response =
+            MovementCollisionResponse::Slide) const;
 
 private:
     const CollisionWorld& m_collisionWorld;

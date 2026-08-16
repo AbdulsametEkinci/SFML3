@@ -17,7 +17,8 @@ EntityMovementResolver::EntityMovementResolver(
 void EntityMovementResolver::move(
     BaseEntity& entity,
     sf::Vector2f velocity,
-    float dt) const
+    float dt,
+    MovementCollisionResponse response) const
 {
     if (dt <= 0.0f)
     {
@@ -35,6 +36,20 @@ void EntityMovementResolver::move(
 
     for (int index = 0; index < stepCount; ++index)
     {
+        if (response == MovementCollisionResponse::Stop)
+        {
+            const sf::Vector2f candidate = entity.getPosition() + step;
+            if (!m_collisionWorld.canOccupy(entity, candidate))
+            {
+                return;
+            }
+
+            const sf::Vector2f previous = entity.getPosition();
+            entity.setPosition(candidate);
+            m_collisionWorld.positionAccepted(entity, previous);
+            continue;
+        }
+
         sf::Vector2f candidate = entity.getPosition();
         candidate.x += step.x;
         if (m_collisionWorld.canOccupy(entity, candidate))

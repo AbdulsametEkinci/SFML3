@@ -11,6 +11,11 @@ void Hero::update(float)
 {
 }
 
+bool Hero::isMovingUnit() const
+{
+    return true;
+}
+
 void Hero::setVelocity(sf::Vector2f velocity)
 {
     m_velocity = velocity;

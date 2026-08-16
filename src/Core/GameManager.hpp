@@ -37,6 +37,7 @@ private:
     Rendering::WorldRenderer m_renderer;
     Rendering::WorldDebugRenderer m_debugRenderer;
     std::vector<Rendering::RenderActor> m_renderActors;
+    std::vector<const BaseEntity*> m_collisionEntities;
     std::unique_ptr<Hero> m_hero;
     std::vector<std::unique_ptr<BaseEntity>> m_sceneEntities;
     bool m_showDebug = false;

@@ -9,6 +9,7 @@ public:
     explicit Hero(const HeroSpawn& spawn);
 
     void update(float dt) override;
+    [[nodiscard]] bool isMovingUnit() const override;
 
     void setVelocity(sf::Vector2f velocity);
     [[nodiscard]] sf::Vector2f getVelocity() const;

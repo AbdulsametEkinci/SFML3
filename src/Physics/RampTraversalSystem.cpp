@@ -177,6 +177,18 @@ int RampTraversalSystem::collisionLevelForPosition(
     return ramp.lowerLevel + (upperSide ? 1 : 0);
 }
 
+int RampTraversalSystem::collisionLevelForEntity(
+    const BaseEntity& entity) const
+{
+    const RampGeometry* ramp = findActiveRamp(entity);
+    if (!ramp)
+    {
+        return entity.getCurrentLevel();
+    }
+
+    return collisionLevelForPosition(entity.getPosition(), *ramp);
+}
+
 bool RampTraversalSystem::allowsPosition(
     const BaseEntity& entity,
     sf::Vector2f position,
@@ -192,6 +204,24 @@ bool RampTraversalSystem::allowsPosition(
     const sf::Vector2f radii = entity.getCollider()->size * 0.5f;
     return !segmentIntersectsEllipse(ramp.upperSide, center, radii) &&
            !segmentIntersectsEllipse(ramp.lowerSide, center, radii);
+}
+
+bool RampTraversalSystem::ownsObstacleCollision(
+    const BaseEntity& entity,
+    sf::Vector2f position,
+    const RampGeometry& ramp) const
+{
+    if (!entity.getCollider())
+    {
+        return false;
+    }
+
+    const sf::Vector2f center =
+        entity.getCollider()->centerAt(position);
+    const sf::Vector2f radii = entity.getCollider()->size * 0.5f;
+    return pointInsideRamp(center, ramp) ||
+           segmentIntersectsEllipse(ramp.lowerPortal, center, radii) ||
+           segmentIntersectsEllipse(ramp.upperPortal, center, radii);
 }
 
 bool RampTraversalSystem::hitsGroundBarrier(

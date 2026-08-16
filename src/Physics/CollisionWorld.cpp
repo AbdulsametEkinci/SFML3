@@ -49,14 +49,6 @@ bool isRampCell(
     int cellY,
     int gridSize)
 {
-    if (std::find(
-            ramp.protectedUpperCells.begin(),
-            ramp.protectedUpperCells.end(),
-            GridCell{cellX, cellY}) != ramp.protectedUpperCells.end())
-    {
-        return true;
-    }
-
     const std::array<sf::Vector2f, 4> points{
         ramp.upperSide.start,
         ramp.upperSide.end,
@@ -84,31 +76,12 @@ bool isRampCell(
     return cellX >= firstX && cellX <= lastX &&
            cellY >= firstY && cellY <= lastY;
 }
-
-bool pointIsInProtectedUpperCell(
-    const RampGeometry& ramp,
-    sf::Vector2f point,
-    int gridSize)
-{
-    if (gridSize <= 0)
-    {
-        return false;
-    }
-    const GridCell cell{
-        static_cast<int>(std::floor(point.x / gridSize)),
-        static_cast<int>(std::floor(point.y / gridSize)),
-    };
-    return std::find(
-               ramp.protectedUpperCells.begin(),
-               ramp.protectedUpperCells.end(),
-               cell) != ramp.protectedUpperCells.end();
-}
 }
 
 CollisionWorld::CollisionWorld(
     const TerrainCollisionMap& terrain,
     const std::vector<RampGeometry>& ramps,
-    const std::vector<std::unique_ptr<BaseEntity>>& entities)
+    const std::vector<const BaseEntity*>& entities)
     : m_terrain(terrain),
       m_rampTraversal(ramps),
       m_entities(entities)
@@ -129,13 +102,22 @@ bool CollisionWorld::canOccupy(
     {
         const int collisionLevel =
             m_rampTraversal.collisionLevelForPosition(position, *ramp);
+        const bool rampOwnsObstacles =
+            m_rampTraversal.ownsObstacleCollision(
+                entity,
+                position,
+                *ramp);
         return m_rampTraversal.allowsPosition(entity, position, *ramp) &&
                isInsideRampTerrain(
                    entity,
                    position,
                    *ramp,
                    collisionLevel) &&
-               !overlapsEntity(entity, position, collisionLevel, ramp);
+               !overlapsEntity(
+                   entity,
+                   position,
+                   collisionLevel,
+                   rampOwnsObstacles);
     }
 
     return isInsideWalkableArea(entity, position) &&
@@ -289,7 +271,7 @@ bool CollisionWorld::overlapsEntity(
     const BaseEntity& entity,
     sf::Vector2f position,
     int level,
-    const RampGeometry* ramp) const
+    bool movingUnitsOnly) const
 {
     const std::optional<EllipseCollider>& collider = entity.getCollider();
     if (!collider)
@@ -299,23 +281,17 @@ bool CollisionWorld::overlapsEntity(
 
     const sf::Vector2f center = collider->centerAt(position);
     const sf::Vector2f radii = collider->size * 0.5f;
-    const TerrainCollisionGrid* collisionLevel =
-        m_terrain.findLevel(level);
-    for (const std::unique_ptr<BaseEntity>& candidate : m_entities)
+    for (const BaseEntity* candidate : m_entities)
     {
-        if (!candidate || candidate.get() == &entity ||
-            candidate->getCurrentLevel() != level ||
+        if (!candidate || candidate == &entity ||
+            (movingUnitsOnly && !candidate->isMovingUnit()) ||
             (!candidate->getCollider() &&
              !candidate->getTileMaskCollider()))
         {
             continue;
         }
 
-        if (ramp && level == ramp->lowerLevel + 1 && collisionLevel &&
-            pointIsInProtectedUpperCell(
-                *ramp,
-                candidate->getPosition(),
-                collisionLevel->gridSize))
+        if (m_rampTraversal.collisionLevelForEntity(*candidate) != level)
         {
             continue;
         }

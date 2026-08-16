@@ -2,6 +2,11 @@
 
 #include <utility>
 
+bool BaseEntity::isMovingUnit() const
+{
+    return false;
+}
+
 sf::Vector2f BaseEntity::getPosition() const
 {
     return m_position;

@@ -1,10 +1,68 @@
 #include "WorldRenderer.hpp"
 
+#include <SFML/Graphics/ConvexShape.hpp>
+#include <SFML/Graphics/RenderStates.hpp>
 #include <SFML/Graphics/Sprite.hpp>
+#include <SFML/Graphics/StencilMode.hpp>
 
 #include <filesystem>
 #include <iostream>
 #include <set>
+
+namespace
+{
+constexpr std::size_t maximumRampMasks = 8;
+
+using RampMaskBits = std::map<const RampGeometry*, unsigned int>;
+
+RampMaskBits prepareRampMasks(
+    sf::RenderTarget& target,
+    const Rendering::RenderQueue& queue)
+{
+    RampMaskBits result;
+    for (const Rendering::DrawCommand& command : queue.commands)
+    {
+        if (!command.rampMask ||
+            command.rampMask->renderOcclusionMask.size() < 3 ||
+            result.find(command.rampMask) != result.end() ||
+            result.size() >= maximumRampMasks)
+        {
+            continue;
+        }
+
+        const unsigned int bit = 1u << result.size();
+        result.emplace(command.rampMask, bit);
+    }
+
+    if (result.empty())
+    {
+        return result;
+    }
+
+    target.clearStencil(sf::StencilValue{0u});
+    for (const auto& [ramp, bit] : result)
+    {
+        sf::ConvexShape polygon(ramp->renderOcclusionMask.size());
+        for (std::size_t index = 0;
+             index < ramp->renderOcclusionMask.size();
+             ++index)
+        {
+            polygon.setPoint(index, ramp->renderOcclusionMask[index]);
+        }
+
+        sf::RenderStates states;
+        states.stencilMode = {
+            sf::StencilComparison::Always,
+            sf::StencilUpdateOperation::Replace,
+            sf::StencilValue{bit},
+            sf::StencilValue{bit},
+            true,
+        };
+        target.draw(polygon, states);
+    }
+    return result;
+}
+}
 
 namespace Rendering
 {
@@ -67,8 +125,12 @@ void WorldRenderer::draw(
     const std::vector<RenderActor>& actors) const
 {
     const RenderQueue queue = RenderQueueBuilder{}.build(m_scene, actors);
+    const RampMaskBits rampMaskBits = prepareRampMasks(target, queue);
     const auto drawEntityPart =
-        [this, &target](const EntityPartCommand& part)
+        [this, &target, &rampMaskBits](
+            const EntityPartCommand& part,
+            const RampGeometry* rampMask,
+            RampMaskMode maskMode)
     {
         const sf::Texture* texture = findTexture(part.tilesetUid);
         if (!texture || part.sourceRect.size.x <= 0 ||
@@ -80,7 +142,35 @@ void WorldRenderer::draw(
         sf::Sprite sprite(*texture, part.sourceRect);
         sprite.setPosition(part.position);
         sprite.setScale(part.scale);
-        target.draw(sprite);
+
+        if (!rampMask || maskMode == RampMaskMode::None)
+        {
+            target.draw(sprite);
+            return;
+        }
+
+        const auto bit = rampMaskBits.find(rampMask);
+        if (bit == rampMaskBits.end())
+        {
+            // If the target could not allocate this mask, keep the original
+            // outside pass and suppress its replay to avoid double drawing.
+            if (maskMode == RampMaskMode::Outside)
+            {
+                target.draw(sprite);
+            }
+            return;
+        }
+
+        const bool inside = maskMode == RampMaskMode::Inside;
+        sf::RenderStates states;
+        states.stencilMode = {
+            sf::StencilComparison::Equal,
+            sf::StencilUpdateOperation::Keep,
+            sf::StencilValue{inside ? bit->second : 0u},
+            sf::StencilValue{bit->second},
+            false,
+        };
+        target.draw(sprite, states);
     };
 
     for (const DrawCommand& command : queue.commands)
@@ -101,7 +191,10 @@ void WorldRenderer::draw(
 
         for (const EntityPartCommand& part : command.entityParts)
         {
-            drawEntityPart(part);
+            drawEntityPart(
+                part,
+                command.rampMask,
+                command.rampMaskMode);
         }
     }
 }
