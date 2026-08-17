@@ -1,13 +1,10 @@
 #include "LdtkWorldLoader.hpp"
 
 #include "LdtkEntitySemantics.hpp"
-#include "LdtkPathResolver.hpp"
-#include "../Utility/SimpleJson.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
-#include <filesystem>
 #include <iostream>
 #include <map>
 #include <queue>
@@ -241,22 +238,6 @@ std::vector<EntityCollisionCell> readEntityCollisionCells(
     return result;
 }
 
-std::string readEntityStringField(
-    const SimpleJson::Value& entity,
-    const std::string& identifier,
-    const std::string& fallback)
-{
-    for (const SimpleJson::Value& field :
-         entity.get("fieldInstances").asArray())
-    {
-        if (field.get("__identifier").asStringOr("") == identifier)
-        {
-            return field.get("__value").asStringOr(fallback);
-        }
-    }
-    return fallback;
-}
-
 std::vector<sf::Vector2f> readEntityPointField(
     const SimpleJson::Value& entity,
     const std::string& identifier,
@@ -300,10 +281,9 @@ sf::Vector2f readEntityPosition(const SimpleJson::Value& entity);
 
 RampGeometry makeRampGeometry(
     const SimpleJson::Value& entity,
-    int lowerLevel)
+    int lowerLevel,
+    EntityKind kind)
 {
-    const std::string identifier =
-        entity.get("__identifier").asStringOr("");
     const sf::Vector2f position = readEntityPosition(entity);
     const sf::Vector2f size{
         static_cast<float>(entity.get("width").asInt(0)),
@@ -315,7 +295,7 @@ RampGeometry makeRampGeometry(
         std::round(pivot.y * size.y),
     };
     const RampDirection direction =
-        LdtkEntitySemantics::isLeftRamp(identifier)
+        isLeftRampKind(kind)
             ? RampDirection::Left
             : RampDirection::Right;
 
@@ -680,7 +660,9 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
         for (const SimpleJson::Value& entity : layerInstance.get("entityInstances").asArray())
         {
             const std::string identifier = entity.get("__identifier").asString();
-            if (identifier == "Hero")
+            const EntityKind kind =
+                LdtkEntitySemantics::kindFromIdentifier(identifier);
+            if (kind == EntityKind::Hero)
             {
                 ++heroCount;
                 if (heroCount > 1)
@@ -697,6 +679,7 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
             EntitySpawn spawn;
             spawn.instanceId = entity.get("iid").asStringOr("");
             spawn.identifier = identifier;
+            spawn.kind = kind;
             spawn.position = readEntityPosition(entity);
             spawn.currentLevel = entityLevel;
             spawn.collisionCells =
@@ -706,10 +689,10 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                 "Point",
                 entityGridSize,
                 layerOrigin);
-            if (LdtkEntitySemantics::isRamp(identifier))
+            if (isRampKind(kind))
             {
                 outMap.ramps.push_back(
-                    makeRampGeometry(entity, entityLevel));
+                    makeRampGeometry(entity, entityLevel, kind));
             }
             outMap.entitySpawns.push_back(std::move(spawn));
         }
@@ -755,19 +738,14 @@ void printLevelDebug(const MapRuntime& map)
 }
 }
 
-bool LdtkWorldLoader::loadFromFile(const std::string& path, MapRuntime& outMap, HeroSpawn& outHeroSpawn)
+bool LdtkWorldLoader::build(
+    const LdtkProjectSource& source,
+    MapRuntime& outMap,
+    HeroSpawn& outHeroSpawn) const
 {
     outMap = MapRuntime{};
     outHeroSpawn = HeroSpawn{};
-
-    const std::filesystem::path ldtkPath = LdtkPathResolver::locateReadableFile(std::filesystem::path(path));
-    SimpleJson::Value root;
-    std::string error;
-    if (!SimpleJson::parseFile(ldtkPath, root, error))
-    {
-        std::cerr << "[LDtk] " << error << "\n";
-        return false;
-    }
+    const SimpleJson::Value& root = source.root();
 
     const std::map<int, LayerDefInfo> defsByIndex = readLayerDefs(root);
     if (defsByIndex.empty())

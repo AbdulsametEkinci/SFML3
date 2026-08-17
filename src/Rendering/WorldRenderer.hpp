@@ -16,9 +16,7 @@ namespace Rendering
 class WorldRenderer
 {
 public:
-    [[nodiscard]] bool initialize(
-        const std::string& ldtkPath,
-        const MapRuntime& map);
+    [[nodiscard]] bool initialize(RenderScene scene);
 
     void draw(
         sf::RenderTarget& target,

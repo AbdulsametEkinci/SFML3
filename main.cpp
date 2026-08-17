@@ -59,9 +59,21 @@ int main(int argc, char** argv)
     const std::string command = argc > 1 ? argv[1] : "";
     if (command == "--validate-map")
     {
+        LdtkProjectSource projectSource;
         MapRuntime map;
         HeroSpawn heroSpawn;
-        return LdtkWorldLoader{}.loadFromFile("Assets/map.ldtk", map, heroSpawn) ? 0 : 1;
+        if (!LdtkProjectLoader{}.loadFromFile(
+                "Assets/map.ldtk",
+                projectSource))
+        {
+            return 1;
+        }
+        return LdtkWorldLoader{}.build(
+                   projectSource,
+                   map,
+                   heroSpawn)
+                   ? 0
+                   : 1;
     }
     GameManager game;
     if (!game.initialize())

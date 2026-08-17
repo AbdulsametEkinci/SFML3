@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <utility>
 
 namespace
 {
@@ -23,13 +24,30 @@ sf::Vector2f normalized(sf::Vector2f input)
 bool GameManager::initialize()
 {
     m_loaded = false;
+    LdtkProjectSource projectSource;
+    if (!LdtkProjectLoader{}.loadFromFile(
+            "Assets/map.ldtk",
+            projectSource))
+    {
+        return false;
+    }
+
     HeroSpawn heroSpawn;
-    if (!LdtkWorldLoader{}.loadFromFile("Assets/map.ldtk", m_map, heroSpawn))
+    if (!LdtkWorldLoader{}.build(projectSource, m_map, heroSpawn))
     {
         return false;
     }
     m_terrainCollision.build(m_map);
-    if (!m_renderer.initialize("Assets/map.ldtk", m_map))
+
+    Rendering::RenderScene renderScene;
+    if (!Rendering::RenderSceneBuilder{}.build(
+            projectSource,
+            m_map,
+            renderScene))
+    {
+        return false;
+    }
+    if (!m_renderer.initialize(std::move(renderScene)))
     {
         return false;
     }
@@ -136,7 +154,7 @@ void GameManager::update(
                     dynamic_cast<SceneEntity*>(entity.get()))
             {
                 const sf::Vector2f sceneVelocity =
-                    sceneEntity->getIdentifier() == "AI_Unit"
+                    sceneEntity->getKind() == EntityKind::AiUnit
                         ? aiInput * sceneEntity->getMovementSpeed()
                         : sceneEntity->routeVelocity(dt);
                 movementResolver.move(

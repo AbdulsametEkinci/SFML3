@@ -1,15 +1,18 @@
 #include "SceneEntity.hpp"
 
+#include "EntityProfile.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
 SceneEntity::SceneEntity(const EntitySpawn& spawn)
-    : m_identifier(spawn.identifier),
+    : m_kind(spawn.kind),
       m_movementPoints(spawn.movementPoints)
 {
     m_position = spawn.position;
     setCurrentLevel(spawn.currentLevel);
+    const EntityProfile& profile = entityProfile(m_kind);
     if (!spawn.collisionCells.empty())
     {
         TileMaskCollider collider;
@@ -21,17 +24,9 @@ SceneEntity::SceneEntity(const EntitySpawn& spawn)
         }
         setTileMaskCollider(std::move(collider));
     }
-    else if (m_identifier == "Tree" || m_identifier == "Tree7")
+    else if (profile.defaultCollider)
     {
-        setCollider({{64.0f, 40.0f}, {}});
-    }
-    else if (m_identifier == "Sheep")
-    {
-        setCollider({{48.0f, 32.0f}, {}});
-    }
-    else if (m_identifier == "AI_Unit")
-    {
-        setCollider({{48.0f, 32.0f}, {}});
+        setCollider(*profile.defaultCollider);
     }
 }
 
@@ -41,12 +36,12 @@ void SceneEntity::update(float)
 
 bool SceneEntity::isMovingUnit() const
 {
-    return m_identifier == "AI_Unit" || m_identifier == "Sheep";
+    return entityProfile(m_kind).movingUnit;
 }
 
-const std::string& SceneEntity::getIdentifier() const
+EntityKind SceneEntity::getKind() const
 {
-    return m_identifier;
+    return m_kind;
 }
 
 float SceneEntity::getMovementSpeed() const

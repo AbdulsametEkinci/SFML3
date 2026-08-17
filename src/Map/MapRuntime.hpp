@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../Entity/EntityKind.hpp"
+
 #include <SFML/System/Vector2.hpp>
 
 #include <cstddef>
@@ -117,6 +119,7 @@ struct EntitySpawn
 {
     std::string instanceId;
     std::string identifier;
+    EntityKind kind = EntityKind::Unknown;
     sf::Vector2f position;
     int currentLevel = 0;
     std::vector<EntityCollisionCell> collisionCells;

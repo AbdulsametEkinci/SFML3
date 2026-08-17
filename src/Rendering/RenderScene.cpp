@@ -2,13 +2,11 @@
 
 #include "ShorelineFoamBuilder.hpp"
 
-#include "../Map/LdtkPathResolver.hpp"
-#include "../Utility/SimpleJson.hpp"
+#include "../Map/LdtkEntitySemantics.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
-#include <filesystem>
 #include <iostream>
 #include <map>
 #include <queue>
@@ -307,31 +305,20 @@ const OnRampTileGroup* RenderScene::findOnRampTiles(
     return found != onRampTileGroups.end() ? &*found : nullptr;
 }
 
-bool RenderSceneLoader::loadFromFile(
-    const std::string& path,
+bool RenderSceneBuilder::build(
+    const LdtkProjectSource& source,
     const MapRuntime& map,
     RenderScene& outScene) const
 {
     outScene = {};
     outScene.ramps = map.ramps;
-    const std::filesystem::path ldtkPath =
-        LdtkPathResolver::locateReadableFile(std::filesystem::path(path));
-
-    SimpleJson::Value root;
-    std::string error;
-    if (!SimpleJson::parseFile(ldtkPath, root, error))
-    {
-        std::cerr << "[RenderSceneLoader] " << error << "\n";
-        return false;
-    }
+    const SimpleJson::Value& root = source.root();
     if (root.get("levels").asArray().empty())
     {
-        std::cerr << "[RenderSceneLoader] No LDtk level found\n";
+        std::cerr << "[RenderSceneBuilder] No LDtk level found\n";
         return false;
     }
 
-    const std::filesystem::path projectRoot =
-        LdtkPathResolver::findProjectRoot(ldtkPath);
     for (const SimpleJson::Value& tileset :
          root.get("defs").get("tilesets").asArray())
     {
@@ -346,11 +333,7 @@ bool RenderSceneLoader::loadFromFile(
             {
                 tileset.get("uid").asInt(-1),
                 tileset.get("identifier").asStringOr(""),
-                LdtkPathResolver::resolveAssetPath(
-                    ldtkPath,
-                    projectRoot,
-                    relativePath)
-                    .string(),
+                source.resolveAssetPath(relativePath).string(),
             });
     }
 
@@ -465,7 +448,8 @@ bool RenderSceneLoader::loadFromFile(
             outScene.entities.push_back(
                 {
                     entity.get("iid").asStringOr(""),
-                    entity.get("__identifier").asStringOr(""),
+                    LdtkEntitySemantics::kindFromIdentifier(
+                        entity.get("__identifier").asStringOr("")),
                     tile.get("tilesetUid").asInt(
                         fallback != entityTilesets.end()
                             ? fallback->second
@@ -483,7 +467,7 @@ bool RenderSceneLoader::loadFromFile(
         }
     }
 
-    std::cout << "[RenderSceneLoader] tiles=" << outScene.tiles.size()
+    std::cout << "[RenderSceneBuilder] tiles=" << outScene.tiles.size()
               << " entities=" << outScene.entities.size()
               << " onRampGroups=" << outScene.onRampTileGroups.size()
               << "\n";

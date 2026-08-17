@@ -1,9 +1,7 @@
 #pragma once
 
-#include "../Entity/BaseEntity.hpp"
-#include "../Map/MapRuntime.hpp"
-
-#include <vector>
+#include "RampCollisionPolicy.hpp"
+#include "RampTraversalStateMachine.hpp"
 
 class RampTraversalSystem
 {
@@ -37,12 +35,6 @@ public:
         sf::Vector2f previousPosition) const;
 
 private:
-    [[nodiscard]] const RampGeometry* findActiveRamp(
-        const BaseEntity& entity) const;
-    [[nodiscard]] const RampGeometry* findEntryRamp(
-        const BaseEntity& entity,
-        sf::Vector2f fromPosition,
-        sf::Vector2f toPosition) const;
-
-    const std::vector<RampGeometry>& m_ramps;
+    RampTraversalStateMachine m_stateMachine;
+    RampCollisionPolicy m_collisionPolicy;
 };

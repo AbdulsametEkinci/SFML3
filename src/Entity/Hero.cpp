@@ -1,10 +1,16 @@
 #include "Hero.hpp"
 
+#include "EntityProfile.hpp"
+
 Hero::Hero(const HeroSpawn& spawn)
 {
     m_position = spawn.position;
     setCurrentLevel(spawn.currentLevel);
-    setCollider({{48.0f, 32.0f}, {}});
+    const EntityProfile& profile = entityProfile(EntityKind::Hero);
+    if (profile.defaultCollider)
+    {
+        setCollider(*profile.defaultCollider);
+    }
 }
 
 void Hero::update(float)
@@ -13,7 +19,7 @@ void Hero::update(float)
 
 bool Hero::isMovingUnit() const
 {
-    return true;
+    return entityProfile(EntityKind::Hero).movingUnit;
 }
 
 void Hero::setVelocity(sf::Vector2f velocity)

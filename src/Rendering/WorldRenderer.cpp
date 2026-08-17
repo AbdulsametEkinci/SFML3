@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <iostream>
 #include <set>
+#include <utility>
 
 namespace
 {
@@ -66,16 +67,10 @@ RampMaskBits prepareRampMasks(
 
 namespace Rendering
 {
-bool WorldRenderer::initialize(
-    const std::string& ldtkPath,
-    const MapRuntime& map)
+bool WorldRenderer::initialize(RenderScene scene)
 {
-    m_scene = {};
+    m_scene = std::move(scene);
     m_textures.clear();
-    if (!RenderSceneLoader{}.loadFromFile(ldtkPath, map, m_scene))
-    {
-        return false;
-    }
 
     std::set<int> requiredTilesets;
     for (const TerrainTileVisual& tile : m_scene.tiles)

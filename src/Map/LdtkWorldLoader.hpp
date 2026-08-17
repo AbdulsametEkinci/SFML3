@@ -1,11 +1,13 @@
 #pragma once
 
+#include "LdtkProjectSource.hpp"
 #include "MapRuntime.hpp"
-
-#include <string>
 
 class LdtkWorldLoader
 {
 public:
-    [[nodiscard]] bool loadFromFile(const std::string& path, MapRuntime& outMap, HeroSpawn& outHeroSpawn);
+    [[nodiscard]] bool build(
+        const LdtkProjectSource& source,
+        MapRuntime& outMap,
+        HeroSpawn& outHeroSpawn) const;
 };

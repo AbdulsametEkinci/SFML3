@@ -6293,6 +6293,59 @@
 							"fieldInstances": [],
 							"__worldX": 1544,
 							"__worldY": 416
+						},
+						{
+							"__identifier": "Sheep",
+							"__grid": [47,52],
+							"__pivot": [0.5,0.792],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1819, "x": 40, "y": 36, "w": 48, "h": 48 },
+							"__smartColor": "#EAD4AA",
+							"iid": "d88a4860-96d0-11f1-8297-27cfb62bdac2",
+							"width": 48,
+							"height": 48,
+							"defUid": 1818,
+							"px": [380,422],
+							"fieldInstances": [{ "__identifier": "MovesTo", "__type": "Array<Point>", "__value": [
+								{ "cx": 56, "cy": 44 },
+								{ "cx": 50, "cy": 41 },
+								{ "cx": 42, "cy": 40 },
+								{ "cx": 39, "cy": 47 },
+								{ "cx": 34, "cy": 51 },
+								{ "cx": 23, "cy": 59 },
+								{ "cx": 15, "cy": 59 }
+							], "__tile": null, "defUid": 1903, "realEditorValues": [
+								{
+									"id": "V_String",
+									"params": ["56,44"]
+								},
+								{
+									"id": "V_String",
+									"params": ["50,41"]
+								},
+								{
+									"id": "V_String",
+									"params": ["42,40"]
+								},
+								{
+									"id": "V_String",
+									"params": ["39,47"]
+								},
+								{
+									"id": "V_String",
+									"params": ["34,51"]
+								},
+								{
+									"id": "V_String",
+									"params": ["23,59"]
+								},
+								{
+									"id": "V_String",
+									"params": ["15,59"]
+								}
+							] }],
+							"__worldX": 380,
+							"__worldY": 422
 						}
 					]
 				},

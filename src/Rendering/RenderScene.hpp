@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Entity/BaseEntity.hpp"
+#include "../Map/LdtkProjectSource.hpp"
 #include "../Map/MapRuntime.hpp"
 
 #include <SFML/Graphics/Rect.hpp>
@@ -32,7 +33,7 @@ struct TerrainTileVisual
 struct EntityVisual
 {
     std::string instanceId;
-    std::string identifier;
+    EntityKind kind = EntityKind::Unknown;
     int tilesetUid = -1;
     sf::IntRect sourceRect;
     sf::Vector2f displaySize;
@@ -69,11 +70,11 @@ struct RenderScene
         const std::string& rampInstanceId) const;
 };
 
-class RenderSceneLoader
+class RenderSceneBuilder
 {
 public:
-    [[nodiscard]] bool loadFromFile(
-        const std::string& path,
+    [[nodiscard]] bool build(
+        const LdtkProjectSource& source,
         const MapRuntime& map,
         RenderScene& outScene) const;
 };

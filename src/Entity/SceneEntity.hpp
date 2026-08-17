@@ -15,12 +15,12 @@ public:
     void update(float dt) override;
     [[nodiscard]] bool isMovingUnit() const override;
 
-    [[nodiscard]] const std::string& getIdentifier() const;
+    [[nodiscard]] EntityKind getKind() const;
     [[nodiscard]] float getMovementSpeed() const;
     [[nodiscard]] sf::Vector2f routeVelocity(float dt);
 
 private:
-    std::string m_identifier;
+    EntityKind m_kind = EntityKind::Unknown;
     std::vector<sf::Vector2f> m_movementPoints;
     std::size_t m_nextMovementPoint = 0;
     float m_routeSpeed = 140.0f;
