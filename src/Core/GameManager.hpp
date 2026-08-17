@@ -24,7 +24,10 @@ public:
     [[nodiscard]] bool initialize();
 
     void handleEvent(const sf::Event& event, sf::RenderWindow& window);
-    void update(float dt, sf::Vector2f input = {});
+    void update(
+        float dt,
+        sf::Vector2f heroInput = {},
+        sf::Vector2f aiInput = {});
     void render(sf::RenderTarget& target) const;
 
     [[nodiscard]] int scenePixelWidth() const;

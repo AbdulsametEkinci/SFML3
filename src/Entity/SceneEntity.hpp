@@ -16,6 +16,7 @@ public:
     [[nodiscard]] bool isMovingUnit() const override;
 
     [[nodiscard]] const std::string& getIdentifier() const;
+    [[nodiscard]] float getMovementSpeed() const;
     [[nodiscard]] sf::Vector2f routeVelocity(float dt);
 
 private:

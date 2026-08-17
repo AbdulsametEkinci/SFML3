@@ -34,7 +34,8 @@ private:
         const BaseEntity& entity,
         sf::Vector2f position,
         int level,
-        bool movingUnitsOnly = false) const;
+        bool movingUnitsOnly = false,
+        const RampGeometry* movementRamp = nullptr) const;
 
     const TerrainCollisionMap& m_terrain;
     RampTraversalSystem m_rampTraversal;

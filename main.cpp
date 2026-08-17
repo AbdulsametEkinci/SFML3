@@ -9,26 +9,44 @@
 
 namespace
 {
-sf::Vector2f keyboardInput()
+sf::Vector2f heroKeyboardInput()
 {
     sf::Vector2f input;
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A) ||
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left))
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A))
     {
         input.x -= 1.0f;
     }
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D) ||
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right))
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D))
     {
         input.x += 1.0f;
     }
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W) ||
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Up))
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W))
     {
         input.y -= 1.0f;
     }
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S) ||
-        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Down))
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S))
+    {
+        input.y += 1.0f;
+    }
+    return input;
+}
+
+sf::Vector2f aiKeyboardInput()
+{
+    sf::Vector2f input;
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left))
+    {
+        input.x -= 1.0f;
+    }
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right))
+    {
+        input.x += 1.0f;
+    }
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Up))
+    {
+        input.y -= 1.0f;
+    }
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Down))
     {
         input.y += 1.0f;
     }
@@ -78,7 +96,7 @@ int main(int argc, char** argv)
         }
 
         const float dt = std::min(clock.restart().asSeconds(), 0.05f);
-        game.update(dt, keyboardInput());
+        game.update(dt, heroKeyboardInput(), aiKeyboardInput());
 
         window.clear(sf::Color(64, 70, 91));
         game.render(window);

@@ -11,6 +11,15 @@
 #include <cmath>
 #include <iostream>
 
+namespace
+{
+sf::Vector2f normalized(sf::Vector2f input)
+{
+    const float length = std::sqrt(input.x * input.x + input.y * input.y);
+    return length > 0.0f ? input / length : sf::Vector2f{};
+}
+}
+
 bool GameManager::initialize()
 {
     m_loaded = false;
@@ -50,7 +59,7 @@ bool GameManager::initialize()
     }
 
     std::cout << "[GameManager] Render actors=" << m_renderActors.size() << "\n";
-    std::cout << "[GameManager] Controls: WASD/arrows move, 1/2/3 set Hero level, F3 debug, Esc exits\n";
+    std::cout << "[GameManager] Controls: WASD Hero, arrows AI Unit, 1/2/3 set Hero level, F3 debug, Esc exits\n";
     m_loaded = true;
     return true;
 }
@@ -96,20 +105,20 @@ void GameManager::handleEvent(const sf::Event& event, sf::RenderWindow& window)
     }
 }
 
-void GameManager::update(float dt, sf::Vector2f input)
+void GameManager::update(
+    float dt,
+    sf::Vector2f heroInput,
+    sf::Vector2f aiInput)
 {
     if (!m_loaded || !m_hero || dt <= 0.0f)
     {
         return;
     }
 
-    const float inputLength = std::sqrt(input.x * input.x + input.y * input.y);
-    if (inputLength > 0.0f)
-    {
-        input /= inputLength;
-    }
+    heroInput = normalized(heroInput);
+    aiInput = normalized(aiInput);
 
-    const sf::Vector2f velocity = input * m_hero->getSpeed();
+    const sf::Vector2f velocity = heroInput * m_hero->getSpeed();
     m_hero->setVelocity(velocity);
     const CollisionWorld collisionWorld(
         m_terrainCollision,
@@ -126,9 +135,13 @@ void GameManager::update(float dt, sf::Vector2f input)
             if (SceneEntity* sceneEntity =
                     dynamic_cast<SceneEntity*>(entity.get()))
             {
+                const sf::Vector2f sceneVelocity =
+                    sceneEntity->getIdentifier() == "AI_Unit"
+                        ? aiInput * sceneEntity->getMovementSpeed()
+                        : sceneEntity->routeVelocity(dt);
                 movementResolver.move(
                     *sceneEntity,
-                    sceneEntity->routeVelocity(dt),
+                    sceneVelocity,
                     dt,
                     MovementCollisionResponse::Stop);
             }

@@ -31,7 +31,7 @@ SceneEntity::SceneEntity(const EntitySpawn& spawn)
     }
     else if (m_identifier == "AI_Unit")
     {
-        setCollider({{32.0f, 16.0f}, {}});
+        setCollider({{48.0f, 32.0f}, {}});
     }
 }
 
@@ -47,6 +47,11 @@ bool SceneEntity::isMovingUnit() const
 const std::string& SceneEntity::getIdentifier() const
 {
     return m_identifier;
+}
+
+float SceneEntity::getMovementSpeed() const
+{
+    return m_routeSpeed;
 }
 
 sf::Vector2f SceneEntity::routeVelocity(float dt)

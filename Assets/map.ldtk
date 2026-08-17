@@ -6612,7 +6612,7 @@
 						},
 						{
 							"__identifier": "AI_Unit",
-							"__grid": [16,76],
+							"__grid": [16,33],
 							"__pivot": [0.5,0.846],
 							"__tags": [],
 							"__tile": { "tilesetUid": 9, "x": 48, "y": 40, "w": 96, "h": 104 },
@@ -6621,42 +6621,42 @@
 							"width": 96,
 							"height": 104,
 							"defUid": 1921,
-							"px": [128,608],
-							"fieldInstances": [{ "__identifier": "Point", "__type": "Array<Point>", "__value": [
-								{ "cx": 16, "cy": 60 },
-								{ "cx": 23, "cy": 59 },
-								{ "cx": 35, "cy": 50 },
-								{ "cx": 20, "cy": 61 },
-								{ "cx": 42, "cy": 45 },
-								{ "cx": 18, "cy": 63 }
-							], "__tile": null, "defUid": 1990, "realEditorValues": [
-								{
-									"id": "V_String",
-									"params": ["16,60"]
-								},
-								{
-									"id": "V_String",
-									"params": ["23,59"]
-								},
-								{
-									"id": "V_String",
-									"params": ["35,50"]
-								},
-								{
-									"id": "V_String",
-									"params": ["20,61"]
-								},
-								{
-									"id": "V_String",
-									"params": ["42,45"]
-								},
-								{
-									"id": "V_String",
-									"params": ["18,63"]
-								}
-							] }],
+							"px": [128,264],
+							"fieldInstances": [{ "__identifier": "Point", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 1990, "realEditorValues": [] }],
 							"__worldX": 128,
-							"__worldY": 608
+							"__worldY": 264
+						},
+						{
+							"__identifier": "Tree",
+							"__grid": [29,79],
+							"__pivot": [0.5,0.9],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1813, "x": 32, "y": 48, "w": 128, "h": 200 },
+							"__smartColor": "#D77643",
+							"iid": "6ab90dd0-96d0-11f1-a3d5-e1a75aa3b563",
+							"width": 128,
+							"height": 200,
+							"defUid": 1815,
+							"px": [232,636],
+							"fieldInstances": [],
+							"__worldX": 232,
+							"__worldY": 636
+						},
+						{
+							"__identifier": "Tree",
+							"__grid": [79,89],
+							"__pivot": [0.5,0.9],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1813, "x": 32, "y": 48, "w": 128, "h": 200 },
+							"__smartColor": "#D77643",
+							"iid": "04e80820-96d0-11f1-a3d5-35de88991c24",
+							"width": 128,
+							"height": 200,
+							"defUid": 1815,
+							"px": [636,719],
+							"fieldInstances": [],
+							"__worldX": 636,
+							"__worldY": 719
 						}
 					]
 				},

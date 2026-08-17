@@ -117,7 +117,8 @@ bool CollisionWorld::canOccupy(
                    entity,
                    position,
                    collisionLevel,
-                   rampOwnsObstacles);
+                   rampOwnsObstacles,
+                   ramp);
     }
 
     return isInsideWalkableArea(entity, position) &&
@@ -271,7 +272,8 @@ bool CollisionWorld::overlapsEntity(
     const BaseEntity& entity,
     sf::Vector2f position,
     int level,
-    bool movingUnitsOnly) const
+    bool movingUnitsOnly,
+    const RampGeometry* movementRamp) const
 {
     const std::optional<EllipseCollider>& collider = entity.getCollider();
     if (!collider)
@@ -291,7 +293,14 @@ bool CollisionWorld::overlapsEntity(
             continue;
         }
 
-        if (m_rampTraversal.collisionLevelForEntity(*candidate) != level)
+        const bool sharesMovementRamp =
+            movementRamp &&
+            entity.isMovingUnit() &&
+            candidate->isMovingUnit() &&
+            candidate->getActiveRampId() &&
+            *candidate->getActiveRampId() == movementRamp->instanceId;
+        if (!sharesMovementRamp &&
+            m_rampTraversal.collisionLevelForEntity(*candidate) != level)
         {
             continue;
         }

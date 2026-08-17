@@ -41,6 +41,7 @@ struct EntityRenderItem
     const RampGeometry* rampMask = nullptr;
     Rendering::RampMaskMode rampMaskMode =
         Rendering::RampMaskMode::None;
+    bool rampMaskEligible = true;
 };
 
 struct BoundaryItem
@@ -208,23 +209,19 @@ sf::FloatRect partBounds(
     return {topLeft, bottomRight - topLeft};
 }
 
-bool intersectsMask(
+std::vector<Rendering::EntityPartCommand> partsInsideMaskBounds(
     const EntityRenderItem& item,
-    const RampGeometry& ramp)
+    const sf::FloatRect& bounds)
 {
-    if (ramp.renderOcclusionMask.size() < 3)
+    std::vector<Rendering::EntityPartCommand> result;
+    for (const Rendering::EntityPartCommand& part : item.parts)
     {
-        return false;
-    }
-
-    const sf::FloatRect bounds = maskBounds(ramp);
-    return std::any_of(
-        item.parts.begin(),
-        item.parts.end(),
-        [&bounds](const Rendering::EntityPartCommand& part)
+        if (partBounds(part).findIntersection(bounds))
         {
-            return partBounds(part).findIntersection(bounds).has_value();
-        });
+            result.push_back(part);
+        }
+    }
+    return result;
 }
 
 void appendRampMaskedReplays(std::vector<EntityRenderItem>& items)
@@ -246,26 +243,68 @@ void appendRampMaskedReplays(std::vector<EntityRenderItem>& items)
         const RampGeometry& ramp = *rider.activeRamp;
         for (std::size_t index = 0; index < originalCount; ++index)
         {
-            EntityRenderItem& candidate = items[index];
-            if (!candidate.owner || candidate.owner == rider.owner ||
-                candidate.rampMask ||
-                candidate.owner->getCurrentLevel() != ramp.lowerLevel ||
-                candidate.level != ramp.lowerLevel ||
-                candidate.owner->getPosition().y <= ramp.renderPivot.y ||
-                !intersectsMask(candidate, ramp))
+            EntityRenderItem& basePart = items[index];
+            if (!basePart.owner || basePart.owner == rider.owner ||
+                !basePart.rampMaskEligible ||
+                basePart.rampMask ||
+                basePart.owner->getCurrentLevel() != ramp.lowerLevel ||
+                basePart.level != ramp.lowerLevel ||
+                basePart.owner->getPosition().y <= ramp.renderPivot.y || basePart.owner->getPosition().y <= rider.owner->getPosition().y )
             {
                 continue;
             }
 
-            EntityRenderItem replay = candidate;
+            const sf::FloatRect bounds = maskBounds(ramp);
+            std::vector<std::size_t> maskedItemIndices;
+            std::vector<Rendering::EntityPartCommand> maskedParts;
+            for (std::size_t partIndex = 0;
+                 partIndex < originalCount;
+                 ++partIndex)
+            {
+                EntityRenderItem& entityPart = items[partIndex];
+                if (entityPart.owner != basePart.owner ||
+                    !entityPart.rampMaskEligible ||
+                    entityPart.rampMask)
+                {
+                    continue;
+                }
+
+                std::vector<Rendering::EntityPartCommand> insideParts =
+                    partsInsideMaskBounds(entityPart, bounds);
+                if (insideParts.empty())
+                {
+                    continue;
+                }
+
+                maskedItemIndices.push_back(partIndex);
+                maskedParts.insert(
+                    maskedParts.end(),
+                    std::make_move_iterator(insideParts.begin()),
+                    std::make_move_iterator(insideParts.end()));
+            }
+            if (maskedParts.empty())
+            {
+                continue;
+            }
+
+            // All pixels of this entity that touch the Ramp mask become one
+            // atomic replay. Geometry stays unchanged; only its render-plane
+            // sort pivot becomes the entity's original P1 pivot.
+            EntityRenderItem replay = basePart;
             replay.level = ramp.lowerLevel + 1;
+            replay.sortY = basePart.owner->getPosition().y;
+            replay.parts = std::move(maskedParts);
             replay.activeRamp = nullptr;
             replay.rampMask = &ramp;
             replay.rampMaskMode = Rendering::RampMaskMode::Inside;
             replays.push_back(std::move(replay));
 
-            candidate.rampMask = &ramp;
-            candidate.rampMaskMode = Rendering::RampMaskMode::Outside;
+            for (const std::size_t maskedIndex : maskedItemIndices)
+            {
+                items[maskedIndex].rampMask = &ramp;
+                items[maskedIndex].rampMaskMode =
+                    Rendering::RampMaskMode::Outside;
+            }
         }
     }
 
@@ -499,15 +538,16 @@ void appendRamps(
             continue;
         }
 
-        outItems.push_back(
-            {
-                ramp->baseLevel,
-                ramp->sortY,
-                ramp->stableOrder,
-                ramp->bodyParts,
-                actor.entity,
-                nullptr,
-            });
+        EntityRenderItem rampItem{
+            ramp->baseLevel,
+            ramp->sortY,
+            ramp->stableOrder,
+            ramp->bodyParts,
+            actor.entity,
+            nullptr,
+        };
+        rampItem.rampMaskEligible = false;
+        outItems.push_back(std::move(rampItem));
         if (ramp->upperWall && ramp->upperWallPart)
         {
             wallAttachments[ramp->upperWall].push_back(
