@@ -20,6 +20,10 @@ public:
         const BaseEntity& entity,
         sf::Vector2f position,
         const RampGeometry& ramp) const;
+    bool pushOutOfSides(
+        const BaseEntity& entity,
+        const RampGeometry& ramp,
+        sf::Vector2f& position) const;
     [[nodiscard]] bool isInsideObstacleOverrideArea(
         const BaseEntity& entity,
         sf::Vector2f position,
@@ -27,6 +31,9 @@ public:
     [[nodiscard]] bool hitsGroundBarrier(
         const BaseEntity& entity,
         sf::Vector2f position) const;
+    bool pushOutOfGroundBarriers(
+        const BaseEntity& entity,
+        sf::Vector2f& position) const;
 
 private:
     const std::vector<RampGeometry>& m_ramps;

@@ -17,13 +17,29 @@ bool EntityCollisionPolicy::overlapsAtLevel(
     bool rampOverridesObstacles,
     const RampGeometry* movementRamp) const
 {
+    return pushOutAtLevel(
+        entity,
+        level,
+        rampOverridesObstacles,
+        movementRamp,
+        position);
+}
+
+bool EntityCollisionPolicy::pushOutAtLevel(
+    const BaseEntity& entity,
+    int level,
+    bool rampOverridesObstacles,
+    const RampGeometry* movementRamp,
+    sf::Vector2f& position) const
+{
     const std::optional<EllipseCollider>& collider = entity.getCollider();
     if (!collider)
     {
         return false;
     }
 
-    const sf::Vector2f center = collider->centerAt(position);
+    bool corrected = false;
+    sf::Vector2f center = collider->centerAt(position);
     const sf::Vector2f radii = collider->size * 0.5f;
     for (const BaseEntity* candidate : m_entities)
     {
@@ -74,13 +90,16 @@ bool EntityCollisionPolicy::overlapsAtLevel(
         if (candidate->getCollider())
         {
             const EllipseCollider& other = *candidate->getCollider();
-            if (CollisionGeometryQueries::ellipsesOverlap(
-                    center,
-                    radii,
-                    other.centerAt(candidate->getPosition()),
-                    other.size * 0.5f))
+            if (const std::optional<sf::Vector2f> correction =
+                    CollisionGeometryQueries::pushEllipseOutOfEllipse(
+                        center,
+                        radii,
+                        other.centerAt(candidate->getPosition()),
+                        other.size * 0.5f))
             {
-                return true;
+                position += *correction;
+                center += *correction;
+                corrected = true;
             }
         }
 
@@ -89,15 +108,19 @@ bool EntityCollisionPolicy::overlapsAtLevel(
             for (const RectangleCollider& cell :
                  candidate->getTileMaskCollider()->cells)
             {
-                if (CollisionGeometryQueries::ellipseIntersectsRectangle(
-                        center,
-                        radii,
-                        cell.boundsAt(candidate->getPosition())))
+                if (const std::optional<sf::Vector2f> correction =
+                        CollisionGeometryQueries::
+                            pushEllipseOutOfRectangle(
+                                center,
+                                radii,
+                                cell.boundsAt(candidate->getPosition())))
                 {
-                    return true;
+                    position += *correction;
+                    center += *correction;
+                    corrected = true;
                 }
             }
         }
     }
-    return false;
+    return corrected;
 }

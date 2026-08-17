@@ -23,7 +23,7 @@ bool Hero::isMovingUnit() const
     return entityProfile(EntityKind::Hero).movingUnit;
 }
 
-float Hero::getSpeed() const
+float Hero::getMovementSpeed() const
 {
     return m_speed;
 }

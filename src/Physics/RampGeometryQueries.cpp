@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 namespace
 {
@@ -134,9 +135,19 @@ bool segmentIntersectsEllipse(
     sf::Vector2f center,
     sf::Vector2f radii)
 {
+    return pushEllipseOutOfSegment(segment, center, radii, center)
+        .has_value();
+}
+
+std::optional<sf::Vector2f> pushEllipseOutOfSegment(
+    const LineSegment& segment,
+    sf::Vector2f center,
+    sf::Vector2f radii,
+    sf::Vector2f preferredSidePoint)
+{
     if (radii.x <= 0.0f || radii.y <= 0.0f)
     {
-        return false;
+        return std::nullopt;
     }
 
     const sf::Vector2f start{
@@ -152,8 +163,7 @@ bool segmentIntersectsEllipse(
         direction.x * direction.x + direction.y * direction.y;
     if (lengthSquared <= geometryEpsilon)
     {
-        return start.x * start.x + start.y * start.y <
-               1.0f - geometryEpsilon;
+        return std::nullopt;
     }
 
     const float projection = std::clamp(
@@ -162,7 +172,46 @@ bool segmentIntersectsEllipse(
         0.0f,
         1.0f);
     const sf::Vector2f closest = start + direction * projection;
-    return closest.x * closest.x + closest.y * closest.y <
-           1.0f - geometryEpsilon;
+    const float normalizedDistanceSquared =
+        closest.x * closest.x + closest.y * closest.y;
+    if (normalizedDistanceSquared >= 1.0f - geometryEpsilon)
+    {
+        return std::nullopt;
+    }
+
+    const sf::Vector2f closestWorld =
+        segment.start + (segment.end - segment.start) * projection;
+    const sf::Vector2f delta = center - closestWorld;
+    if (normalizedDistanceSquared > geometryEpsilon)
+    {
+        const float scale =
+            (1.0f + geometryEpsilon) /
+                std::sqrt(normalizedDistanceSquared) -
+            1.0f;
+        return delta * scale;
+    }
+
+    sf::Vector2f normal{
+        -(segment.end.y - segment.start.y),
+        segment.end.x - segment.start.x,
+    };
+    const float normalLength =
+        std::sqrt(normal.x * normal.x + normal.y * normal.y);
+    if (normalLength <= geometryEpsilon)
+    {
+        return std::nullopt;
+    }
+    normal /= normalLength;
+    if ((preferredSidePoint.x - closestWorld.x) * normal.x +
+            (preferredSidePoint.y - closestWorld.y) * normal.y <
+        0.0f)
+    {
+        normal = -normal;
+    }
+
+    const float supportDistance = std::sqrt(
+        radii.x * radii.x * normal.x * normal.x +
+        radii.y * radii.y * normal.y * normal.y);
+    return normal * supportDistance * (1.0f + geometryEpsilon);
 }
 }

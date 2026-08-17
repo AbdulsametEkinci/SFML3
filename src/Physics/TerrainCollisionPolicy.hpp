@@ -13,6 +13,11 @@ public:
         sf::Vector2f position,
         int level,
         const RampGeometry* rampOverride = nullptr) const;
+    bool pushOutAtLevel(
+        const BaseEntity& entity,
+        int level,
+        const RampGeometry* rampOverride,
+        sf::Vector2f& position) const;
 
 private:
     const TerrainCollisionMap& m_terrain;

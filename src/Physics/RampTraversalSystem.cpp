@@ -43,6 +43,14 @@ bool RampTraversalSystem::allowsPosition(
     return m_collisionPolicy.allowsPosition(entity, position, ramp);
 }
 
+bool RampTraversalSystem::pushOutOfSides(
+    const BaseEntity& entity,
+    const RampGeometry& ramp,
+    sf::Vector2f& position) const
+{
+    return m_collisionPolicy.pushOutOfSides(entity, ramp, position);
+}
+
 bool RampTraversalSystem::isInsideObstacleOverrideArea(
     const BaseEntity& entity,
     sf::Vector2f position,
@@ -59,6 +67,13 @@ bool RampTraversalSystem::hitsGroundBarrier(
     sf::Vector2f position) const
 {
     return m_collisionPolicy.hitsGroundBarrier(entity, position);
+}
+
+bool RampTraversalSystem::pushOutOfGroundBarriers(
+    const BaseEntity& entity,
+    sf::Vector2f& position) const
+{
+    return m_collisionPolicy.pushOutOfGroundBarriers(entity, position);
 }
 
 void RampTraversalSystem::positionAccepted(

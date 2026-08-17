@@ -56,25 +56,47 @@ bool TerrainCollisionPolicy::allowsAtLevel(
     int levelIndex,
     const RampGeometry* rampOverride) const
 {
+    return !pushOutAtLevel(
+        entity,
+        levelIndex,
+        rampOverride,
+        position);
+}
+
+bool TerrainCollisionPolicy::pushOutAtLevel(
+    const BaseEntity& entity,
+    int levelIndex,
+    const RampGeometry* rampOverride,
+    sf::Vector2f& position) const
+{
     const TerrainCollisionGrid* level = m_terrain.findLevel(levelIndex);
     const std::optional<EllipseCollider>& collider = entity.getCollider();
     if (!level || !collider || level->gridSize <= 0)
     {
-        return false;
+        return true;
     }
 
-    const sf::FloatRect bounds = collider->boundsAt(position);
+    bool corrected = false;
+    sf::Vector2f center = collider->centerAt(position);
+    const sf::Vector2f radii = collider->size * 0.5f;
     const float mapWidth =
         static_cast<float>(level->width * level->gridSize);
     const float mapHeight =
         static_cast<float>(level->height * level->gridSize);
-    if (bounds.position.x < 0.0f || bounds.position.y < 0.0f ||
-        bounds.position.x + bounds.size.x > mapWidth ||
-        bounds.position.y + bounds.size.y > mapHeight)
+
+    const sf::Vector2f clampedCenter{
+        std::clamp(center.x, radii.x, mapWidth - radii.x),
+        std::clamp(center.y, radii.y, mapHeight - radii.y),
+    };
+    const sf::Vector2f boundsCorrection = clampedCenter - center;
+    if (boundsCorrection.x != 0.0f || boundsCorrection.y != 0.0f)
     {
-        return false;
+        position += boundsCorrection;
+        center = clampedCenter;
+        corrected = true;
     }
 
+    const sf::FloatRect bounds = collider->boundsAt(position);
     const int firstX = static_cast<int>(std::floor(
         bounds.position.x / level->gridSize));
     const int firstY = static_cast<int>(std::floor(
@@ -88,8 +110,6 @@ bool TerrainCollisionPolicy::allowsAtLevel(
          CollisionGeometryQueries::contactEpsilon) /
         level->gridSize));
 
-    const sf::Vector2f center = collider->centerAt(position);
-    const sf::Vector2f radii = collider->size * 0.5f;
     for (int cellY = firstY; cellY <= lastY; ++cellY)
     {
         for (int cellX = firstX; cellX <= lastX; ++cellX)
@@ -115,14 +135,18 @@ bool TerrainCollisionPolicy::allowsAtLevel(
                     static_cast<float>(level->gridSize),
                 },
             };
-            if (CollisionGeometryQueries::ellipseIntersectsRectangle(
-                    center,
-                    radii,
-                    cellBounds))
+            if (const std::optional<sf::Vector2f> correction =
+                    CollisionGeometryQueries::
+                        pushEllipseOutOfRectangle(
+                            center,
+                            radii,
+                            cellBounds))
             {
-                return false;
+                position += *correction;
+                center += *correction;
+                corrected = true;
             }
         }
     }
-    return true;
+    return corrected;
 }

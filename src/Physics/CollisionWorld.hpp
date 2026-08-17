@@ -5,6 +5,13 @@
 
 #include <vector>
 
+struct CollisionProjection
+{
+    sf::Vector2f position;
+    bool corrected = false;
+    bool valid = false;
+};
+
 class CollisionWorld
 {
 public:
@@ -16,6 +23,9 @@ public:
     [[nodiscard]] bool canOccupy(
         const BaseEntity& entity,
         sf::Vector2f position) const;
+    [[nodiscard]] CollisionProjection projectPosition(
+        const BaseEntity& entity,
+        sf::Vector2f desiredPosition) const;
     void positionAccepted(
         BaseEntity& entity,
         sf::Vector2f previousPosition) const;

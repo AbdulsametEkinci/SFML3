@@ -17,6 +17,12 @@ public:
         int level,
         bool rampOverridesObstacles = false,
         const RampGeometry* movementRamp = nullptr) const;
+    bool pushOutAtLevel(
+        const BaseEntity& entity,
+        int level,
+        bool rampOverridesObstacles,
+        const RampGeometry* movementRamp,
+        sf::Vector2f& position) const;
 
 private:
     const std::vector<const BaseEntity*>& m_entities;

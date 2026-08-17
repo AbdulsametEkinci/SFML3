@@ -145,6 +145,7 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="src\Core\GameManager.cpp" />
+    <ClCompile Include="src\Gameplay\GameplayCommandProcessor.cpp" />
     <ClCompile Include="src\Entity\AnimationPlayback.cpp" />
     <ClCompile Include="src\Entity\BaseEntity.cpp" />
     <ClCompile Include="src\Entity\EntityFactory.cpp" />
@@ -179,6 +180,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\GameManager.hpp" />
+    <ClInclude Include="src\Gameplay\GameplayCommand.hpp" />
+    <ClInclude Include="src\Gameplay\GameplayCommandProcessor.hpp" />
     <ClInclude Include="src\Entity\AnimationPlayback.hpp" />
     <ClInclude Include="src\Entity\BaseEntity.hpp" />
     <ClInclude Include="src\Entity\Collider.hpp" />

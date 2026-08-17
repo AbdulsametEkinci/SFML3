@@ -2,6 +2,8 @@
 
 #include "../Map/MapRuntime.hpp"
 
+#include <optional>
+
 namespace RampGeometryQueries
 {
 [[nodiscard]] sf::Vector2f midpoint(const LineSegment& segment);
@@ -35,4 +37,10 @@ namespace RampGeometryQueries
     const LineSegment& segment,
     sf::Vector2f center,
     sf::Vector2f radii);
+
+[[nodiscard]] std::optional<sf::Vector2f> pushEllipseOutOfSegment(
+    const LineSegment& segment,
+    sf::Vector2f center,
+    sf::Vector2f radii,
+    sf::Vector2f preferredSidePoint);
 }

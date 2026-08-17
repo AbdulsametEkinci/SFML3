@@ -1,25 +1,15 @@
 #include "GameManager.hpp"
 
 #include "../Entity/EntityFactory.hpp"
+#include "../Gameplay/GameplayCommandProcessor.hpp"
 #include "../Map/LdtkWorldLoader.hpp"
 #include "../Physics/CollisionWorld.hpp"
-#include "../Physics/EntityMovementResolver.hpp"
 
 #include <SFML/Window/Keyboard.hpp>
 
 #include <algorithm>
-#include <cmath>
 #include <iostream>
 #include <utility>
-
-namespace
-{
-sf::Vector2f normalized(sf::Vector2f input)
-{
-    const float length = std::sqrt(input.x * input.x + input.y * input.y);
-    return length > 0.0f ? input / length : sf::Vector2f{};
-}
-}
 
 bool GameManager::initialize()
 {
@@ -134,42 +124,46 @@ void GameManager::update(
         return;
     }
 
-    heroInput = normalized(heroInput);
-    aiInput = normalized(aiInput);
     m_animationTime += dt;
 
-    const sf::Vector2f requestedHeroVelocity =
-        heroInput * m_hero->getSpeed();
     const CollisionWorld collisionWorld(
         m_terrainCollision,
         m_map.ramps,
         m_collisionEntities);
-    const EntityMovementResolver movementResolver(collisionWorld);
-    const sf::Vector2f heroDisplacement = movementResolver.move(
-        *m_hero,
-        requestedHeroVelocity,
-        dt);
-    m_hero->setVelocity(heroDisplacement / dt);
+    std::vector<GameplayCommand> commands;
+    commands.reserve(m_sceneEntities.size() + 1);
+    commands.emplace_back(MoveCommand{m_hero.get(), heroInput});
+
+    for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
+    {
+        SceneEntity* sceneEntity =
+            entity ? dynamic_cast<SceneEntity*>(entity.get()) : nullptr;
+        if (!sceneEntity || !sceneEntity->isMovingUnit())
+        {
+            continue;
+        }
+
+        sf::Vector2f direction = aiInput;
+        if (sceneEntity->getKind() != EntityKind::AiUnit)
+        {
+            const float speed = sceneEntity->getMovementSpeed();
+            const sf::Vector2f routeVelocity =
+                sceneEntity->routeVelocity(dt);
+            direction = speed > 0.0f
+                            ? routeVelocity / speed
+                            : sf::Vector2f{};
+        }
+        commands.emplace_back(MoveCommand{sceneEntity, direction});
+    }
+
+    const GameplayCommandProcessor commandProcessor(collisionWorld);
+    commandProcessor.process(commands, dt);
     m_hero->update(dt);
 
     for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
     {
         if (entity)
         {
-            if (SceneEntity* sceneEntity =
-                    dynamic_cast<SceneEntity*>(entity.get()))
-            {
-                const sf::Vector2f sceneVelocity =
-                    sceneEntity->getKind() == EntityKind::AiUnit
-                        ? aiInput * sceneEntity->getMovementSpeed()
-                        : sceneEntity->routeVelocity(dt);
-                const sf::Vector2f displacement = movementResolver.move(
-                    *sceneEntity,
-                    sceneVelocity,
-                    dt,
-                    MovementCollisionResponse::Stop);
-                sceneEntity->setVelocity(displacement / dt);
-            }
             entity->update(dt);
         }
     }

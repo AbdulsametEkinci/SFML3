@@ -7,6 +7,11 @@ bool BaseEntity::isMovingUnit() const
     return false;
 }
 
+float BaseEntity::getMovementSpeed() const
+{
+    return 0.0f;
+}
+
 sf::Vector2f BaseEntity::getPosition() const
 {
     return m_position;

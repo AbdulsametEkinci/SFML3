@@ -16,7 +16,7 @@ public:
     [[nodiscard]] bool isMovingUnit() const override;
 
     [[nodiscard]] EntityKind getKind() const;
-    [[nodiscard]] float getMovementSpeed() const;
+    [[nodiscard]] float getMovementSpeed() const override;
     [[nodiscard]] sf::Vector2f routeVelocity(float dt);
 
 private:

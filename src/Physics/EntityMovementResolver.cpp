@@ -17,8 +17,7 @@ EntityMovementResolver::EntityMovementResolver(
 sf::Vector2f EntityMovementResolver::move(
     BaseEntity& entity,
     sf::Vector2f velocity,
-    float dt,
-    MovementCollisionResponse response) const
+    float dt) const
 {
     const sf::Vector2f initialPosition = entity.getPosition();
     if (dt <= 0.0f)
@@ -35,39 +34,34 @@ sf::Vector2f EntityMovementResolver::move(
     const sf::Vector2f step =
         displacement / static_cast<float>(stepCount);
 
+    const auto applyProjection =
+        [this, &entity](sf::Vector2f motion, bool allowCorrection)
+    {
+        const sf::Vector2f previous = entity.getPosition();
+        const CollisionProjection projection =
+            m_collisionWorld.projectPosition(entity, previous + motion);
+        if (!projection.valid ||
+            (!allowCorrection && projection.corrected))
+        {
+            return false;
+        }
+
+        entity.setPosition(projection.position);
+        m_collisionWorld.positionAccepted(entity, previous);
+        return true;
+    };
+
     for (int index = 0; index < stepCount; ++index)
     {
-        if (response == MovementCollisionResponse::Stop)
+        if (applyProjection(step, true))
         {
-            const sf::Vector2f candidate = entity.getPosition() + step;
-            if (!m_collisionWorld.canOccupy(entity, candidate))
-            {
-                return entity.getPosition() - initialPosition;
-            }
-
-            const sf::Vector2f previous = entity.getPosition();
-            entity.setPosition(candidate);
-            m_collisionWorld.positionAccepted(entity, previous);
             continue;
         }
 
-        sf::Vector2f candidate = entity.getPosition();
-        candidate.x += step.x;
-        if (m_collisionWorld.canOccupy(entity, candidate))
-        {
-            const sf::Vector2f previous = entity.getPosition();
-            entity.setPosition(candidate);
-            m_collisionWorld.positionAccepted(entity, previous);
-        }
-
-        candidate = entity.getPosition();
-        candidate.y += step.y;
-        if (m_collisionWorld.canOccupy(entity, candidate))
-        {
-            const sf::Vector2f previous = entity.getPosition();
-            entity.setPosition(candidate);
-            m_collisionWorld.positionAccepted(entity, previous);
-        }
+        // Conservative recovery for a corner that cannot be resolved in the
+        // projection iteration budget.
+        applyProjection({step.x, 0.0f}, true);
+        applyProjection({0.0f, step.y}, true);
     }
     return entity.getPosition() - initialPosition;
 }

@@ -10,8 +10,7 @@ public:
 
     void update(float dt) override;
     [[nodiscard]] bool isMovingUnit() const override;
-
-    [[nodiscard]] float getSpeed() const;
+    [[nodiscard]] float getMovementSpeed() const override;
 
 private:
     float m_speed = 220.0f;

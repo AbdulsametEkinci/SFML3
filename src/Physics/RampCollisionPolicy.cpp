@@ -38,22 +38,41 @@ bool RampCollisionPolicy::allowsPosition(
     sf::Vector2f position,
     const RampGeometry& ramp) const
 {
+    return !pushOutOfSides(entity, ramp, position);
+}
+
+bool RampCollisionPolicy::pushOutOfSides(
+    const BaseEntity& entity,
+    const RampGeometry& ramp,
+    sf::Vector2f& position) const
+{
     if (!entity.getCollider())
     {
-        return true;
+        return false;
     }
 
-    const sf::Vector2f center =
-        entity.getCollider()->centerAt(position);
+    bool corrected = false;
+    sf::Vector2f center = entity.getCollider()->centerAt(position);
     const sf::Vector2f radii = entity.getCollider()->size * 0.5f;
-    return !RampGeometryQueries::segmentIntersectsEllipse(
-               ramp.upperSide,
-               center,
-               radii) &&
-           !RampGeometryQueries::segmentIntersectsEllipse(
-               ramp.lowerSide,
-               center,
-               radii);
+    const sf::Vector2f corridorCenter =
+        (RampGeometryQueries::midpoint(ramp.upperSide) +
+         RampGeometryQueries::midpoint(ramp.lowerSide)) *
+        0.5f;
+    for (const LineSegment* side : {&ramp.upperSide, &ramp.lowerSide})
+    {
+        if (const std::optional<sf::Vector2f> correction =
+                RampGeometryQueries::pushEllipseOutOfSegment(
+                    *side,
+                    center,
+                    radii,
+                    corridorCenter))
+        {
+            position += *correction;
+            center += *correction;
+            corrected = true;
+        }
+    }
+    return corrected;
 }
 
 bool RampCollisionPolicy::isInsideObstacleOverrideArea(
@@ -75,13 +94,22 @@ bool RampCollisionPolicy::hitsGroundBarrier(
     const BaseEntity& entity,
     sf::Vector2f position) const
 {
+    return pushOutOfGroundBarriers(entity, position);
+}
+
+bool RampCollisionPolicy::pushOutOfGroundBarriers(
+    const BaseEntity& entity,
+    sf::Vector2f& position) const
+{
     if (!entity.getCollider() || entity.getActiveRampId())
     {
         return false;
     }
 
-    const sf::Vector2f center =
-        entity.getCollider()->centerAt(position);
+    bool corrected = false;
+    sf::Vector2f center = entity.getCollider()->centerAt(position);
+    const sf::Vector2f previousCenter =
+        entity.getCollider()->centerAt(entity.getPosition());
     const sf::Vector2f radii = entity.getCollider()->size * 0.5f;
     for (const RampGeometry& ramp : m_ramps)
     {
@@ -89,17 +117,21 @@ bool RampCollisionPolicy::hitsGroundBarrier(
         {
             continue;
         }
-        if (RampGeometryQueries::segmentIntersectsEllipse(
-                ramp.backBarrier,
-                center,
-                radii) ||
-            RampGeometryQueries::segmentIntersectsEllipse(
-                ramp.frontBarrier,
-                center,
-                radii))
+        for (const LineSegment* barrier :
+             {&ramp.backBarrier, &ramp.frontBarrier})
         {
-            return true;
+            if (const std::optional<sf::Vector2f> correction =
+                    RampGeometryQueries::pushEllipseOutOfSegment(
+                        *barrier,
+                        center,
+                        radii,
+                        previousCenter))
+            {
+                position += *correction;
+                center += *correction;
+                corrected = true;
+            }
         }
     }
-    return false;
+    return corrected;
 }

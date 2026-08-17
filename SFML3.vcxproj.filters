@@ -11,6 +11,9 @@
     <Filter Include="Source Files\Entity">
       <UniqueIdentifier>{4C9E3645-995E-48D3-8B86-B0E6D30D57C7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Gameplay">
+      <UniqueIdentifier>{FE252897-578B-4C2F-B2ED-9F3B2C013D53}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source Files\Map">
       <UniqueIdentifier>{1AD687DE-B437-40F9-978E-F824DCE87C93}</UniqueIdentifier>
     </Filter>
@@ -33,6 +36,9 @@
     <Filter Include="Header Files\Entity">
       <UniqueIdentifier>{0A0348BC-7D65-4B4F-B88D-2CE857DA144B}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Gameplay">
+      <UniqueIdentifier>{46E07875-E72D-44C3-BE3F-C38E5130DC07}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Map">
       <UniqueIdentifier>{8D09290F-A1F6-4788-B74A-20411E22537A}</UniqueIdentifier>
     </Filter>
@@ -49,6 +55,7 @@
   <ItemGroup>
     <ClCompile Include="main.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\Core\GameManager.cpp"><Filter>Source Files\Core</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\GameplayCommandProcessor.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Entity\AnimationPlayback.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\BaseEntity.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\EntityFactory.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
@@ -83,6 +90,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\GameManager.hpp"><Filter>Header Files\Core</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\GameplayCommand.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\GameplayCommandProcessor.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Entity\AnimationPlayback.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BaseEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\Collider.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
