@@ -14,15 +14,16 @@ EntityMovementResolver::EntityMovementResolver(
 {
 }
 
-void EntityMovementResolver::move(
+sf::Vector2f EntityMovementResolver::move(
     BaseEntity& entity,
     sf::Vector2f velocity,
     float dt,
     MovementCollisionResponse response) const
 {
+    const sf::Vector2f initialPosition = entity.getPosition();
     if (dt <= 0.0f)
     {
-        return;
+        return {};
     }
 
     const sf::Vector2f displacement = velocity * dt;
@@ -41,7 +42,7 @@ void EntityMovementResolver::move(
             const sf::Vector2f candidate = entity.getPosition() + step;
             if (!m_collisionWorld.canOccupy(entity, candidate))
             {
-                return;
+                return entity.getPosition() - initialPosition;
             }
 
             const sf::Vector2f previous = entity.getPosition();
@@ -68,4 +69,5 @@ void EntityMovementResolver::move(
             m_collisionWorld.positionAccepted(entity, previous);
         }
     }
+    return entity.getPosition() - initialPosition;
 }

@@ -5,7 +5,9 @@
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/StencilMode.hpp>
 
+#include <algorithm>
 #include <filesystem>
+#include <cmath>
 #include <iostream>
 #include <set>
 #include <utility>
@@ -15,6 +17,26 @@ namespace
 constexpr std::size_t maximumRampMasks = 8;
 
 using RampMaskBits = std::map<const RampGeometry*, unsigned int>;
+
+sf::IntRect animatedTileSourceRect(
+    const Rendering::TerrainTileVisual& tile,
+    float animationTime)
+{
+    sf::IntRect result = tile.sourceRect;
+    if (!tile.animation || tile.animation->frameCount <= 1 ||
+        tile.animation->frameStride <= 0 ||
+        tile.animation->secondsPerFrame <= 0.0f)
+    {
+        return result;
+    }
+
+    int frameIndex = static_cast<int>(std::floor(
+        std::max(animationTime, 0.0f) /
+        tile.animation->secondsPerFrame));
+    frameIndex %= tile.animation->frameCount;
+    result.position.x += frameIndex * tile.animation->frameStride;
+    return result;
+}
 
 RampMaskBits prepareRampMasks(
     sf::RenderTarget& target,
@@ -79,7 +101,11 @@ bool WorldRenderer::initialize(RenderScene scene)
     }
     for (const EntityVisual& entity : m_scene.entities)
     {
-        requiredTilesets.insert(entity.tilesetUid);
+        requiredTilesets.insert(entity.animation.idle.tilesetUid);
+        if (entity.animation.moving)
+        {
+            requiredTilesets.insert(entity.animation.moving->tilesetUid);
+        }
     }
     for (const OnRampTileGroup& group : m_scene.onRampTileGroups)
     {
@@ -117,7 +143,8 @@ bool WorldRenderer::initialize(RenderScene scene)
 
 void WorldRenderer::draw(
     sf::RenderTarget& target,
-    const std::vector<RenderActor>& actors) const
+    const std::vector<RenderActor>& actors,
+    float animationTime) const
 {
     const RenderQueue queue = RenderQueueBuilder{}.build(m_scene, actors);
     const RampMaskBits rampMaskBits = prepareRampMasks(target, queue);
@@ -179,7 +206,9 @@ void WorldRenderer::draw(
                 continue;
             }
 
-            sf::Sprite sprite(*texture, command.tile->sourceRect);
+            sf::Sprite sprite(
+                *texture,
+                animatedTileSourceRect(*command.tile, animationTime));
             sprite.setPosition(command.tile->position);
             target.draw(sprite);
         }

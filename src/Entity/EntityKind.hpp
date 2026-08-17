@@ -7,7 +7,13 @@ enum class EntityKind
     AiUnit,
     Sheep,
     Tree,
+    Tree2,
+    Tree4,
     Tree7,
+    Bushe1,
+    Bushe2,
+    Bushe3,
+    Bushe4,
     Castle,
     RampRight,
     RampLeft

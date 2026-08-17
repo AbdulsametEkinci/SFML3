@@ -8,6 +8,7 @@
 #include <SFML/System/Vector2.hpp>
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,21 @@ struct TilesetAsset
     int uid = -1;
     std::string identifier;
     std::string path;
+    sf::Vector2i pixelSize;
+};
+
+struct AnimationClipVisual
+{
+    int tilesetUid = -1;
+    int frameStride = 0;
+    int frameCount = 1;
+    float secondsPerFrame = 0.0f;
+};
+
+struct EntityAnimationVisual
+{
+    AnimationClipVisual idle;
+    std::optional<AnimationClipVisual> moving;
 };
 
 struct TerrainTileVisual
@@ -28,6 +44,7 @@ struct TerrainTileVisual
     sf::Vector2f position;
     bool wall = false;
     std::size_t stableOrder = 0;
+    std::optional<AnimationClipVisual> animation;
 };
 
 struct EntityVisual
@@ -39,6 +56,7 @@ struct EntityVisual
     sf::Vector2f displaySize;
     sf::Vector2f pivot;
     std::size_t stableOrder = 0;
+    EntityAnimationVisual animation;
 };
 
 struct OnRampTileGroup

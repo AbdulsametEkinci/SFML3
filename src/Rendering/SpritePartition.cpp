@@ -93,11 +93,12 @@ const SpritePartitionProfile& spritePartitionProfile(EntityKind kind)
 
 std::vector<SpriteSlice> EntitySpriteSlicer::slice(
     const EntityVisual& visual,
+    sf::IntRect frameSourceRect,
     sf::Vector2f entityPosition) const
 {
     std::vector<SpriteSlice> result;
-    if (visual.sourceRect.size.x <= 0 ||
-        visual.sourceRect.size.y <= 0 ||
+    if (frameSourceRect.size.x <= 0 ||
+        frameSourceRect.size.y <= 0 ||
         visual.displaySize.x <= 0.0f ||
         visual.displaySize.y <= 0.0f)
     {
@@ -108,7 +109,7 @@ std::vector<SpriteSlice> EntitySpriteSlicer::slice(
         spritePartitionProfile(visual.kind);
     std::vector<ResolvedSlice> resolved(profile.rules.size());
     int topCursor = 0;
-    int bottomCursor = visual.sourceRect.size.y;
+    int bottomCursor = frameSourceRect.size.y;
 
     for (std::size_t index = 0; index < profile.rules.size(); ++index)
     {
@@ -146,9 +147,9 @@ std::vector<SpriteSlice> EntitySpriteSlicer::slice(
 
     const sf::Vector2f scale{
         visual.displaySize.x /
-            static_cast<float>(visual.sourceRect.size.x),
+            static_cast<float>(frameSourceRect.size.x),
         visual.displaySize.y /
-            static_cast<float>(visual.sourceRect.size.y),
+            static_cast<float>(frameSourceRect.size.y),
     };
     const sf::Vector2f pivotPixels{
         std::round(visual.pivot.x * visual.displaySize.x),
@@ -170,10 +171,10 @@ std::vector<SpriteSlice> EntitySpriteSlicer::slice(
             {
                 {
                     {
-                        visual.sourceRect.position.x,
-                        visual.sourceRect.position.y + range.top,
+                        frameSourceRect.position.x,
+                        frameSourceRect.position.y + range.top,
                     },
-                    {visual.sourceRect.size.x, range.height},
+                    {frameSourceRect.size.x, range.height},
                 },
                 {
                     topLeft.x,

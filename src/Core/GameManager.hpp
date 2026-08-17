@@ -43,6 +43,7 @@ private:
     std::vector<const BaseEntity*> m_collisionEntities;
     std::unique_ptr<Hero> m_hero;
     std::vector<std::unique_ptr<BaseEntity>> m_sceneEntities;
+    float m_animationTime = 0.0f;
     bool m_showDebug = false;
     bool m_loaded = false;
 };

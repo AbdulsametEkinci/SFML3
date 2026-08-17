@@ -49,6 +49,7 @@
   <ItemGroup>
     <ClCompile Include="main.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\Core\GameManager.cpp"><Filter>Source Files\Core</Filter></ClCompile>
+    <ClCompile Include="src\Entity\AnimationPlayback.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\BaseEntity.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\EntityFactory.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\EntityProfile.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
@@ -67,6 +68,7 @@
     <ClCompile Include="src\Physics\RampTraversalStateMachine.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Physics\TerrainCollisionMap.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\EntityAnimationCatalog.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\LevelRenderComposer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\RenderQueue.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
@@ -81,6 +83,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\GameManager.hpp"><Filter>Header Files\Core</Filter></ClInclude>
+    <ClInclude Include="src\Entity\AnimationPlayback.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BaseEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\Collider.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\EntityFactory.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
@@ -103,6 +106,7 @@
     <ClInclude Include="src\Physics\RampTraversalStateMachine.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Physics\TerrainCollisionMap.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\EntityAnimationCatalog.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityRenderPlanner.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\LevelRenderComposer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\RenderPlan.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>

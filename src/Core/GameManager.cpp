@@ -24,6 +24,7 @@ sf::Vector2f normalized(sf::Vector2f input)
 bool GameManager::initialize()
 {
     m_loaded = false;
+    m_animationTime = 0.0f;
     LdtkProjectSource projectSource;
     if (!LdtkProjectLoader{}.loadFromFile(
             "Assets/map.ldtk",
@@ -135,15 +136,20 @@ void GameManager::update(
 
     heroInput = normalized(heroInput);
     aiInput = normalized(aiInput);
+    m_animationTime += dt;
 
-    const sf::Vector2f velocity = heroInput * m_hero->getSpeed();
-    m_hero->setVelocity(velocity);
+    const sf::Vector2f requestedHeroVelocity =
+        heroInput * m_hero->getSpeed();
     const CollisionWorld collisionWorld(
         m_terrainCollision,
         m_map.ramps,
         m_collisionEntities);
     const EntityMovementResolver movementResolver(collisionWorld);
-    movementResolver.move(*m_hero, velocity, dt);
+    const sf::Vector2f heroDisplacement = movementResolver.move(
+        *m_hero,
+        requestedHeroVelocity,
+        dt);
+    m_hero->setVelocity(heroDisplacement / dt);
     m_hero->update(dt);
 
     for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
@@ -157,11 +163,12 @@ void GameManager::update(
                     sceneEntity->getKind() == EntityKind::AiUnit
                         ? aiInput * sceneEntity->getMovementSpeed()
                         : sceneEntity->routeVelocity(dt);
-                movementResolver.move(
+                const sf::Vector2f displacement = movementResolver.move(
                     *sceneEntity,
                     sceneVelocity,
                     dt,
                     MovementCollisionResponse::Stop);
+                sceneEntity->setVelocity(displacement / dt);
             }
             entity->update(dt);
         }
@@ -172,7 +179,7 @@ void GameManager::render(sf::RenderTarget& target) const
 {
     if (m_loaded)
     {
-        m_renderer.draw(target, m_renderActors);
+        m_renderer.draw(target, m_renderActors, m_animationTime);
         if (m_showDebug)
         {
             m_debugRenderer.draw(target, m_map, m_renderActors);

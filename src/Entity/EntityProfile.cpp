@@ -23,10 +23,40 @@ const EntityProfile treeProfile{
     false,
     EllipseCollider{{64.0f, 40.0f}, {}},
 };
+const EntityProfile tree2Profile{
+    EntityKind::Tree2,
+    false,
+    EllipseCollider{{48.0f, 32.0f}, {}},
+};
+const EntityProfile tree4Profile{
+    EntityKind::Tree4,
+    false,
+    EllipseCollider{{32.0f, 16.0f}, {}},
+};
 const EntityProfile tree7Profile{
     EntityKind::Tree7,
     false,
     EllipseCollider{{64.0f, 40.0f}, {}},
+};
+const EntityProfile bushe1Profile{
+    EntityKind::Bushe1,
+    false,
+    EllipseCollider{{64.0f, 32.0f}, {}},
+};
+const EntityProfile bushe2Profile{
+    EntityKind::Bushe2,
+    false,
+    EllipseCollider{{48.0f, 24.0f}, {}},
+};
+const EntityProfile bushe3Profile{
+    EntityKind::Bushe3,
+    false,
+    EllipseCollider{{56.0f, 24.0f}, {}},
+};
+const EntityProfile bushe4Profile{
+    EntityKind::Bushe4,
+    false,
+    EllipseCollider{{48.0f, 32.0f}, {}},
 };
 const EntityProfile castleProfile{EntityKind::Castle, false, std::nullopt};
 const EntityProfile rampRightProfile{
@@ -53,8 +83,20 @@ const EntityProfile& entityProfile(EntityKind kind)
         return sheepProfile;
     case EntityKind::Tree:
         return treeProfile;
+    case EntityKind::Tree2:
+        return tree2Profile;
+    case EntityKind::Tree4:
+        return tree4Profile;
     case EntityKind::Tree7:
         return tree7Profile;
+    case EntityKind::Bushe1:
+        return bushe1Profile;
+    case EntityKind::Bushe2:
+        return bushe2Profile;
+    case EntityKind::Bushe3:
+        return bushe3Profile;
+    case EntityKind::Bushe4:
+        return bushe4Profile;
     case EntityKind::Castle:
         return castleProfile;
     case EntityKind::RampRight:

@@ -1,5 +1,6 @@
 #include "RenderScene.hpp"
 
+#include "EntityAnimationCatalog.hpp"
 #include "ShorelineFoamBuilder.hpp"
 
 #include "../Map/LdtkEntitySemantics.hpp"
@@ -334,6 +335,10 @@ bool RenderSceneBuilder::build(
                 tileset.get("uid").asInt(-1),
                 tileset.get("identifier").asStringOr(""),
                 source.resolveAssetPath(relativePath).string(),
+                {
+                    tileset.get("pxWid").asInt(0),
+                    tileset.get("pxHei").asInt(0),
+                },
             });
     }
 
@@ -444,16 +449,52 @@ bool RenderSceneBuilder::build(
             const int definitionUid = entity.get("defUid").asInt(-1);
             const auto fallback = entityTilesets.find(definitionUid);
             const SimpleJson::Value& tile = entity.get("__tile");
+            const EntityKind kind =
+                LdtkEntitySemantics::kindFromIdentifier(
+                    entity.get("__identifier").asStringOr(""));
+            const int tilesetUid = tile.get("tilesetUid").asInt(
+                fallback != entityTilesets.end()
+                    ? fallback->second
+                    : -1);
+            const auto tileset = std::find_if(
+                outScene.tilesets.begin(),
+                outScene.tilesets.end(),
+                [tilesetUid](const TilesetAsset& asset)
+                {
+                    return asset.uid == tilesetUid;
+                });
+            const sf::Vector2i textureSize =
+                tileset != outScene.tilesets.end()
+                    ? tileset->pixelSize
+                    : sf::Vector2i{};
+            const EntityAnimationDefinition& animationDefinition =
+                entityAnimationDefinition(kind);
+            if (animationDefinition.moving &&
+                std::none_of(
+                    outScene.tilesets.begin(),
+                    outScene.tilesets.end(),
+                    [uid = animationDefinition.moving->tilesetUid](
+                        const TilesetAsset& asset)
+                    {
+                        return asset.uid == uid;
+                    }))
+            {
+                outScene.tilesets.push_back(
+                    {
+                        animationDefinition.moving->tilesetUid,
+                        animationDefinition.moving->identifier,
+                        source.resolveAssetPath(
+                            animationDefinition.moving->relativePath)
+                            .string(),
+                        animationDefinition.moving->pixelSize,
+                    });
+            }
 
             outScene.entities.push_back(
                 {
                     entity.get("iid").asStringOr(""),
-                    LdtkEntitySemantics::kindFromIdentifier(
-                        entity.get("__identifier").asStringOr("")),
-                    tile.get("tilesetUid").asInt(
-                        fallback != entityTilesets.end()
-                            ? fallback->second
-                            : -1),
+                    kind,
+                    tilesetUid,
                     sourceRect,
                     {
                         static_cast<float>(
@@ -463,6 +504,10 @@ bool RenderSceneBuilder::build(
                     },
                     readVector(entity.get("__pivot")),
                     entityOrder++,
+                    buildEntityAnimationVisual(
+                        kind,
+                        tilesetUid,
+                        textureSize),
                 });
         }
     }

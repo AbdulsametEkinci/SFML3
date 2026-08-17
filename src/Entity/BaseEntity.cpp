@@ -48,6 +48,21 @@ void BaseEntity::setActiveRampId(std::optional<std::string> rampId)
     m_activeRampId = std::move(rampId);
 }
 
+void BaseEntity::setVelocity(sf::Vector2f velocity)
+{
+    m_velocity = velocity;
+}
+
+sf::Vector2f BaseEntity::getVelocity() const
+{
+    return m_velocity;
+}
+
+const Animation::Playback& BaseEntity::getAnimationPlayback() const
+{
+    return m_animationPlayback;
+}
+
 void BaseEntity::setCollider(EllipseCollider collider)
 {
     m_collider = collider;
@@ -56,4 +71,9 @@ void BaseEntity::setCollider(EllipseCollider collider)
 void BaseEntity::setTileMaskCollider(TileMaskCollider collider)
 {
     m_tileMaskCollider = std::move(collider);
+}
+
+void BaseEntity::updateAnimation(float dt)
+{
+    m_animationPlayback.update(dt, m_velocity);
 }

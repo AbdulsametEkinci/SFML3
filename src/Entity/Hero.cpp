@@ -13,23 +13,14 @@ Hero::Hero(const HeroSpawn& spawn)
     }
 }
 
-void Hero::update(float)
+void Hero::update(float dt)
 {
+    updateAnimation(dt);
 }
 
 bool Hero::isMovingUnit() const
 {
     return entityProfile(EntityKind::Hero).movingUnit;
-}
-
-void Hero::setVelocity(sf::Vector2f velocity)
-{
-    m_velocity = velocity;
-}
-
-sf::Vector2f Hero::getVelocity() const
-{
-    return m_velocity;
 }
 
 float Hero::getSpeed() const

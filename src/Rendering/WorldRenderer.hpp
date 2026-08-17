@@ -20,7 +20,8 @@ public:
 
     void draw(
         sf::RenderTarget& target,
-        const std::vector<RenderActor>& actors) const;
+        const std::vector<RenderActor>& actors,
+        float animationTime) const;
 
     [[nodiscard]] int pixelWidth() const;
     [[nodiscard]] int pixelHeight() const;

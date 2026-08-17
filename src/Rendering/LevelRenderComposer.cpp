@@ -20,6 +20,7 @@ struct BoundaryItem
     const Rendering::TerrainTileVisual* wall = nullptr;
     std::vector<Rendering::EntityPartCommand> parts;
     const BaseEntity* owner = nullptr;
+    EntityKind entityKind = EntityKind::Unknown;
     const RampGeometry* activeRamp = nullptr;
     const RampGeometry* rampMask = nullptr;
     Rendering::RampMaskMode rampMaskMode =
@@ -147,6 +148,7 @@ RenderQueue LevelRenderComposer::compose(
                     nullptr,
                     item.parts,
                     item.owner,
+                    item.entityKind,
                     item.activeRamp,
                     item.rampMask,
                     item.rampMaskMode,
@@ -171,6 +173,8 @@ RenderQueue LevelRenderComposer::compose(
                     attachments != plan.wallAttachments.end()
                         ? attachments->second
                         : std::vector<EntityPartCommand>{},
+                    nullptr,
+                    EntityKind::Unknown,
                 });
         }
 
@@ -185,7 +189,15 @@ RenderQueue LevelRenderComposer::compose(
                 }
                 if (lhs.kind != rhs.kind)
                 {
-                    return lhs.kind == BoundaryItem::Kind::Entity;
+                    const BoundaryItem& entityItem =
+                        lhs.kind == BoundaryItem::Kind::Entity
+                            ? lhs
+                            : rhs;
+                    const bool keepRampBehindWall =
+                        isRampKind(entityItem.entityKind);
+                    return keepRampBehindWall
+                               ? lhs.kind == BoundaryItem::Kind::Entity
+                               : lhs.kind == BoundaryItem::Kind::Wall;
                 }
                 return lhs.stableOrder < rhs.stableOrder;
             });

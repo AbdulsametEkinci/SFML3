@@ -1,5 +1,6 @@
 #include "EntityRenderPlanner.hpp"
 
+#include "EntityAnimationCatalog.hpp"
 #include "RampRenderBuilder.hpp"
 #include "SpritePartition.hpp"
 
@@ -10,6 +11,22 @@
 
 namespace
 {
+Rendering::EntityPartCommand makeEntityPart(
+    int tilesetUid,
+    sf::IntRect sourceRect,
+    sf::Vector2f position,
+    sf::Vector2f scale,
+    bool flipHorizontally)
+{
+    if (flipHorizontally)
+    {
+        position.x +=
+            static_cast<float>(sourceRect.size.x) * scale.x;
+        scale.x = -scale.x;
+    }
+    return {tilesetUid, sourceRect, position, scale};
+}
+
 const RampGeometry* findActiveRamp(
     const Rendering::RenderScene& scene,
     const BaseEntity& entity,
@@ -64,6 +81,11 @@ void appendStandardEntityItems(
             continue;
         }
 
+        const Rendering::SampledEntityFrame frame =
+            Rendering::EntityAnimationSampler{}.sample(
+                *visual,
+                actor.entity->getAnimationPlayback());
+
         const sf::Vector2f scale{
             visual->displaySize.x /
                 static_cast<float>(visual->sourceRect.size.x),
@@ -85,12 +107,12 @@ void appendStandardEntityItems(
         {
             std::vector<Rendering::EntityPartCommand> onRampParts;
             onRampParts.push_back(
-                {
-                    visual->tilesetUid,
-                    visual->sourceRect,
+                makeEntityPart(
+                    frame.tilesetUid,
+                    frame.sourceRect,
                     topLeft,
                     scale,
-                });
+                    frame.flipHorizontally));
 
             const Rendering::OnRampTileGroup* overlay =
                 scene.findOnRampTiles(*activeRampId);
@@ -119,6 +141,7 @@ void appendStandardEntityItems(
                     visual->stableOrder * 2,
                     std::move(onRampParts),
                     actor.entity,
+                    visual->kind,
                     activeRamp,
                 });
             continue;
@@ -127,6 +150,7 @@ void appendStandardEntityItems(
         const std::vector<Rendering::SpriteSlice> slices =
             Rendering::EntitySpriteSlicer{}.slice(
                 *visual,
+                frame.sourceRect,
                 actor.entity->getPosition());
         for (const Rendering::SpriteSlice& slice : slices)
         {
@@ -137,14 +161,15 @@ void appendStandardEntityItems(
                     visual->stableOrder * 2 +
                         slice.stableOrderOffset,
                     {
-                        {
-                            visual->tilesetUid,
+                        makeEntityPart(
+                            frame.tilesetUid,
                             slice.sourceRect,
                             slice.position,
                             slice.scale,
-                        },
+                            frame.flipHorizontally),
                     },
                     actor.entity,
+                    visual->kind,
                     nullptr,
                 });
         }
@@ -184,6 +209,7 @@ void appendRampItems(
             ramp->stableOrder,
             ramp->bodyParts,
             actor.entity,
+            visual->kind,
             nullptr,
         };
         rampItem.rampMaskEligible = false;

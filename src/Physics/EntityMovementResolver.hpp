@@ -13,7 +13,7 @@ class EntityMovementResolver
 public:
     explicit EntityMovementResolver(const CollisionWorld& collisionWorld);
 
-    void move(
+    [[nodiscard]] sf::Vector2f move(
         BaseEntity& entity,
         sf::Vector2f velocity,
         float dt,

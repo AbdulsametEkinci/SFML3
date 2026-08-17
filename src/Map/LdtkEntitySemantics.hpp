@@ -24,9 +24,33 @@ inline EntityKind kindFromIdentifier(std::string_view identifier)
     {
         return EntityKind::Tree;
     }
+    if (identifier == "Tree2")
+    {
+        return EntityKind::Tree2;
+    }
+    if (identifier == "Tree4")
+    {
+        return EntityKind::Tree4;
+    }
     if (identifier == "Tree7")
     {
         return EntityKind::Tree7;
+    }
+    if (identifier == "Bushe1")
+    {
+        return EntityKind::Bushe1;
+    }
+    if (identifier == "Bushe2")
+    {
+        return EntityKind::Bushe2;
+    }
+    if (identifier == "Bushe3")
+    {
+        return EntityKind::Bushe3;
+    }
+    if (identifier == "Bushe4")
+    {
+        return EntityKind::Bushe4;
     }
     if (identifier == "Castle")
     {

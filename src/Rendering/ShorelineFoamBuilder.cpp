@@ -9,6 +9,9 @@ namespace
 {
 constexpr int foamStampRadius = 1;
 constexpr int foamStampDiameter = foamStampRadius * 2 + 1;
+constexpr int foamFrameStride = 192;
+constexpr int foamFrameCount = 16;
+constexpr float foamSecondsPerFrame = 0.1f;
 
 const TerrainLevel* findLevel(const MapRuntime& map, int index)
 {
@@ -278,6 +281,12 @@ std::vector<TerrainTileVisual> ShorelineFoamBuilder::build(
                 },
                 false,
                 stableOrder++,
+                AnimationClipVisual{
+                    pattern.tilesetUid,
+                    foamFrameStride,
+                    foamFrameCount,
+                    foamSecondsPerFrame,
+                },
             });
     }
     return result;

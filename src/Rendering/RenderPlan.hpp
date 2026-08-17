@@ -15,6 +15,7 @@ struct PlannedEntityRenderItem
     std::size_t stableOrder = 0;
     std::vector<EntityPartCommand> parts;
     const BaseEntity* owner = nullptr;
+    EntityKind entityKind = EntityKind::Unknown;
     const RampGeometry* activeRamp = nullptr;
     const RampGeometry* rampMask = nullptr;
     RampMaskMode rampMaskMode = RampMaskMode::None;

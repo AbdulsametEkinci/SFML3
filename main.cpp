@@ -89,7 +89,7 @@ int main(int argc, char** argv)
         sf::Style::Default,
         sf::State::Windowed,
         contextSettings);
-    window.setFramerateLimit(120);
+    // window.setFramerateLimit(144);
     window.setView(
         sf::View(
             sf::FloatRect(

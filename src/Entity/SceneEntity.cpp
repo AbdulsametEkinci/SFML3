@@ -30,8 +30,9 @@ SceneEntity::SceneEntity(const EntitySpawn& spawn)
     }
 }
 
-void SceneEntity::update(float)
+void SceneEntity::update(float dt)
 {
+    updateAnimation(dt);
 }
 
 bool SceneEntity::isMovingUnit() const

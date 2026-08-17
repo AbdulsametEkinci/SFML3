@@ -145,6 +145,7 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="src\Core\GameManager.cpp" />
+    <ClCompile Include="src\Entity\AnimationPlayback.cpp" />
     <ClCompile Include="src\Entity\BaseEntity.cpp" />
     <ClCompile Include="src\Entity\EntityFactory.cpp" />
     <ClCompile Include="src\Entity\EntityProfile.cpp" />
@@ -164,6 +165,7 @@
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp" />
     <ClCompile Include="src\Physics\TerrainCollisionMap.cpp" />
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp" />
+    <ClCompile Include="src\Rendering\EntityAnimationCatalog.cpp" />
     <ClCompile Include="src\Rendering\LevelRenderComposer.cpp" />
     <ClCompile Include="src\Rendering\RenderQueue.cpp" />
     <ClCompile Include="src\Rendering\RampOcclusionComposer.cpp" />
@@ -177,6 +179,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\GameManager.hpp" />
+    <ClInclude Include="src\Entity\AnimationPlayback.hpp" />
     <ClInclude Include="src\Entity\BaseEntity.hpp" />
     <ClInclude Include="src\Entity\Collider.hpp" />
     <ClInclude Include="src\Entity\EntityFactory.hpp" />
@@ -199,6 +202,7 @@
     <ClInclude Include="src\Physics\RampTraversalStateMachine.hpp" />
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp" />
     <ClInclude Include="src\Physics\TerrainCollisionMap.hpp" />
+    <ClInclude Include="src\Rendering\EntityAnimationCatalog.hpp" />
     <ClInclude Include="src\Rendering\EntityRenderPlanner.hpp" />
     <ClInclude Include="src\Rendering\LevelRenderComposer.hpp" />
     <ClInclude Include="src\Rendering\RenderPlan.hpp" />

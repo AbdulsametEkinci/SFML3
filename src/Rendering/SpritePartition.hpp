@@ -52,6 +52,7 @@ class EntitySpriteSlicer
 public:
     [[nodiscard]] std::vector<SpriteSlice> slice(
         const EntityVisual& visual,
+        sf::IntRect frameSourceRect,
         sf::Vector2f entityPosition) const;
 };
 }
