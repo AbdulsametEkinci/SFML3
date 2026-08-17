@@ -60,6 +60,31 @@ bool pointInsideRamp(sf::Vector2f point, const RampGeometry& ramp)
     return true;
 }
 
+bool pointInsideRampBounds(sf::Vector2f point, const RampGeometry& ramp)
+{
+    const std::array<sf::Vector2f, 4> points{
+        ramp.upperSide.start,
+        ramp.upperSide.end,
+        ramp.lowerSide.start,
+        ramp.lowerSide.end,
+    };
+    float left = points.front().x;
+    float right = points.front().x;
+    float top = points.front().y;
+    float bottom = points.front().y;
+    for (const sf::Vector2f corner : points)
+    {
+        left = std::min(left, corner.x);
+        right = std::max(right, corner.x);
+        top = std::min(top, corner.y);
+        bottom = std::max(bottom, corner.y);
+    }
+    return point.x >= left - geometryEpsilon &&
+           point.x <= right + geometryEpsilon &&
+           point.y >= top - geometryEpsilon &&
+           point.y <= bottom + geometryEpsilon;
+}
+
 float signedDepthTowardInterior(
     const LineSegment& portal,
     sf::Vector2f interiorPoint,
@@ -189,6 +214,12 @@ int RampTraversalSystem::collisionLevelForEntity(
     return collisionLevelForPosition(entity.getPosition(), *ramp);
 }
 
+const RampGeometry* RampTraversalSystem::activeRampForEntity(
+    const BaseEntity& entity) const
+{
+    return findActiveRamp(entity);
+}
+
 bool RampTraversalSystem::allowsPosition(
     const BaseEntity& entity,
     sf::Vector2f position,
@@ -206,7 +237,7 @@ bool RampTraversalSystem::allowsPosition(
            !segmentIntersectsEllipse(ramp.lowerSide, center, radii);
 }
 
-bool RampTraversalSystem::ownsObstacleCollision(
+bool RampTraversalSystem::isInsideObstacleOverrideArea(
     const BaseEntity& entity,
     sf::Vector2f position,
     const RampGeometry& ramp) const
@@ -218,10 +249,7 @@ bool RampTraversalSystem::ownsObstacleCollision(
 
     const sf::Vector2f center =
         entity.getCollider()->centerAt(position);
-    const sf::Vector2f radii = entity.getCollider()->size * 0.5f;
-    return pointInsideRamp(center, ramp) ||
-           segmentIntersectsEllipse(ramp.lowerPortal, center, radii) ||
-           segmentIntersectsEllipse(ramp.upperPortal, center, radii);
+    return pointInsideRampBounds(center, ramp);
 }
 
 bool RampTraversalSystem::hitsGroundBarrier(

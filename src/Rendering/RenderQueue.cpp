@@ -1,6 +1,7 @@
 #include "RenderQueue.hpp"
 
 #include "RampRenderBuilder.hpp"
+#include "../Map/LdtkEntitySemantics.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -337,7 +338,7 @@ void appendStandardEntityParts(
             unresolvedActors.push_back(actor.instanceId);
             continue;
         }
-        if (visual->identifier == "Ramp")
+        if (LdtkEntitySemantics::isRamp(visual->identifier))
         {
             continue;
         }
@@ -525,7 +526,8 @@ void appendRamps(
 
         const Rendering::EntityVisual* visual =
             scene.findEntity(actor.instanceId);
-        if (!visual || visual->identifier != "Ramp")
+        if (!visual ||
+            !LdtkEntitySemantics::isRamp(visual->identifier))
         {
             continue;
         }

@@ -204,11 +204,6 @@ bool containsPoint(
            point.y < tile.position.y + tile.sourceRect.size.y;
 }
 
-sf::Vector2f midpoint(const LineSegment& segment)
-{
-    return (segment.start + segment.end) * 0.5f;
-}
-
 void buildOnRampTileGroups(
     const std::vector<Rendering::TerrainTileVisual>& tiles,
     const std::vector<RampGeometry>& ramps,
@@ -251,7 +246,7 @@ void buildOnRampTileGroups(
             [&connected](const RampGeometry& candidate)
             {
                 const sf::Vector2f entrance =
-                    midpoint(candidate.lowerPortal);
+                    rampLowerPortalInteriorPoint(candidate);
                 return std::any_of(
                     connected.begin(),
                     connected.end(),

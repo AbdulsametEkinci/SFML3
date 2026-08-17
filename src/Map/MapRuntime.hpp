@@ -54,6 +54,18 @@ struct RampGeometry
     std::vector<GridCell> protectedUpperCells;
 };
 
+[[nodiscard]] inline sf::Vector2f rampLowerPortalInteriorPoint(
+    const RampGeometry& ramp)
+{
+    const sf::Vector2f portalCenter =
+        (ramp.lowerPortal.start + ramp.lowerPortal.end) * 0.5f;
+    const sf::Vector2f corridorCenter =
+        (ramp.collisionLevelBoundary.start +
+         ramp.collisionLevelBoundary.end) *
+        0.5f;
+    return (portalCenter + corridorCenter) * 0.5f;
+}
+
 struct TerrainCell
 {
     int rawValue = 0;

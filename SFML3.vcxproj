@@ -171,6 +171,7 @@
     <ClInclude Include="src\Entity\Hero.hpp" />
     <ClInclude Include="src\Entity\SceneEntity.hpp" />
     <ClInclude Include="src\Map\LdtkWorldLoader.hpp" />
+    <ClInclude Include="src\Map\LdtkEntitySemantics.hpp" />
     <ClInclude Include="src\Map\LdtkPathResolver.hpp" />
     <ClInclude Include="src\Map\MapRuntime.hpp" />
     <ClInclude Include="src\Physics\CollisionWorld.hpp" />

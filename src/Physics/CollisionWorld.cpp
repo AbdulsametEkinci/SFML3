@@ -102,8 +102,8 @@ bool CollisionWorld::canOccupy(
     {
         const int collisionLevel =
             m_rampTraversal.collisionLevelForPosition(position, *ramp);
-        const bool rampOwnsObstacles =
-            m_rampTraversal.ownsObstacleCollision(
+        const bool insideRampOverrideArea =
+            m_rampTraversal.isInsideObstacleOverrideArea(
                 entity,
                 position,
                 *ramp);
@@ -117,7 +117,7 @@ bool CollisionWorld::canOccupy(
                    entity,
                    position,
                    collisionLevel,
-                   rampOwnsObstacles,
+                   insideRampOverrideArea,
                    ramp);
     }
 
@@ -272,7 +272,7 @@ bool CollisionWorld::overlapsEntity(
     const BaseEntity& entity,
     sf::Vector2f position,
     int level,
-    bool movingUnitsOnly,
+    bool rampOverridesObstacles,
     const RampGeometry* movementRamp) const
 {
     const std::optional<EllipseCollider>& collider = entity.getCollider();
@@ -286,7 +286,6 @@ bool CollisionWorld::overlapsEntity(
     for (const BaseEntity* candidate : m_entities)
     {
         if (!candidate || candidate == &entity ||
-            (movingUnitsOnly && !candidate->isMovingUnit()) ||
             (!candidate->getCollider() &&
              !candidate->getTileMaskCollider()))
         {
@@ -299,6 +298,36 @@ bool CollisionWorld::overlapsEntity(
             candidate->isMovingUnit() &&
             candidate->getActiveRampId() &&
             *candidate->getActiveRampId() == movementRamp->instanceId;
+
+        if (rampOverridesObstacles && movementRamp)
+        {
+            // Inside the Ramp's 64x128 footprint, its sloped boundaries own
+            // collision. External colliders in that footprint are ignored,
+            // while another rider on this Ramp remains solid.
+            const bool candidateInsideOverride =
+                m_rampTraversal.isInsideObstacleOverrideArea(
+                    *candidate,
+                    candidate->getPosition(),
+                    *movementRamp);
+            if (!sharesMovementRamp && candidateInsideOverride)
+            {
+                continue;
+            }
+        }
+
+        const RampGeometry* candidateRamp =
+            m_rampTraversal.activeRampForEntity(*candidate);
+        if (!sharesMovementRamp && candidateRamp &&
+            m_rampTraversal.isInsideObstacleOverrideArea(
+                entity,
+                position,
+                *candidateRamp))
+        {
+            // Apply the same ownership in the opposite direction: a ground
+            // entity behind the Ramp does not collide with its rider.
+            continue;
+        }
+
         if (!sharesMovementRamp &&
             m_rampTraversal.collisionLevelForEntity(*candidate) != level)
         {

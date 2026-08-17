@@ -1,5 +1,7 @@
 #include "RampRenderBuilder.hpp"
 
+#include "../Map/LdtkEntitySemantics.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -45,7 +47,8 @@ std::optional<RampRenderDescription> RampRenderBuilder::build(
     const RenderActor& actor,
     const EntityVisual& visual) const
 {
-    if (!actor.entity || visual.identifier != "Ramp" ||
+    if (!actor.entity ||
+        !LdtkEntitySemantics::isRamp(visual.identifier) ||
         visual.sourceRect.size.x <= 0 || visual.sourceRect.size.y <= 0 ||
         visual.displaySize.x <= 0.0f || visual.displaySize.y <= 0.0f)
     {

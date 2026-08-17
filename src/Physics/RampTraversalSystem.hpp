@@ -18,11 +18,13 @@ public:
         const RampGeometry& ramp) const;
     [[nodiscard]] int collisionLevelForEntity(
         const BaseEntity& entity) const;
+    [[nodiscard]] const RampGeometry* activeRampForEntity(
+        const BaseEntity& entity) const;
     [[nodiscard]] bool allowsPosition(
         const BaseEntity& entity,
         sf::Vector2f position,
         const RampGeometry& ramp) const;
-    [[nodiscard]] bool ownsObstacleCollision(
+    [[nodiscard]] bool isInsideObstacleOverrideArea(
         const BaseEntity& entity,
         sf::Vector2f position,
         const RampGeometry& ramp) const;

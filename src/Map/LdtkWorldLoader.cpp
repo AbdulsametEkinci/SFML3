@@ -1,5 +1,6 @@
 #include "LdtkWorldLoader.hpp"
 
+#include "LdtkEntitySemantics.hpp"
 #include "LdtkPathResolver.hpp"
 #include "../Utility/SimpleJson.hpp"
 
@@ -301,6 +302,8 @@ RampGeometry makeRampGeometry(
     const SimpleJson::Value& entity,
     int lowerLevel)
 {
+    const std::string identifier =
+        entity.get("__identifier").asStringOr("");
     const sf::Vector2f position = readEntityPosition(entity);
     const sf::Vector2f size{
         static_cast<float>(entity.get("width").asInt(0)),
@@ -312,8 +315,7 @@ RampGeometry makeRampGeometry(
         std::round(pivot.y * size.y),
     };
     const RampDirection direction =
-        toLower(readEntityStringField(entity, "Direction", "right")) ==
-                "left"
+        LdtkEntitySemantics::isLeftRamp(identifier)
             ? RampDirection::Left
             : RampDirection::Right;
 
@@ -366,14 +368,18 @@ RampGeometry makeRampGeometry(
     // this polygon can later be replayed in the Ramp's upper render plane.
     // Keep the mask in world space so rendering and F3 share one geometry.
     const float maskUnit = middleY;
+    const sf::Vector2f maskOffset =
+        direction == RampDirection::Left
+            ? sf::Vector2f{maskUnit, 0.0f}
+            : sf::Vector2f{};
     const auto maskPoint =
-        [position, direction](sf::Vector2f local)
+        [position, direction, maskOffset](sf::Vector2f local)
     {
         if (direction == RampDirection::Left)
         {
             local.x = -local.x;
         }
-        return position + local;
+        return position + maskOffset + local;
     };
     result.renderOcclusionMask = {
         maskPoint({-maskUnit, -maskUnit}),
@@ -593,7 +599,7 @@ void assignOnRampProtectedCells(
     for (RampGeometry& ramp : map.ramps)
     {
         const sf::Vector2f entrance =
-            (ramp.lowerPortal.start + ramp.lowerPortal.end) * 0.5f;
+            rampLowerPortalInteriorPoint(ramp);
         const GridCell seed{
             static_cast<int>(std::floor(entrance.x / map.gridSize)),
             static_cast<int>(std::floor(entrance.y / map.gridSize)),
@@ -700,7 +706,7 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                 "Point",
                 entityGridSize,
                 layerOrigin);
-            if (identifier == "Ramp")
+            if (LdtkEntitySemantics::isRamp(identifier))
             {
                 outMap.ramps.push_back(
                     makeRampGeometry(entity, entityLevel));
