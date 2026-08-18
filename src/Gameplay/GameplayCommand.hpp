@@ -4,6 +4,7 @@
 
 #include <SFML/System/Vector2.hpp>
 
+#include <optional>
 #include <variant>
 
 struct MoveCommand
@@ -12,6 +13,16 @@ struct MoveCommand
     sf::Vector2f direction;
 };
 
-// AttackCommand and InteractCommand can be added here without changing the
-// systems that produce movement intent.
-using GameplayCommand = std::variant<MoveCommand>;
+struct AttackCommand
+{
+    BaseEntity* actor = nullptr;
+    std::optional<sf::Vector2f> direction;
+};
+
+struct KnockbackCommand
+{
+    BaseEntity* actor = nullptr;
+};
+
+using GameplayCommand =
+    std::variant<MoveCommand, AttackCommand, KnockbackCommand>;

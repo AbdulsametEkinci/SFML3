@@ -109,7 +109,7 @@ struct TerrainLevel
     }
 };
 
-struct EntityCollisionCell
+struct EntityAreaCell
 {
     sf::Vector2f localPosition;
     sf::Vector2f size;
@@ -122,7 +122,8 @@ struct EntitySpawn
     EntityKind kind = EntityKind::Unknown;
     sf::Vector2f position;
     int currentLevel = 0;
-    std::vector<EntityCollisionCell> collisionCells;
+    std::vector<EntityAreaCell> collisionCells;
+    std::vector<EntityAreaCell> interactionCells;
     std::vector<sf::Vector2f> movementPoints;
 };
 
@@ -142,4 +143,5 @@ struct HeroSpawn
     std::string instanceId;
     sf::Vector2f position;
     int currentLevel = 0;
+    std::vector<EntityAreaCell> interactionCells;
 };

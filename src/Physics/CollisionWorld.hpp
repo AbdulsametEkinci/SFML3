@@ -26,6 +26,8 @@ public:
     [[nodiscard]] CollisionProjection projectPosition(
         const BaseEntity& entity,
         sf::Vector2f desiredPosition) const;
+    [[nodiscard]] int collisionLevelForEntity(
+        const BaseEntity& entity) const;
     void positionAccepted(
         BaseEntity& entity,
         sf::Vector2f previousPosition) const;

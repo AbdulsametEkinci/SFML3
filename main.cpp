@@ -31,7 +31,7 @@ sf::Vector2f heroKeyboardInput()
     return input;
 }
 
-sf::Vector2f aiKeyboardInput()
+sf::Vector2f lancerKeyboardInput()
 {
     sf::Vector2f input;
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left))
@@ -108,7 +108,7 @@ int main(int argc, char** argv)
         }
 
         const float dt = std::min(clock.restart().asSeconds(), 0.05f);
-        game.update(dt, heroKeyboardInput(), aiKeyboardInput());
+        game.update(dt, heroKeyboardInput(), lancerKeyboardInput());
 
         window.clear(sf::Color(64, 70, 91));
         game.render(window);

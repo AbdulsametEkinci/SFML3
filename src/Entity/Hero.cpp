@@ -2,6 +2,8 @@
 
 #include "EntityProfile.hpp"
 
+#include <utility>
+
 Hero::Hero(const HeroSpawn& spawn)
 {
     m_position = spawn.position;
@@ -11,11 +13,26 @@ Hero::Hero(const HeroSpawn& spawn)
     {
         setCollider(*profile.defaultCollider);
     }
+    if (!spawn.interactionCells.empty())
+    {
+        InteractionArea area;
+        area.cells.reserve(spawn.interactionCells.size());
+        for (const EntityAreaCell& cell : spawn.interactionCells)
+        {
+            area.cells.push_back({cell.localPosition, cell.size});
+        }
+        setInteractionArea(std::move(area));
+    }
 }
 
 void Hero::update(float dt)
 {
     updateAnimation(dt);
+}
+
+EntityKind Hero::getKind() const
+{
+    return EntityKind::Hero;
 }
 
 bool Hero::isMovingUnit() const
@@ -26,4 +43,14 @@ bool Hero::isMovingUnit() const
 float Hero::getMovementSpeed() const
 {
     return m_speed;
+}
+
+bool Hero::tryStartAttack(
+    std::optional<sf::Vector2f> inputDirection)
+{
+    const std::optional<AttackProfile>& attack =
+        entityProfile(EntityKind::Hero).attack;
+    return attack && startAttackAnimation(
+                         attack->duration,
+                         inputDirection);
 }

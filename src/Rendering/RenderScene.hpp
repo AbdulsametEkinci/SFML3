@@ -30,10 +30,20 @@ struct AnimationClipVisual
     float secondsPerFrame = 0.0f;
 };
 
+struct DirectionalAnimationClipVisual
+{
+    Animation::FacingDirection direction =
+        Animation::FacingDirection::Right;
+    AnimationClipVisual clip;
+    bool flipHorizontally = false;
+};
+
 struct EntityAnimationVisual
 {
     AnimationClipVisual idle;
     std::optional<AnimationClipVisual> moving;
+    std::optional<AnimationClipVisual> attacking;
+    std::vector<DirectionalAnimationClipVisual> directionalAttacks;
 };
 
 struct TerrainTileVisual
@@ -55,6 +65,7 @@ struct EntityVisual
     sf::IntRect sourceRect;
     sf::Vector2f displaySize;
     sf::Vector2f pivot;
+    sf::IntRect partitionRect;
     std::size_t stableOrder = 0;
     EntityAnimationVisual animation;
 };

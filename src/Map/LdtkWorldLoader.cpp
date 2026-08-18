@@ -30,7 +30,7 @@ struct LayerDefInfo
     std::map<int, RawCellInfo> rawValues;
 };
 
-struct TilesetCollisionInfo
+struct TilesetTagInfo
 {
     int gridSize = 0;
     int columns = 0;
@@ -118,10 +118,11 @@ sf::Vector2f arrayVector2f(const SimpleJson::Value& value, sf::Vector2f fallback
     return {static_cast<float>(array[0].asDouble(fallback.x)), static_cast<float>(array[1].asDouble(fallback.y))};
 }
 
-std::map<int, TilesetCollisionInfo> readCollisionTilesets(
-    const SimpleJson::Value& root)
+std::map<int, TilesetTagInfo> readTaggedTilesets(
+    const SimpleJson::Value& root,
+    const std::string& enumValueId)
 {
-    std::map<int, TilesetCollisionInfo> result;
+    std::map<int, TilesetTagInfo> result;
     for (const SimpleJson::Value& tileset :
          root.get("defs").get("tilesets").asArray())
     {
@@ -132,7 +133,7 @@ std::map<int, TilesetCollisionInfo> readCollisionTilesets(
             continue;
         }
 
-        TilesetCollisionInfo info;
+        TilesetTagInfo info;
         info.gridSize = gridSize;
         info.columns = columns;
         info.spacing = tileset.get("spacing").asInt(0);
@@ -140,7 +141,7 @@ std::map<int, TilesetCollisionInfo> readCollisionTilesets(
         for (const SimpleJson::Value& tag :
              tileset.get("enumTags").asArray())
         {
-            if (tag.get("enumValueId").asStringOr("") != "Collision")
+            if (tag.get("enumValueId").asStringOr("") != enumValueId)
             {
                 continue;
             }
@@ -159,20 +160,20 @@ std::map<int, TilesetCollisionInfo> readCollisionTilesets(
     return result;
 }
 
-std::vector<EntityCollisionCell> readEntityCollisionCells(
+std::vector<EntityAreaCell> readEntityAreaCells(
     const SimpleJson::Value& entity,
-    const std::map<int, TilesetCollisionInfo>& collisionTilesets)
+    const std::map<int, TilesetTagInfo>& taggedTilesets)
 {
-    std::vector<EntityCollisionCell> result;
+    std::vector<EntityAreaCell> result;
     const SimpleJson::Value& tile = entity.get("__tile");
     if (!tile.isObject())
     {
         return result;
     }
 
-    const auto collision = collisionTilesets.find(
+    const auto taggedTileset = taggedTilesets.find(
         tile.get("tilesetUid").asInt(-1));
-    if (collision == collisionTilesets.end())
+    if (taggedTileset == taggedTilesets.end())
     {
         return result;
     }
@@ -200,7 +201,7 @@ std::vector<EntityCollisionCell> readEntityCollisionCells(
         std::round(pivot.y * displaySize.y),
     };
 
-    const TilesetCollisionInfo& info = collision->second;
+    const TilesetTagInfo& info = taggedTileset->second;
     result.reserve(info.tileIds.size());
     for (const int tileId : info.tileIds)
     {
@@ -628,8 +629,10 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
     }
 
     int heroCount = 0;
-    const std::map<int, TilesetCollisionInfo> collisionTilesets =
-        readCollisionTilesets(root);
+    const std::map<int, TilesetTagInfo> collisionTilesets =
+        readTaggedTilesets(root, "Collision");
+    const std::map<int, TilesetTagInfo> interactionTilesets =
+        readTaggedTilesets(root, "Hero_Interaction_Range");
     const SimpleJson::Value& levelJson = root.get("levels").asArray().front();
     const sf::Vector2f levelOrigin{
         static_cast<float>(levelJson.get("worldX").asInt(0)),
@@ -673,6 +676,8 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                 outHeroSpawn.position = readEntityPosition(entity);
                 outHeroSpawn.instanceId = entity.get("iid").asStringOr("");
                 outHeroSpawn.currentLevel = entityLevel;
+                outHeroSpawn.interactionCells =
+                    readEntityAreaCells(entity, interactionTilesets);
                 continue;
             }
 
@@ -683,7 +688,9 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
             spawn.position = readEntityPosition(entity);
             spawn.currentLevel = entityLevel;
             spawn.collisionCells =
-                readEntityCollisionCells(entity, collisionTilesets);
+                readEntityAreaCells(entity, collisionTilesets);
+            spawn.interactionCells =
+                readEntityAreaCells(entity, interactionTilesets);
             spawn.movementPoints = readEntityPointField(
                 entity,
                 "Point",
@@ -712,6 +719,7 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
         std::cout << "[LDtk] Entity " << spawn.identifier << " level=" << spawn.currentLevel << " position=("
                   << spawn.position.x << ", " << spawn.position.y
                   << ") collisionCells=" << spawn.collisionCells.size()
+                  << " interactionCells=" << spawn.interactionCells.size()
                   << " movementPoints=" << spawn.movementPoints.size()
                   << "\n";
     }

@@ -1,6 +1,7 @@
 #include "WorldDebugRenderer.hpp"
 
 #include "ShorelineFoamBuilder.hpp"
+#include "../Entity/EntityProfile.hpp"
 
 #include <SFML/Graphics/CircleShape.hpp>
 #include <SFML/Graphics/ConvexShape.hpp>
@@ -8,12 +9,15 @@
 #include <SFML/Graphics/VertexArray.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace
 {
 constexpr sf::Color colliderColor{50, 220, 255, 220};
 constexpr sf::Color activeColliderColor{90, 255, 120, 235};
 constexpr sf::Color tileMaskColliderColor{255, 165, 65, 235};
+constexpr sf::Color attackRangeColor{255, 75, 90, 235};
+constexpr sf::Color interactionAreaColor{255, 220, 70, 235};
 constexpr sf::Color rampSideColor{30, 220, 255, 245};
 constexpr sf::Color portalColor{80, 255, 120, 245};
 constexpr sf::Color collisionLevelBoundaryColor{190, 90, 255, 255};
@@ -46,6 +50,85 @@ void drawPoint(
     point.setPosition(position);
     point.setFillColor(color);
     target.draw(point);
+}
+
+void drawAttackArea(
+    sf::RenderTarget& target,
+    const BaseEntity& entity)
+{
+    if (entity.getAnimationPlayback().actionState() !=
+        Animation::ActionState::Attacking)
+    {
+        return;
+    }
+
+    const std::optional<AttackProfile>& attack =
+        entityProfile(entity.getKind()).attack;
+    if (!attack || attack->area.radii.x <= 0.0f ||
+        attack->area.radii.y <= 0.0f)
+    {
+        return;
+    }
+
+    const sf::Vector2f center =
+        entity.getPosition() + attack->area.localCenter;
+    if (attack->area.shape == AttackAreaShape::Ellipse)
+    {
+        sf::CircleShape ellipse(attack->area.radii.x, 48);
+        ellipse.setOrigin(
+            {attack->area.radii.x, attack->area.radii.x});
+        ellipse.setPosition(center);
+        ellipse.setScale(
+            {1.0f, attack->area.radii.y / attack->area.radii.x});
+        ellipse.setFillColor(
+            sf::Color{
+                attackRangeColor.r,
+                attackRangeColor.g,
+                attackRangeColor.b,
+                32});
+        ellipse.setOutlineColor(attackRangeColor);
+        ellipse.setOutlineThickness(1.5f);
+        target.draw(ellipse);
+    }
+    else
+    {
+        constexpr std::size_t arcSegments = 32;
+        constexpr float pi = 3.14159265358979323846f;
+        const sf::Vector2f direction = attackDirectionVector(
+            *attack,
+            entity.getAnimationPlayback());
+        const float centerAngle = std::atan2(direction.y, direction.x);
+        const float halfSectorAngle =
+            std::max(attack->area.sweepDegrees, 0.0f) *
+            pi / 360.0f;
+        const float startAngle = centerAngle - halfSectorAngle;
+        const float sectorSweep = halfSectorAngle * 2.0f;
+        sf::ConvexShape sector(arcSegments + 2);
+        sector.setPoint(0, center);
+        for (std::size_t index = 0; index <= arcSegments; ++index)
+        {
+            const float ratio =
+                static_cast<float>(index) /
+                static_cast<float>(arcSegments);
+            const float angle = startAngle + ratio * sectorSweep;
+            sector.setPoint(
+                index + 1,
+                center + sf::Vector2f{
+                             std::cos(angle) * attack->area.radii.x,
+                             std::sin(angle) * attack->area.radii.y,
+                         });
+        }
+        sector.setFillColor(
+            sf::Color{
+                attackRangeColor.r,
+                attackRangeColor.g,
+                attackRangeColor.b,
+                32});
+        sector.setOutlineColor(attackRangeColor);
+        sector.setOutlineThickness(1.5f);
+        target.draw(sector);
+    }
+    drawPoint(target, center, attackRangeColor);
 }
 
 void drawEntityCollider(
@@ -105,6 +188,30 @@ void drawEntityCollider(
             entity.getPosition(),
             tileMaskColliderColor);
     }
+
+    if (entity.getInteractionArea())
+    {
+        for (const RectangleCollider& cell :
+             entity.getInteractionArea()->cells)
+        {
+            const sf::FloatRect bounds =
+                cell.boundsAt(entity.getPosition());
+            sf::RectangleShape rectangle(bounds.size);
+            rectangle.setPosition(bounds.position);
+            rectangle.setFillColor(
+                sf::Color{
+                    interactionAreaColor.r,
+                    interactionAreaColor.g,
+                    interactionAreaColor.b,
+                    32});
+            rectangle.setOutlineColor(interactionAreaColor);
+            rectangle.setOutlineThickness(1.0f);
+            target.draw(rectangle);
+        }
+    }
+
+
+    drawAttackArea(target, entity);
 }
 
 void drawRamp(

@@ -145,6 +145,8 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="src\Core\GameManager.cpp" />
+    <ClCompile Include="src\Gameplay\AttackResolver.cpp" />
+    <ClCompile Include="src\Gameplay\InteractionAreaQueries.cpp" />
     <ClCompile Include="src\Gameplay\GameplayCommandProcessor.cpp" />
     <ClCompile Include="src\Entity\AnimationPlayback.cpp" />
     <ClCompile Include="src\Entity\BaseEntity.cpp" />
@@ -180,6 +182,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\GameManager.hpp" />
+    <ClInclude Include="src\Gameplay\AttackResolver.hpp" />
+    <ClInclude Include="src\Gameplay\InteractionAreaQueries.hpp" />
     <ClInclude Include="src\Gameplay\GameplayCommand.hpp" />
     <ClInclude Include="src\Gameplay\GameplayCommandProcessor.hpp" />
     <ClInclude Include="src\Entity\AnimationPlayback.hpp" />
@@ -189,6 +193,7 @@
     <ClInclude Include="src\Entity\EntityKind.hpp" />
     <ClInclude Include="src\Entity\EntityProfile.hpp" />
     <ClInclude Include="src\Entity\Hero.hpp" />
+    <ClInclude Include="src\Entity\InteractionArea.hpp" />
     <ClInclude Include="src\Entity\SceneEntity.hpp" />
     <ClInclude Include="src\Map\LdtkWorldLoader.hpp" />
     <ClInclude Include="src\Map\LdtkEntitySemantics.hpp" />

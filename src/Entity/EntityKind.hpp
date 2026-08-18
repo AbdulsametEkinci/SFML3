@@ -4,7 +4,8 @@ enum class EntityKind
 {
     Unknown,
     Hero,
-    AiUnit,
+    Warrior,
+    Lancer,
     Sheep,
     Tree,
     Tree2,

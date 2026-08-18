@@ -15,8 +15,10 @@ public:
     void update(float dt) override;
     [[nodiscard]] bool isMovingUnit() const override;
 
-    [[nodiscard]] EntityKind getKind() const;
+    [[nodiscard]] EntityKind getKind() const override;
     [[nodiscard]] float getMovementSpeed() const override;
+    [[nodiscard]] bool tryStartAttack(
+        std::optional<sf::Vector2f> inputDirection) override;
     [[nodiscard]] sf::Vector2f routeVelocity(float dt);
 
 private:

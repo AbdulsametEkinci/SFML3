@@ -55,6 +55,8 @@
   <ItemGroup>
     <ClCompile Include="main.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\Core\GameManager.cpp"><Filter>Source Files\Core</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\AttackResolver.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\InteractionAreaQueries.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\GameplayCommandProcessor.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Entity\AnimationPlayback.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\BaseEntity.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
@@ -90,6 +92,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\GameManager.hpp"><Filter>Header Files\Core</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\AttackResolver.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\InteractionAreaQueries.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\GameplayCommand.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\GameplayCommandProcessor.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Entity\AnimationPlayback.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
@@ -99,6 +103,7 @@
     <ClInclude Include="src\Entity\EntityKind.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\EntityProfile.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\Hero.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\InteractionArea.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\SceneEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkPathResolver.hpp"><Filter>Header Files\Map</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkEntitySemantics.hpp"><Filter>Header Files\Map</Filter></ClInclude>

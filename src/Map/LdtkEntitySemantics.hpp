@@ -12,9 +12,13 @@ inline EntityKind kindFromIdentifier(std::string_view identifier)
     {
         return EntityKind::Hero;
     }
-    if (identifier == "AI_Unit")
+    if (identifier == "Warrior")
     {
-        return EntityKind::AiUnit;
+        return EntityKind::Warrior;
+    }
+    if (identifier == "Lancer")
+    {
+        return EntityKind::Lancer;
     }
     if (identifier == "Sheep")
     {

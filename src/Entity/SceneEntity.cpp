@@ -17,7 +17,7 @@ SceneEntity::SceneEntity(const EntitySpawn& spawn)
     {
         TileMaskCollider collider;
         collider.cells.reserve(spawn.collisionCells.size());
-        for (const EntityCollisionCell& cell : spawn.collisionCells)
+        for (const EntityAreaCell& cell : spawn.collisionCells)
         {
             collider.cells.push_back(
                 {cell.localPosition, cell.size});
@@ -27,6 +27,16 @@ SceneEntity::SceneEntity(const EntitySpawn& spawn)
     else if (profile.defaultCollider)
     {
         setCollider(*profile.defaultCollider);
+    }
+    if (!spawn.interactionCells.empty())
+    {
+        InteractionArea area;
+        area.cells.reserve(spawn.interactionCells.size());
+        for (const EntityAreaCell& cell : spawn.interactionCells)
+        {
+            area.cells.push_back({cell.localPosition, cell.size});
+        }
+        setInteractionArea(std::move(area));
     }
 }
 
@@ -48,6 +58,16 @@ EntityKind SceneEntity::getKind() const
 float SceneEntity::getMovementSpeed() const
 {
     return m_routeSpeed;
+}
+
+bool SceneEntity::tryStartAttack(
+    std::optional<sf::Vector2f> inputDirection)
+{
+    const std::optional<AttackProfile>& attack =
+        entityProfile(m_kind).attack;
+    return attack && startAttackAnimation(
+                         attack->duration,
+                         inputDirection);
 }
 
 sf::Vector2f SceneEntity::routeVelocity(float dt)

@@ -106,6 +106,16 @@ bool WorldRenderer::initialize(RenderScene scene)
         {
             requiredTilesets.insert(entity.animation.moving->tilesetUid);
         }
+        if (entity.animation.attacking)
+        {
+            requiredTilesets.insert(
+                entity.animation.attacking->tilesetUid);
+        }
+        for (const DirectionalAnimationClipVisual& directional :
+             entity.animation.directionalAttacks)
+        {
+            requiredTilesets.insert(directional.clip.tilesetUid);
+        }
     }
     for (const OnRampTileGroup& group : m_scene.onRampTileGroups)
     {

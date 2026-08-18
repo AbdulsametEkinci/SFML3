@@ -469,45 +469,71 @@ bool RenderSceneBuilder::build(
                     : sf::Vector2i{};
             const EntityAnimationDefinition& animationDefinition =
                 entityAnimationDefinition(kind);
-            if (animationDefinition.moving &&
-                std::none_of(
-                    outScene.tilesets.begin(),
-                    outScene.tilesets.end(),
-                    [uid = animationDefinition.moving->tilesetUid](
-                        const TilesetAsset& asset)
-                    {
-                        return asset.uid == uid;
-                    }))
+            const auto ensureAnimationAsset =
+                [&outScene, &source](
+                    const AlternateAnimationAsset* animation)
             {
+                if (!animation ||
+                    std::any_of(
+                        outScene.tilesets.begin(),
+                        outScene.tilesets.end(),
+                        [animation](const TilesetAsset& asset)
+                        {
+                            return asset.identifier ==
+                                   animation->identifier;
+                        }))
+                {
+                    return;
+                }
+
                 outScene.tilesets.push_back(
                     {
-                        animationDefinition.moving->tilesetUid,
-                        animationDefinition.moving->identifier,
+                        animation->tilesetUid,
+                        animation->identifier,
                         source.resolveAssetPath(
-                            animationDefinition.moving->relativePath)
+                            animation->relativePath)
                             .string(),
-                        animationDefinition.moving->pixelSize,
+                        animation->pixelSize,
                     });
+            };
+            ensureAnimationAsset(animationDefinition.moving);
+            ensureAnimationAsset(animationDefinition.attacking);
+            for (const DirectionalAnimationAsset& directional :
+                 animationDefinition.directionalAttacks)
+            {
+                ensureAnimationAsset(directional.animation);
             }
+
+            const sf::Vector2f authoredDisplaySize{
+                static_cast<float>(
+                    entity.get("width").asInt(sourceRect.size.x)),
+                static_cast<float>(
+                    entity.get("height").asInt(sourceRect.size.y)),
+            };
+            const sf::Vector2f authoredPivot =
+                readVector(entity.get("__pivot"));
+            const EntityVisualLayout layout = buildEntityVisualLayout(
+                kind,
+                sourceRect,
+                authoredDisplaySize,
+                authoredPivot,
+                textureSize);
 
             outScene.entities.push_back(
                 {
                     entity.get("iid").asStringOr(""),
                     kind,
                     tilesetUid,
-                    sourceRect,
-                    {
-                        static_cast<float>(
-                            entity.get("width").asInt(sourceRect.size.x)),
-                        static_cast<float>(
-                            entity.get("height").asInt(sourceRect.size.y)),
-                    },
-                    readVector(entity.get("__pivot")),
+                    layout.frameSourceRect,
+                    layout.displaySize,
+                    layout.pivot,
+                    layout.partitionRect,
                     entityOrder++,
                     buildEntityAnimationVisual(
                         kind,
                         tilesetUid,
-                        textureSize),
+                        textureSize,
+                        outScene.tilesets),
                 });
         }
     }

@@ -27,7 +27,7 @@ public:
     void update(
         float dt,
         sf::Vector2f heroInput = {},
-        sf::Vector2f aiInput = {});
+        sf::Vector2f lancerInput = {});
     void render(sf::RenderTarget& target) const;
 
     [[nodiscard]] int scenePixelWidth() const;
@@ -41,9 +41,15 @@ private:
     Rendering::WorldDebugRenderer m_debugRenderer;
     std::vector<Rendering::RenderActor> m_renderActors;
     std::vector<const BaseEntity*> m_collisionEntities;
+    std::vector<BaseEntity*> m_gameplayEntities;
     std::unique_ptr<Hero> m_hero;
+    SceneEntity* m_lancer = nullptr;
     std::vector<std::unique_ptr<BaseEntity>> m_sceneEntities;
     float m_animationTime = 0.0f;
+    bool m_heroAttackRequested = false;
+    bool m_heroAttackKeyDown = false;
+    bool m_lancerAttackRequested = false;
+    bool m_lancerAttackKeyDown = false;
     bool m_showDebug = false;
     bool m_loaded = false;
 };

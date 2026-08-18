@@ -15,12 +15,30 @@ struct AlternateAnimationAsset
     float secondsPerFrame = 0.0f;
 };
 
+struct DirectionalAnimationAsset
+{
+    Animation::FacingDirection direction =
+        Animation::FacingDirection::Right;
+    const AlternateAnimationAsset* animation = nullptr;
+    bool flipHorizontally = false;
+};
+
 struct EntityAnimationDefinition
 {
     int idleFrameStride = 0;
     int idleFrameCount = 1;
     float idleSecondsPerFrame = 0.0f;
     const AlternateAnimationAsset* moving = nullptr;
+    const AlternateAnimationAsset* attacking = nullptr;
+    std::vector<DirectionalAnimationAsset> directionalAttacks;
+};
+
+struct EntityVisualLayout
+{
+    sf::IntRect frameSourceRect;
+    sf::Vector2f displaySize;
+    sf::Vector2f pivot;
+    sf::IntRect partitionRect;
 };
 
 struct SampledEntityFrame
@@ -36,6 +54,14 @@ entityAnimationDefinition(EntityKind kind);
 [[nodiscard]] EntityAnimationVisual buildEntityAnimationVisual(
     EntityKind kind,
     int defaultTilesetUid,
+    sf::Vector2i defaultTextureSize,
+    const std::vector<TilesetAsset>& tilesets);
+
+[[nodiscard]] EntityVisualLayout buildEntityVisualLayout(
+    EntityKind kind,
+    sf::IntRect authoredSourceRect,
+    sf::Vector2f authoredDisplaySize,
+    sf::Vector2f authoredPivot,
     sf::Vector2i defaultTextureSize);
 
 class EntityAnimationSampler

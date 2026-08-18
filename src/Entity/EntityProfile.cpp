@@ -7,11 +7,38 @@ const EntityProfile heroProfile{
     EntityKind::Hero,
     true,
     EllipseCollider{{48.0f, 32.0f}, {}},
+    AttackProfile{
+        0.4f,
+        {
+            AttackAreaShape::DirectionalSector,
+            {0.0f, -32.0f},
+            {64.0f, 64.0f},
+            2,
+            180.0f,
+        },
+        0.0f,
+    },
 };
-const EntityProfile aiUnitProfile{
-    EntityKind::AiUnit,
+const EntityProfile warriorProfile{
+    EntityKind::Warrior,
     true,
     EllipseCollider{{48.0f, 32.0f}, {}},
+};
+const EntityProfile lancerProfile{
+    EntityKind::Lancer,
+    true,
+    EllipseCollider{{32.0f, 16.0f}, {}},
+    AttackProfile{
+        0.3f,
+        {
+            AttackAreaShape::DirectionalSector,
+            {0.0f, -16.0f},
+            {128.0f, 128.0f},
+            8,
+            30.0f,
+        },
+        0.24f,
+    },
 };
 const EntityProfile sheepProfile{
     EntityKind::Sheep,
@@ -77,8 +104,10 @@ const EntityProfile& entityProfile(EntityKind kind)
     {
     case EntityKind::Hero:
         return heroProfile;
-    case EntityKind::AiUnit:
-        return aiUnitProfile;
+    case EntityKind::Warrior:
+        return warriorProfile;
+    case EntityKind::Lancer:
+        return lancerProfile;
     case EntityKind::Sheep:
         return sheepProfile;
     case EntityKind::Tree:
@@ -106,5 +135,41 @@ const EntityProfile& entityProfile(EntityKind kind)
     case EntityKind::Unknown:
     default:
         return unknownProfile;
+    }
+}
+
+sf::Vector2f attackDirectionVector(
+    const AttackProfile& attack,
+    const Animation::Playback& playback)
+{
+    if (attack.area.sectorCount == 2)
+    {
+        return playback.actionFacing() ==
+                       Animation::HorizontalFacing::Left
+                   ? sf::Vector2f{-1.0f, 0.0f}
+                   : sf::Vector2f{1.0f, 0.0f};
+    }
+
+    constexpr float diagonal = 0.70710678118f;
+    switch (playback.actionDirection())
+    {
+    case Animation::FacingDirection::Right:
+        return {1.0f, 0.0f};
+    case Animation::FacingDirection::DownRight:
+        return {diagonal, diagonal};
+    case Animation::FacingDirection::Down:
+        return {0.0f, 1.0f};
+    case Animation::FacingDirection::DownLeft:
+        return {-diagonal, diagonal};
+    case Animation::FacingDirection::Left:
+        return {-1.0f, 0.0f};
+    case Animation::FacingDirection::UpLeft:
+        return {-diagonal, -diagonal};
+    case Animation::FacingDirection::Up:
+        return {0.0f, -1.0f};
+    case Animation::FacingDirection::UpRight:
+        return {diagonal, -diagonal};
+    default:
+        return {1.0f, 0.0f};
     }
 }

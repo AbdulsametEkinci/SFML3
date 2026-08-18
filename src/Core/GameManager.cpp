@@ -9,12 +9,28 @@
 
 #include <algorithm>
 #include <iostream>
+#include <optional>
 #include <utility>
+
+namespace
+{
+std::optional<sf::Vector2f> directionIntent(sf::Vector2f input)
+{
+    return input.x != 0.0f || input.y != 0.0f
+               ? std::optional<sf::Vector2f>{input}
+               : std::nullopt;
+}
+}
 
 bool GameManager::initialize()
 {
     m_loaded = false;
     m_animationTime = 0.0f;
+    m_heroAttackRequested = false;
+    m_heroAttackKeyDown = false;
+    m_lancerAttackRequested = false;
+    m_lancerAttackKeyDown = false;
+    m_lancer = nullptr;
     LdtkProjectSource projectSource;
     if (!LdtkProjectLoader{}.loadFromFile(
             "Assets/map.ldtk",
@@ -53,6 +69,8 @@ bool GameManager::initialize()
     m_renderActors.push_back({m_hero.get(), heroSpawn.instanceId});
     m_collisionEntities.clear();
     m_collisionEntities.push_back(m_hero.get());
+    m_gameplayEntities.clear();
+    m_gameplayEntities.push_back(m_hero.get());
     m_sceneEntities.clear();
     for (const EntitySpawn& spawn : m_map.entitySpawns)
     {
@@ -64,11 +82,16 @@ bool GameManager::initialize()
 
         m_renderActors.push_back({entity.get(), spawn.instanceId});
         m_collisionEntities.push_back(entity.get());
+        m_gameplayEntities.push_back(entity.get());
+        if (entity->getKind() == EntityKind::Lancer && !m_lancer)
+        {
+            m_lancer = entity.get();
+        }
         m_sceneEntities.push_back(std::move(entity));
     }
 
     std::cout << "[GameManager] Render actors=" << m_renderActors.size() << "\n";
-    std::cout << "[GameManager] Controls: WASD Hero, arrows AI Unit, 1/2/3 set Hero level, F3 debug, Esc exits\n";
+    std::cout << "[GameManager] Controls: WASD Hero, F Hero attack, arrows Lancer, L Lancer attack, 1/2/3 set Hero level, F3 debug, Esc exits\n";
     m_loaded = true;
     return true;
 }
@@ -78,6 +101,19 @@ void GameManager::handleEvent(const sf::Event& event, sf::RenderWindow& window)
     if (event.is<sf::Event::Closed>())
     {
         window.close();
+        return;
+    }
+
+    if (const auto* released = event.getIf<sf::Event::KeyReleased>())
+    {
+        if (released->code == sf::Keyboard::Key::F)
+        {
+            m_heroAttackKeyDown = false;
+        }
+        else if (released->code == sf::Keyboard::Key::L)
+        {
+            m_lancerAttackKeyDown = false;
+        }
         return;
     }
 
@@ -96,6 +132,22 @@ void GameManager::handleEvent(const sf::Event& event, sf::RenderWindow& window)
         m_showDebug = !m_showDebug;
         std::cout << "[GameManager] Debug="
                   << (m_showDebug ? "on" : "off") << "\n";
+    }
+    else if (key->code == sf::Keyboard::Key::F)
+    {
+        if (!m_heroAttackKeyDown)
+        {
+            m_heroAttackRequested = true;
+            m_heroAttackKeyDown = true;
+        }
+    }
+    else if (key->code == sf::Keyboard::Key::L)
+    {
+        if (!m_lancerAttackKeyDown)
+        {
+            m_lancerAttackRequested = true;
+            m_lancerAttackKeyDown = true;
+        }
     }
     else if (key->code == sf::Keyboard::Key::Num1 ||
              key->code == sf::Keyboard::Key::Numpad1)
@@ -117,7 +169,7 @@ void GameManager::handleEvent(const sf::Event& event, sf::RenderWindow& window)
 void GameManager::update(
     float dt,
     sf::Vector2f heroInput,
-    sf::Vector2f aiInput)
+    sf::Vector2f lancerInput)
 {
     if (!m_loaded || !m_hero || dt <= 0.0f)
     {
@@ -131,7 +183,7 @@ void GameManager::update(
         m_map.ramps,
         m_collisionEntities);
     std::vector<GameplayCommand> commands;
-    commands.reserve(m_sceneEntities.size() + 1);
+    commands.reserve(m_sceneEntities.size() * 2 + 4);
     commands.emplace_back(MoveCommand{m_hero.get(), heroInput});
 
     for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
@@ -143,8 +195,8 @@ void GameManager::update(
             continue;
         }
 
-        sf::Vector2f direction = aiInput;
-        if (sceneEntity->getKind() != EntityKind::AiUnit)
+        sf::Vector2f direction = lancerInput;
+        if (sceneEntity->getKind() != EntityKind::Lancer)
         {
             const float speed = sceneEntity->getMovementSpeed();
             const sf::Vector2f routeVelocity =
@@ -156,7 +208,42 @@ void GameManager::update(
         commands.emplace_back(MoveCommand{sceneEntity, direction});
     }
 
-    const GameplayCommandProcessor commandProcessor(collisionWorld);
+    // Input remains intent-only. The command processor prioritizes these
+    // actions over movement and the entity decides whether locomotion is
+    // currently allowed.
+    if (m_heroAttackRequested)
+    {
+        commands.emplace_back(
+            AttackCommand{
+                m_hero.get(),
+                directionIntent(heroInput),
+            });
+        m_heroAttackRequested = false;
+    }
+    if (m_lancerAttackRequested)
+    {
+        if (m_lancer)
+        {
+            commands.emplace_back(
+                AttackCommand{
+                    m_lancer,
+                    directionIntent(lancerInput),
+                });
+        }
+        m_lancerAttackRequested = false;
+    }
+
+    // External motion runs after authored movement. The command is queued
+    // unconditionally because an AttackCommand earlier in this same batch
+    // may start the knockback.
+    for (BaseEntity* entity : m_gameplayEntities)
+    {
+        commands.emplace_back(KnockbackCommand{entity});
+    }
+
+    const GameplayCommandProcessor commandProcessor(
+        collisionWorld,
+        m_gameplayEntities);
     commandProcessor.process(commands, dt);
     m_hero->update(dt);
 

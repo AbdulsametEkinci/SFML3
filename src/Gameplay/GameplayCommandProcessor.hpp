@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameplayCommand.hpp"
+#include "AttackResolver.hpp"
 #include "../Physics/EntityMovementResolver.hpp"
 
 #include <vector>
@@ -8,7 +9,9 @@
 class GameplayCommandProcessor
 {
 public:
-    explicit GameplayCommandProcessor(const CollisionWorld& collisionWorld);
+    GameplayCommandProcessor(
+        const CollisionWorld& collisionWorld,
+        const std::vector<BaseEntity*>& entities);
 
     void process(
         const std::vector<GameplayCommand>& commands,
@@ -16,6 +19,9 @@ public:
 
 private:
     void execute(const MoveCommand& command, float dt) const;
+    void execute(const AttackCommand& command, float dt) const;
+    void execute(const KnockbackCommand& command, float dt) const;
 
     EntityMovementResolver m_movementResolver;
+    AttackResolver m_attackResolver;
 };

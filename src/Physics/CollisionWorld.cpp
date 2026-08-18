@@ -131,6 +131,12 @@ CollisionProjection CollisionWorld::projectPosition(
     return result;
 }
 
+int CollisionWorld::collisionLevelForEntity(
+    const BaseEntity& entity) const
+{
+    return m_rampTraversal.collisionLevelForEntity(entity);
+}
+
 void CollisionWorld::positionAccepted(
     BaseEntity& entity,
     sf::Vector2f previousPosition) const
