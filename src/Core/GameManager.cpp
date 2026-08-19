@@ -58,6 +58,10 @@ bool GameManager::initialize()
     {
         return false;
     }
+    if (!m_worldUiRenderer.initialize())
+    {
+        return false;
+    }
 
     m_hero = EntityFactory::createHero(heroSpawn);
     if (!m_hero)
@@ -261,6 +265,7 @@ void GameManager::render(sf::RenderTarget& target) const
     if (m_loaded)
     {
         m_renderer.draw(target, m_renderActors, m_animationTime);
+        m_worldUiRenderer.draw(target, m_renderActors);
         if (m_showDebug)
         {
             m_debugRenderer.draw(target, m_map, m_renderActors);

@@ -26,6 +26,9 @@
     <Filter Include="Source Files\Utility">
       <UniqueIdentifier>{13B6C6C8-43B3-4F94-B4A4-966EAB066213}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\UI">
+      <UniqueIdentifier>{75E12EB6-B950-4E8F-84D0-A04D4D4FB355}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files">
       <UniqueIdentifier>{93995380-89BD-4B04-88EB-625FBE52EBFB}</UniqueIdentifier>
       <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
@@ -50,6 +53,9 @@
     </Filter>
     <Filter Include="Header Files\Utility">
       <UniqueIdentifier>{D2D26BC6-A8F4-4834-A1D3-6FCE62DCE3F4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\UI">
+      <UniqueIdentifier>{5AC2D45E-0E87-4F8E-A134-BD8927DA28CF}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -88,6 +94,12 @@
     <ClCompile Include="src\Rendering\SpritePartition.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\WorldRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\UI\EntityUiProfile.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\HorizontalThreeSlice.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\ProgressBar.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\UiSkinRegistry.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\UiTextureCache.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\WorldUiRenderer.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\Utility\SimpleJson.cpp"><Filter>Source Files\Utility</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -132,6 +144,12 @@
     <ClInclude Include="src\Rendering\SpritePartition.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\WorldRenderer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\UI\EntityUiProfile.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\HorizontalThreeSlice.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\ProgressBar.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\UiSkinRegistry.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\UiTextureCache.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\WorldUiRenderer.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\Utility\SimpleJson.hpp"><Filter>Header Files\Utility</Filter></ClInclude>
   </ItemGroup>
 </Project>

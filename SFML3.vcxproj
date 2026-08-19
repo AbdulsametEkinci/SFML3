@@ -178,6 +178,12 @@
     <ClCompile Include="src\Rendering\SpritePartition.cpp" />
     <ClCompile Include="src\Rendering\WorldRenderer.cpp" />
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp" />
+    <ClCompile Include="src\UI\EntityUiProfile.cpp" />
+    <ClCompile Include="src\UI\HorizontalThreeSlice.cpp" />
+    <ClCompile Include="src\UI\ProgressBar.cpp" />
+    <ClCompile Include="src\UI\UiSkinRegistry.cpp" />
+    <ClCompile Include="src\UI\UiTextureCache.cpp" />
+    <ClCompile Include="src\UI\WorldUiRenderer.cpp" />
     <ClCompile Include="src\Utility\SimpleJson.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -222,6 +228,12 @@
     <ClInclude Include="src\Rendering\SpritePartition.hpp" />
     <ClInclude Include="src\Rendering\WorldRenderer.hpp" />
     <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp" />
+    <ClInclude Include="src\UI\EntityUiProfile.hpp" />
+    <ClInclude Include="src\UI\HorizontalThreeSlice.hpp" />
+    <ClInclude Include="src\UI\ProgressBar.hpp" />
+    <ClInclude Include="src\UI\UiSkinRegistry.hpp" />
+    <ClInclude Include="src\UI\UiTextureCache.hpp" />
+    <ClInclude Include="src\UI\WorldUiRenderer.hpp" />
     <ClInclude Include="src\Utility\SimpleJson.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -84,7 +84,7 @@ int main(int argc, char** argv)
     sf::ContextSettings contextSettings;
     contextSettings.stencilBits = 8;
     sf::RenderWindow window(
-        sf::VideoMode({1920, 1080}),
+        sf::VideoMode({2048, 1152}),
         "SFML3 Level Render",
         sf::Style::Default,
         sf::State::Windowed,

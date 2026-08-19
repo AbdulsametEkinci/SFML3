@@ -8,6 +8,7 @@
 #include "../Rendering/RenderScene.hpp"
 #include "../Rendering/WorldDebugRenderer.hpp"
 #include "../Rendering/WorldRenderer.hpp"
+#include "../UI/WorldUiRenderer.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
@@ -39,6 +40,7 @@ private:
     TerrainCollisionMap m_terrainCollision;
     Rendering::WorldRenderer m_renderer;
     Rendering::WorldDebugRenderer m_debugRenderer;
+    UI::WorldUiRenderer m_worldUiRenderer;
     std::vector<Rendering::RenderActor> m_renderActors;
     std::vector<const BaseEntity*> m_collisionEntities;
     std::vector<BaseEntity*> m_gameplayEntities;
