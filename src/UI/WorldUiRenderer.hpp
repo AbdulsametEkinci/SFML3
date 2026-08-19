@@ -1,6 +1,7 @@
 #pragma once
 
 #include "HorizontalThreeSlice.hpp"
+#include "PlacementCursor.hpp"
 #include "ProgressBar.hpp"
 #include "UiSkinRegistry.hpp"
 #include "UiTextureCache.hpp"
@@ -26,5 +27,6 @@ private:
     UiTextureCache m_textures;
     HorizontalThreeSliceRenderer m_threeSliceRenderer;
     ProgressBarRenderer m_progressBarRenderer;
+    PlacementCursorRenderer m_placementCursorRenderer;
 };
 }

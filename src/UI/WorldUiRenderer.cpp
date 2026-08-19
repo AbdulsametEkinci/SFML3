@@ -29,11 +29,23 @@ bool WorldUiRenderer::initialize()
         }
         return m_textures.load(skin->texturePath);
     };
+    const auto loadPlacementCursor = [this](SkinId id)
+    {
+        const PlacementCursorSkin* skin =
+            m_skins.findPlacementCursor(id);
+        if (!skin)
+        {
+            std::cerr << "[WorldUiRenderer] Placement cursor skin is missing\n";
+            return false;
+        }
+        return m_textures.load(skin->texturePath);
+    };
 
     return loadThreeSlice(SkinId::BigBarBase) &&
            loadSprite(SkinId::BigBarFill) &&
            loadThreeSlice(SkinId::SmallBarBase) &&
-           loadSprite(SkinId::SmallBarFill);
+           loadSprite(SkinId::SmallBarFill) &&
+           loadPlacementCursor(SkinId::Cursor04);
 }
 
 void WorldUiRenderer::draw(
@@ -49,6 +61,31 @@ void WorldUiRenderer::draw(
 
         const EntityUiProfile& profile =
             entityUiProfile(actor.entity->getKind());
+        const std::optional<BuildingComponent>& building =
+            actor.entity->getBuilding();
+        const bool isUnconstructedBuilding =
+            building && !building->isConstructed();
+        if (profile.placementCursor && isUnconstructedBuilding)
+        {
+            const PlacementCursorSkin* skin =
+                m_skins.findPlacementCursor(
+                    profile.placementCursor->skin);
+            const sf::Texture* texture = skin
+                ? m_textures.find(skin->texturePath)
+                : nullptr;
+            if (skin && texture)
+            {
+                m_placementCursorRenderer.draw(
+                    target,
+                    *texture,
+                    *skin,
+                    {
+                        actor.entity->getPosition(),
+                        building->footprint(),
+                        building->placementCursorHeight(),
+                    });
+            }
+        }
         for (const WorldThreeSliceElementProfile& element :
              profile.threeSliceElements)
         {
@@ -82,6 +119,10 @@ void WorldUiRenderer::draw(
         for (const WorldProgressBarElementProfile& element :
              profile.progressBarElements)
         {
+            if (isUnconstructedBuilding)
+            {
+                continue;
+            }
             if (!actor.entity->getHealth())
             {
                 continue;

@@ -235,6 +235,27 @@ const UI::EntityUiProfile castleWorldUi{
             218.0f,
         },
     },
+    UI::WorldPlacementCursorElementProfile{
+        UI::SkinId::Cursor04,
+    },
+};
+const UI::EntityUiProfile barrackWorldUi{
+    {},
+    {
+        {
+            UI::SkinId::BigBarBase,
+            UI::SkinId::BigBarFill,
+            {0.0f, -176.0f},
+            {0.5f, 0.5f},
+            3,
+            0.8f,
+            {51.0f, 0.0f},
+            218.0f,
+        },
+    },
+    UI::WorldPlacementCursorElementProfile{
+        UI::SkinId::Cursor04,
+    },
 };
 
 const Prefabs::EntityPrefab unknownPrefab{
@@ -420,6 +441,32 @@ const Prefabs::EntityPrefab castlePrefab{
     staticAnimation,
     castlePartition,
     castleWorldUi,
+    BuildingComponentDefinition{
+        // Castle pivot is local (160, 160). The placement footprint spans
+        // local x=[0, 320] and y=[160, 224].
+        {{-160.0f, 0.0f}, {320.0f, 64.0f}},
+        64.0f,
+        0.3f,
+        false,
+    },
+};
+const Prefabs::EntityPrefab barrackPrefab{
+    EntityKind::Barrack,
+    PhysicsComponentDefinition{},
+    std::nullopt,
+    std::nullopt,
+    HealthComponentDefinition{100.0f},
+    staticAnimation,
+    defaultPartition,
+    barrackWorldUi,
+    BuildingComponentDefinition{
+        // Barrack pivot is local 96,160
+        // the placement footprint.
+        {{-96.0f, 0.0f}, {192.0f, 64.0f}},
+        64.0f,
+        0.3f,
+        false,
+    },
 };
 const Prefabs::EntityPrefab rampRightPrefab{
     EntityKind::RampRight,
@@ -475,6 +522,8 @@ const EntityPrefab& entityPrefab(EntityKind kind)
         return bushe4Prefab;
     case EntityKind::Castle:
         return castlePrefab;
+    case EntityKind::Barrack:
+        return barrackPrefab;
     case EntityKind::RampRight:
         return rampRightPrefab;
     case EntityKind::RampLeft:

@@ -174,6 +174,7 @@ void WorldRenderer::draw(
         sf::Sprite sprite(*texture, part.sourceRect);
         sprite.setPosition(part.position);
         sprite.setScale(part.scale);
+        sprite.setColor(part.color);
 
         if (!rampMask || maskMode == RampMaskMode::None)
         {

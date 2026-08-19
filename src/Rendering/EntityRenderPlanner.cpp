@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -16,7 +17,8 @@ Rendering::EntityPartCommand makeEntityPart(
     sf::IntRect sourceRect,
     sf::Vector2f position,
     sf::Vector2f scale,
-    bool flipHorizontally)
+    bool flipHorizontally,
+    sf::Color color)
 {
     if (flipHorizontally)
     {
@@ -24,7 +26,21 @@ Rendering::EntityPartCommand makeEntityPart(
             static_cast<float>(sourceRect.size.x) * scale.x;
         scale.x = -scale.x;
     }
-    return {tilesetUid, sourceRect, position, scale};
+    return {tilesetUid, sourceRect, position, scale, color};
+}
+
+sf::Color entityColor(const BaseEntity& entity)
+{
+    const std::optional<BuildingComponent>& building =
+        entity.getBuilding();
+    if (!building || building->isConstructed())
+    {
+        return sf::Color::White;
+    }
+
+    const auto alpha = static_cast<std::uint8_t>(std::lround(
+        building->previewOpacity() * 255.0f));
+    return sf::Color{255, 255, 255, alpha};
 }
 
 const RampGeometry* findActiveRamp(
@@ -99,6 +115,7 @@ void appendStandardEntityItems(
         };
         const sf::Vector2f topLeft =
             actor.entity->getPosition() - pivotPixels;
+        const sf::Color color = entityColor(*actor.entity);
 
         const std::optional<std::string>& activeRampId =
             actor.entity->getActiveRampId();
@@ -113,7 +130,8 @@ void appendStandardEntityItems(
                     frame.sourceRect,
                     topLeft,
                     scale,
-                    frame.flipHorizontally));
+                    frame.flipHorizontally,
+                    color));
 
             const Rendering::OnRampTileGroup* overlay =
                 scene.findOnRampTiles(*activeRampId);
@@ -167,7 +185,8 @@ void appendStandardEntityItems(
                             slice.sourceRect,
                             slice.position,
                             slice.scale,
-                            frame.flipHorizontally),
+                            frame.flipHorizontally,
+                            color),
                     },
                     actor.entity.get(),
                     visual->kind,

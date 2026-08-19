@@ -6,6 +6,8 @@
 
 #include <SFML/System/Vector2.hpp>
 
+#include <cstddef>
+#include <optional>
 #include <vector>
 
 namespace UI
@@ -31,10 +33,16 @@ struct WorldProgressBarElementProfile
     float maximumFillWidth = 0.0f;
 };
 
+struct WorldPlacementCursorElementProfile
+{
+    SkinId skin = SkinId::Cursor04;
+};
+
 struct EntityUiProfile
 {
     std::vector<WorldThreeSliceElementProfile> threeSliceElements;
     std::vector<WorldProgressBarElementProfile> progressBarElements;
+    std::optional<WorldPlacementCursorElementProfile> placementCursor;
 };
 
 [[nodiscard]] const EntityUiProfile& entityUiProfile(EntityKind kind);

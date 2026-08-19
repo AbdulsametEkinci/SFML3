@@ -12,7 +12,8 @@ enum class SkinId
     BigBarBase,
     BigBarFill,
     SmallBarBase,
-    SmallBarFill
+    SmallBarFill,
+    Cursor04
 };
 
 struct HorizontalThreeSliceSkin
@@ -29,6 +30,15 @@ struct SpriteSkin
     sf::IntRect sourceRect;
 };
 
+struct PlacementCursorSkin
+{
+    std::string texturePath;
+    sf::IntRect topLeft;
+    sf::IntRect topRight;
+    sf::IntRect bottomLeft;
+    sf::IntRect bottomRight;
+};
+
 class UiSkinRegistry
 {
 public:
@@ -37,9 +47,12 @@ public:
     [[nodiscard]] const HorizontalThreeSliceSkin* findHorizontalThreeSlice(
         SkinId id) const;
     [[nodiscard]] const SpriteSkin* findSprite(SkinId id) const;
+    [[nodiscard]] const PlacementCursorSkin* findPlacementCursor(
+        SkinId id) const;
 
 private:
     std::map<SkinId, HorizontalThreeSliceSkin> m_horizontalThreeSlices;
     std::map<SkinId, SpriteSkin> m_sprites;
+    std::map<SkinId, PlacementCursorSkin> m_placementCursors;
 };
 }

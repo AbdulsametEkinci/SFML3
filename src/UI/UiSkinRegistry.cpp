@@ -35,6 +35,16 @@ UiSkinRegistry::UiSkinRegistry()
             "Assets/UI Elements/UI Elements/Bars/SmallBar_Fill.png",
             {{0, 0}, {64, 64}},
         });
+
+    m_placementCursors.emplace(
+        SkinId::Cursor04,
+        PlacementCursorSkin{
+            "Assets/UI Elements/UI Elements/Cursors/Cursor_04.png",
+            {{0, 0}, {32, 32}},
+            {{96, 0}, {32, 32}},
+            {{0, 96}, {32, 32}},
+            {{96, 96}, {32, 32}},
+        });
 }
 
 const HorizontalThreeSliceSkin*
@@ -50,5 +60,14 @@ const SpriteSkin* UiSkinRegistry::findSprite(SkinId id) const
 {
     const auto found = m_sprites.find(id);
     return found != m_sprites.end() ? &found->second : nullptr;
+}
+
+const PlacementCursorSkin* UiSkinRegistry::findPlacementCursor(
+    SkinId id) const
+{
+    const auto found = m_placementCursors.find(id);
+    return found != m_placementCursors.end()
+               ? &found->second
+               : nullptr;
 }
 }

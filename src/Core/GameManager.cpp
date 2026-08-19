@@ -30,6 +30,8 @@ bool GameManager::initialize()
     m_heroAttackKeyDown = false;
     m_lancerAttackRequested = false;
     m_lancerAttackKeyDown = false;
+    m_buildRequested = false;
+    m_buildKeyDown = false;
     m_hero = nullptr;
     m_lancer = nullptr;
     m_entities.clear();
@@ -96,7 +98,7 @@ bool GameManager::initialize()
 
     std::cout << "[GameManager] Entities="
               << m_entities.records().size() << "\n";
-    std::cout << "[GameManager] Controls: WASD Hero, F Hero attack, arrows Lancer, L Lancer attack, 1/2/3 set Hero level, F3 debug, Esc exits\n";
+    std::cout << "[GameManager] Controls: WASD Hero, F Hero attack, arrows Lancer, L Lancer attack, Space build, 1/2/3 set Hero level, F3 debug, Esc exits\n";
     m_loaded = true;
     return true;
 }
@@ -118,6 +120,10 @@ void GameManager::handleEvent(const sf::Event& event, sf::RenderWindow& window)
         else if (released->code == sf::Keyboard::Key::L)
         {
             m_lancerAttackKeyDown = false;
+        }
+        else if (released->code == sf::Keyboard::Key::Space)
+        {
+            m_buildKeyDown = false;
         }
         return;
     }
@@ -152,6 +158,14 @@ void GameManager::handleEvent(const sf::Event& event, sf::RenderWindow& window)
         {
             m_lancerAttackRequested = true;
             m_lancerAttackKeyDown = true;
+        }
+    }
+    else if (key->code == sf::Keyboard::Key::Space)
+    {
+        if (!m_buildKeyDown)
+        {
+            m_buildRequested = true;
+            m_buildKeyDown = true;
         }
     }
     else if (key->code == sf::Keyboard::Key::Num1 ||
@@ -241,6 +255,11 @@ void GameManager::update(
                 });
         }
         m_lancerAttackRequested = false;
+    }
+    if (m_buildRequested)
+    {
+        commands.emplace_back(BuildCommand{m_hero});
+        m_buildRequested = false;
     }
 
     // External motion runs after authored movement. The command is queued

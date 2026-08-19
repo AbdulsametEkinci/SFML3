@@ -33,6 +33,10 @@ SceneEntity::SceneEntity(const EntitySpawn& spawn)
     {
         setHealth(HealthComponent{prefab.health->maximum});
     }
+    if (prefab.building)
+    {
+        setBuilding(BuildingComponent{*prefab.building});
+    }
     if (!spawn.interactionCells.empty())
     {
         InteractionArea area;

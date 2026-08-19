@@ -49,6 +49,8 @@ private:
     bool m_heroAttackKeyDown = false;
     bool m_lancerAttackRequested = false;
     bool m_lancerAttackKeyDown = false;
+    bool m_buildRequested = false;
+    bool m_buildKeyDown = false;
     bool m_showDebug = false;
     bool m_loaded = false;
 };

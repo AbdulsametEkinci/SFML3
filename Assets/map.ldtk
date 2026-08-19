@@ -30,7 +30,7 @@
 	"externalLevels": false,
 	"exportTiled": false,
 	"simplifiedExport": false,
-	"imageExportMode": "LayersAndLevels",
+	"imageExportMode": "None",
 	"exportLevelBg": true,
 	"pngFilePattern": null,
 	"backupOnSave": false,
@@ -6464,8 +6464,8 @@
 			"maxCount": 0,
 			"limitScope": "PerLevel",
 			"limitBehavior": "MoveLastOne",
-			"pivotX": 0,
-			"pivotY": 0,
+			"pivotX": 0.5,
+			"pivotY": 0.769,
 			"fieldDefs": []
 		}
 	], "tilesets": [
@@ -8336,7 +8336,7 @@
 						},
 						{
 							"__identifier": "Castle",
-							"__grid": [195,85],
+							"__grid": [193,84],
 							"__pivot": [0.5,0.714],
 							"__tags": [],
 							"__tile": { "tilesetUid": 1892, "x": 0, "y": 32, "w": 320, "h": 224 },
@@ -8345,10 +8345,10 @@
 							"width": 320,
 							"height": 224,
 							"defUid": 1891,
-							"px": [1560,680],
+							"px": [1544,672],
 							"fieldInstances": [],
-							"__worldX": 1560,
-							"__worldY": 680
+							"__worldX": 1544,
+							"__worldY": 672
 						},
 						{
 							"__identifier": "Ramp",
@@ -8685,6 +8685,22 @@
 							"fieldInstances": [],
 							"__worldX": 936,
 							"__worldY": 344
+						},
+						{
+							"__identifier": "Barrack",
+							"__grid": [216,112],
+							"__pivot": [0.5,0.769],
+							"__tags": [],
+							"__tile": { "tilesetUid": 2035, "x": 0, "y": 48, "w": 192, "h": 208 },
+							"__smartColor": "#C0CBDC",
+							"iid": "ee0fada0-96d0-11f1-b300-7dd1850ff7f8",
+							"width": 192,
+							"height": 208,
+							"defUid": 2036,
+							"px": [1728,896],
+							"fieldInstances": [],
+							"__worldX": 1728,
+							"__worldY": 896
 						}
 					]
 				},
@@ -10708,7 +10724,7 @@
 						{
 							"__identifier": "Barrack",
 							"__grid": [162,64],
-							"__pivot": [0,0],
+							"__pivot": [0.5,0.769],
 							"__tags": [],
 							"__tile": { "tilesetUid": 2035, "x": 0, "y": 48, "w": 192, "h": 208 },
 							"__smartColor": "#C0CBDC",

@@ -1,7 +1,10 @@
 #include "GameplayCommandProcessor.hpp"
 
+#include <SFML/Graphics/Rect.hpp>
+
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 
 namespace
 {
@@ -11,12 +14,27 @@ sf::Vector2f clampDirection(sf::Vector2f direction)
         direction.x * direction.x + direction.y * direction.y);
     return length > 1.0f ? direction / length : direction;
 }
+
+float squaredDistanceToRect(sf::Vector2f point, sf::FloatRect rect)
+{
+    const float nearestX = std::clamp(
+        point.x,
+        rect.position.x,
+        rect.position.x + rect.size.x);
+    const float nearestY = std::clamp(
+        point.y,
+        rect.position.y,
+        rect.position.y + rect.size.y);
+    const sf::Vector2f delta{point.x - nearestX, point.y - nearestY};
+    return delta.x * delta.x + delta.y * delta.y;
+}
 }
 
 GameplayCommandProcessor::GameplayCommandProcessor(
     const CollisionWorld& collisionWorld,
     const EntityRegistry& entities)
-    : m_movementResolver(collisionWorld),
+    : m_entities(entities),
+      m_movementResolver(collisionWorld),
       m_attackResolver(collisionWorld, entities)
 {
 }
@@ -33,6 +51,13 @@ void GameplayCommandProcessor::process(
         if (const auto* attack = std::get_if<AttackCommand>(&command))
         {
             execute(*attack, dt);
+        }
+    }
+    for (const GameplayCommand& command : commands)
+    {
+        if (const auto* build = std::get_if<BuildCommand>(&command))
+        {
+            execute(*build);
         }
     }
     for (const GameplayCommand& command : commands)
@@ -108,4 +133,41 @@ void GameplayCommandProcessor::execute(
             dt);
     }
     command.actor->advanceKnockback(dt);
+}
+
+void GameplayCommandProcessor::execute(const BuildCommand& command) const
+{
+    if (!command.builder)
+    {
+        return;
+    }
+
+    for (const EntityRegistry::Record& record : m_entities.records())
+    {
+        if (!record.entity || record.entity.get() == command.builder)
+        {
+            continue;
+        }
+
+        const std::optional<BuildingComponent>& building =
+            record.entity->getBuilding();
+        if (!building || building->isConstructed())
+        {
+            continue;
+        }
+
+        const sf::FloatRect worldFootprint{
+            record.entity->getPosition() + building->footprint().position,
+            building->footprint().size,
+        };
+        const float allowedDistance = building->interactionDistance();
+        if (squaredDistanceToRect(
+                command.builder->getPosition(),
+                worldFootprint) <= allowedDistance * allowedDistance)
+        {
+            record.entity->completeConstruction();
+            std::cout << "[Building] Constructed "
+                      << record.instanceId << "\n";
+        }
+    }
 }

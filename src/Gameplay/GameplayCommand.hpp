@@ -24,5 +24,10 @@ struct KnockbackCommand
     BaseEntity* actor = nullptr;
 };
 
+struct BuildCommand
+{
+    BaseEntity* builder = nullptr;
+};
+
 using GameplayCommand =
-    std::variant<MoveCommand, AttackCommand, KnockbackCommand>;
+    std::variant<MoveCommand, AttackCommand, KnockbackCommand, BuildCommand>;

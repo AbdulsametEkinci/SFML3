@@ -105,6 +105,7 @@
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\UI\EntityUiProfile.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\HorizontalThreeSlice.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\PlacementCursor.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\ProgressBar.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\UiSkinRegistry.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\UiTextureCache.cpp"><Filter>Source Files\UI</Filter></ClCompile>
@@ -119,6 +120,7 @@
     <ClInclude Include="src\Gameplay\GameplayCommandProcessor.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Entity\AnimationPlayback.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BaseEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\BuildingComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\Collider.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\EntityFactory.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\EntityKind.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
@@ -159,6 +161,7 @@
     <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\UI\EntityUiProfile.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\HorizontalThreeSlice.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\PlacementCursor.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\ProgressBar.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\UiSkinRegistry.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\UiTextureCache.hpp"><Filter>Header Files\UI</Filter></ClInclude>

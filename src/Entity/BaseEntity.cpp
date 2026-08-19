@@ -83,6 +83,19 @@ const std::optional<HealthComponent>& BaseEntity::getHealth() const
     return m_health;
 }
 
+const std::optional<BuildingComponent>& BaseEntity::getBuilding() const
+{
+    return m_building;
+}
+
+void BaseEntity::completeConstruction()
+{
+    if (m_building)
+    {
+        m_building->completeConstruction();
+    }
+}
+
 const std::optional<std::string>& BaseEntity::getActiveRampId() const
 {
     return m_activeRampId;
@@ -127,6 +140,11 @@ void BaseEntity::setInteractionArea(InteractionArea area)
 void BaseEntity::setHealth(HealthComponent health)
 {
     m_health = std::move(health);
+}
+
+void BaseEntity::setBuilding(BuildingComponent building)
+{
+    m_building = std::move(building);
 }
 
 void BaseEntity::updateAnimation(float dt)

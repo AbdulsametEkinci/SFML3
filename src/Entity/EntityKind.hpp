@@ -16,6 +16,7 @@ enum class EntityKind
     Bushe3,
     Bushe4,
     Castle,
+    Barrack,
     RampRight,
     RampLeft
 };

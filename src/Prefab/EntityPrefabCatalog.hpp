@@ -1,10 +1,13 @@
 #pragma once
 
 #include "../Entity/EntityProfile.hpp"
+#include "../Entity/BuildingComponent.hpp"
 #include "../Entity/HealthComponent.hpp"
 #include "../Rendering/EntityAnimationCatalog.hpp"
 #include "../Rendering/SpritePartition.hpp"
 #include "../UI/EntityUiProfile.hpp"
+
+#include <optional>
 
 namespace Prefabs
 {
@@ -21,6 +24,7 @@ struct EntityPrefab
     Rendering::EntityAnimationDefinition animation;
     Rendering::SpritePartitionProfile spritePartition;
     UI::EntityUiProfile worldUi;
+    std::optional<BuildingComponentDefinition> building;
 };
 
 [[nodiscard]] const EntityPrefab& entityPrefab(EntityKind kind);
