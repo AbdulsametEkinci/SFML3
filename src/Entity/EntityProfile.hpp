@@ -28,15 +28,15 @@ struct AttackProfile
     float knockbackDuration = 0.0f;
 };
 
-struct EntityProfile
+struct PhysicsComponentDefinition
 {
-    EntityKind kind = EntityKind::Unknown;
-    bool movingUnit = false;
     std::optional<EllipseCollider> defaultCollider;
-    std::optional<AttackProfile> attack;
 };
 
-[[nodiscard]] const EntityProfile& entityProfile(EntityKind kind);
+struct MovementComponentDefinition
+{
+    float speed = 0.0f;
+};
 
 [[nodiscard]] sf::Vector2f attackDirectionVector(
     const AttackProfile& attack,

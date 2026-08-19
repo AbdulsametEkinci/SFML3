@@ -8,7 +8,7 @@ constexpr int maximumProjectionIterations = 4;
 CollisionWorld::CollisionWorld(
     const TerrainCollisionMap& terrain,
     const std::vector<RampGeometry>& ramps,
-    const std::vector<const BaseEntity*>& entities)
+    const EntityRegistry& entities)
     : m_rampTraversal(ramps),
       m_terrainCollision(terrain),
       m_entityCollision(entities, m_rampTraversal)

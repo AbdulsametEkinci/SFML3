@@ -28,7 +28,7 @@ struct WorldProgressBarElementProfile
     std::size_t baseCenterRepeatCount = 1;
     float scale = 1.0f;
     sf::Vector2f fillOffset;
-    float visibleFillWidth = 0.0f;
+    float maximumFillWidth = 0.0f;
 };
 
 struct EntityUiProfile

@@ -30,22 +30,23 @@ Rendering::EntityPartCommand makeEntityPart(
 const RampGeometry* findActiveRamp(
     const Rendering::RenderScene& scene,
     const BaseEntity& entity,
-    const std::vector<Rendering::RenderActor>& actors)
+    const EntityRegistry& entities)
 {
     if (!entity.getActiveRampId())
     {
         return nullptr;
     }
 
+    const auto& records = entities.records();
     const auto actor = std::find_if(
-        actors.begin(),
-        actors.end(),
-        [&entity](const Rendering::RenderActor& candidate)
+        records.begin(),
+        records.end(),
+        [&entity](const EntityRegistry::Record& candidate)
         {
             return candidate.entity &&
                    candidate.instanceId == *entity.getActiveRampId();
         });
-    if (actor == actors.end())
+    if (actor == records.end())
     {
         return nullptr;
     }
@@ -56,10 +57,10 @@ const RampGeometry* findActiveRamp(
 
 void appendStandardEntityItems(
     const Rendering::RenderScene& scene,
-    const std::vector<Rendering::RenderActor>& actors,
+    const EntityRegistry& entities,
     Rendering::RenderPlan& plan)
 {
-    for (const Rendering::RenderActor& actor : actors)
+    for (const EntityRegistry::Record& actor : entities.records())
     {
         if (!actor.entity)
         {
@@ -102,7 +103,7 @@ void appendStandardEntityItems(
         const std::optional<std::string>& activeRampId =
             actor.entity->getActiveRampId();
         const RampGeometry* activeRamp =
-            findActiveRamp(scene, *actor.entity, actors);
+            findActiveRamp(scene, *actor.entity, entities);
         if (activeRampId)
         {
             std::vector<Rendering::EntityPartCommand> onRampParts;
@@ -140,7 +141,7 @@ void appendStandardEntityItems(
                     actor.entity->getPosition().y,
                     visual->stableOrder * 2,
                     std::move(onRampParts),
-                    actor.entity,
+                    actor.entity.get(),
                     visual->kind,
                     activeRamp,
                 });
@@ -168,7 +169,7 @@ void appendStandardEntityItems(
                             slice.scale,
                             frame.flipHorizontally),
                     },
-                    actor.entity,
+                    actor.entity.get(),
                     visual->kind,
                     nullptr,
                 });
@@ -178,10 +179,10 @@ void appendStandardEntityItems(
 
 void appendRampItems(
     const Rendering::RenderScene& scene,
-    const std::vector<Rendering::RenderActor>& actors,
+    const EntityRegistry& entities,
     Rendering::RenderPlan& plan)
 {
-    for (const Rendering::RenderActor& actor : actors)
+    for (const EntityRegistry::Record& actor : entities.records())
     {
         if (!actor.entity)
         {
@@ -208,7 +209,7 @@ void appendRampItems(
             ramp->sortY,
             ramp->stableOrder,
             ramp->bodyParts,
-            actor.entity,
+            actor.entity.get(),
             visual->kind,
             nullptr,
         };
@@ -227,12 +228,12 @@ namespace Rendering
 {
 RenderPlan EntityRenderPlanner::build(
     const RenderScene& scene,
-    const std::vector<RenderActor>& actors) const
+    const EntityRegistry& entities) const
 {
     RenderPlan result;
-    result.entityItems.reserve(actors.size() * 2);
-    appendStandardEntityItems(scene, actors, result);
-    appendRampItems(scene, actors, result);
+    result.entityItems.reserve(entities.records().size() * 2);
+    appendStandardEntityItems(scene, entities, result);
+    appendRampItems(scene, entities, result);
     return result;
 }
 }

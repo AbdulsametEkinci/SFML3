@@ -3,7 +3,7 @@
 #include "CollisionGeometryQueries.hpp"
 
 EntityCollisionPolicy::EntityCollisionPolicy(
-    const std::vector<const BaseEntity*>& entities,
+    const EntityRegistry& entities,
     const RampTraversalSystem& rampTraversal)
     : m_entities(entities),
       m_rampTraversal(rampTraversal)
@@ -41,8 +41,9 @@ bool EntityCollisionPolicy::pushOutAtLevel(
     bool corrected = false;
     sf::Vector2f center = collider->centerAt(position);
     const sf::Vector2f radii = collider->size * 0.5f;
-    for (const BaseEntity* candidate : m_entities)
+    for (const EntityRegistry::Record& record : m_entities.records())
     {
+        const BaseEntity* candidate = record.entity.get();
         if (!candidate || candidate == &entity ||
             (!candidate->getCollider() &&
              !candidate->getTileMaskCollider()))

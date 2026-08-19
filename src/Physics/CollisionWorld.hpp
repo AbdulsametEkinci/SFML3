@@ -18,7 +18,7 @@ public:
     CollisionWorld(
         const TerrainCollisionMap& terrain,
         const std::vector<RampGeometry>& ramps,
-        const std::vector<const BaseEntity*>& entities);
+        const EntityRegistry& entities);
 
     [[nodiscard]] bool canOccupy(
         const BaseEntity& entity,

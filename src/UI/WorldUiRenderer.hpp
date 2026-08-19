@@ -4,7 +4,7 @@
 #include "ProgressBar.hpp"
 #include "UiSkinRegistry.hpp"
 #include "UiTextureCache.hpp"
-#include "../Rendering/RenderScene.hpp"
+#include "../Entity/EntityRegistry.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
@@ -19,7 +19,7 @@ public:
 
     void draw(
         sf::RenderTarget& target,
-        const std::vector<Rendering::RenderActor>& actors) const;
+        const EntityRegistry& entities) const;
 
 private:
     UiSkinRegistry m_skins;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Entity/BaseEntity.hpp"
+#include "../Entity/EntityRegistry.hpp"
 #include "../Entity/Hero.hpp"
 #include "../Entity/SceneEntity.hpp"
 #include "../Map/MapRuntime.hpp"
@@ -16,8 +17,6 @@
 #include <SFML/Window/Event.hpp>
 
 #include <cstddef>
-#include <memory>
-#include <vector>
 
 class GameManager
 {
@@ -42,12 +41,9 @@ private:
     Rendering::WorldRenderer m_renderer;
     Rendering::WorldDebugRenderer m_debugRenderer;
     UI::WorldUiRenderer m_worldUiRenderer;
-    std::vector<Rendering::RenderActor> m_renderActors;
-    std::vector<const BaseEntity*> m_collisionEntities;
-    std::vector<BaseEntity*> m_gameplayEntities;
-    std::unique_ptr<Hero> m_hero;
+    EntityRegistry m_entities;
+    Hero* m_hero = nullptr;
     SceneEntity* m_lancer = nullptr;
-    std::vector<std::unique_ptr<BaseEntity>> m_sceneEntities;
     float m_animationTime = 0.0f;
     bool m_heroAttackRequested = false;
     bool m_heroAttackKeyDown = false;

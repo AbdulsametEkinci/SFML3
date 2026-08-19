@@ -9,6 +9,6 @@ class EntityRenderPlanner
 public:
     [[nodiscard]] RenderPlan build(
         const RenderScene& scene,
-        const std::vector<RenderActor>& actors) const;
+        const EntityRegistry& entities) const;
 };
 }

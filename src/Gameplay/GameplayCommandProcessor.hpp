@@ -11,7 +11,7 @@ class GameplayCommandProcessor
 public:
     GameplayCommandProcessor(
         const CollisionWorld& collisionWorld,
-        const std::vector<BaseEntity*>& entities);
+        const EntityRegistry& entities);
 
     void process(
         const std::vector<GameplayCommand>& commands,

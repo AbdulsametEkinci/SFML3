@@ -20,7 +20,7 @@ public:
 
     void draw(
         sf::RenderTarget& target,
-        const std::vector<RenderActor>& actors,
+        const EntityRegistry& entities,
         float animationTime) const;
 
     [[nodiscard]] int pixelWidth() const;

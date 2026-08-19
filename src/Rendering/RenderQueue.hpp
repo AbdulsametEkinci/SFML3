@@ -51,6 +51,6 @@ class RenderQueueBuilder
 public:
     [[nodiscard]] RenderQueue build(
         const RenderScene& scene,
-        const std::vector<RenderActor>& actors) const;
+        const EntityRegistry& entities) const;
 };
 }

@@ -14,7 +14,4 @@ public:
     [[nodiscard]] float getMovementSpeed() const override;
     [[nodiscard]] bool tryStartAttack(
         std::optional<sf::Vector2f> inputDirection) override;
-
-private:
-    float m_speed = 220.0f;
 };

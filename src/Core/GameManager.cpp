@@ -30,7 +30,9 @@ bool GameManager::initialize()
     m_heroAttackKeyDown = false;
     m_lancerAttackRequested = false;
     m_lancerAttackKeyDown = false;
+    m_hero = nullptr;
     m_lancer = nullptr;
+    m_entities.clear();
     LdtkProjectSource projectSource;
     if (!LdtkProjectLoader{}.loadFromFile(
             "Assets/map.ldtk",
@@ -63,19 +65,17 @@ bool GameManager::initialize()
         return false;
     }
 
-    m_hero = EntityFactory::createHero(heroSpawn);
-    if (!m_hero)
+    std::unique_ptr<Hero> hero = EntityFactory::createHero(heroSpawn);
+    if (!hero)
+    {
+        return false;
+    }
+    m_hero = hero.get();
+    if (!m_entities.add(std::move(hero), heroSpawn.instanceId))
     {
         return false;
     }
 
-    m_renderActors.clear();
-    m_renderActors.push_back({m_hero.get(), heroSpawn.instanceId});
-    m_collisionEntities.clear();
-    m_collisionEntities.push_back(m_hero.get());
-    m_gameplayEntities.clear();
-    m_gameplayEntities.push_back(m_hero.get());
-    m_sceneEntities.clear();
     for (const EntitySpawn& spawn : m_map.entitySpawns)
     {
         std::unique_ptr<SceneEntity> entity = EntityFactory::createEntity(spawn);
@@ -84,17 +84,18 @@ bool GameManager::initialize()
             return false;
         }
 
-        m_renderActors.push_back({entity.get(), spawn.instanceId});
-        m_collisionEntities.push_back(entity.get());
-        m_gameplayEntities.push_back(entity.get());
         if (entity->getKind() == EntityKind::Lancer && !m_lancer)
         {
             m_lancer = entity.get();
         }
-        m_sceneEntities.push_back(std::move(entity));
+        if (!m_entities.add(std::move(entity), spawn.instanceId))
+        {
+            return false;
+        }
     }
 
-    std::cout << "[GameManager] Render actors=" << m_renderActors.size() << "\n";
+    std::cout << "[GameManager] Entities="
+              << m_entities.records().size() << "\n";
     std::cout << "[GameManager] Controls: WASD Hero, F Hero attack, arrows Lancer, L Lancer attack, 1/2/3 set Hero level, F3 debug, Esc exits\n";
     m_loaded = true;
     return true;
@@ -185,15 +186,20 @@ void GameManager::update(
     const CollisionWorld collisionWorld(
         m_terrainCollision,
         m_map.ramps,
-        m_collisionEntities);
+        m_entities);
     std::vector<GameplayCommand> commands;
-    commands.reserve(m_sceneEntities.size() * 2 + 4);
-    commands.emplace_back(MoveCommand{m_hero.get(), heroInput});
+    commands.reserve(m_entities.records().size() * 2 + 4);
+    commands.emplace_back(MoveCommand{m_hero, heroInput});
 
-    for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
+    for (const EntityRegistry::Record& record : m_entities.records())
     {
+        BaseEntity* entity = record.entity.get();
+        if (entity == m_hero)
+        {
+            continue;
+        }
         SceneEntity* sceneEntity =
-            entity ? dynamic_cast<SceneEntity*>(entity.get()) : nullptr;
+            entity ? dynamic_cast<SceneEntity*>(entity) : nullptr;
         if (!sceneEntity || !sceneEntity->isMovingUnit())
         {
             continue;
@@ -219,7 +225,7 @@ void GameManager::update(
     {
         commands.emplace_back(
             AttackCommand{
-                m_hero.get(),
+                m_hero,
                 directionIntent(heroInput),
             });
         m_heroAttackRequested = false;
@@ -240,22 +246,21 @@ void GameManager::update(
     // External motion runs after authored movement. The command is queued
     // unconditionally because an AttackCommand earlier in this same batch
     // may start the knockback.
-    for (BaseEntity* entity : m_gameplayEntities)
+    for (const EntityRegistry::Record& record : m_entities.records())
     {
-        commands.emplace_back(KnockbackCommand{entity});
+        commands.emplace_back(KnockbackCommand{record.entity.get()});
     }
 
     const GameplayCommandProcessor commandProcessor(
         collisionWorld,
-        m_gameplayEntities);
+        m_entities);
     commandProcessor.process(commands, dt);
-    m_hero->update(dt);
 
-    for (const std::unique_ptr<BaseEntity>& entity : m_sceneEntities)
+    for (const EntityRegistry::Record& record : m_entities.records())
     {
-        if (entity)
+        if (record.entity)
         {
-            entity->update(dt);
+            record.entity->update(dt);
         }
     }
 }
@@ -264,11 +269,11 @@ void GameManager::render(sf::RenderTarget& target) const
 {
     if (m_loaded)
     {
-        m_renderer.draw(target, m_renderActors, m_animationTime);
-        m_worldUiRenderer.draw(target, m_renderActors);
+        m_renderer.draw(target, m_entities, m_animationTime);
+        m_worldUiRenderer.draw(target, m_entities);
         if (m_showDebug)
         {
-            m_debugRenderer.draw(target, m_map, m_renderActors);
+            m_debugRenderer.draw(target, m_map, m_entities);
         }
     }
 }

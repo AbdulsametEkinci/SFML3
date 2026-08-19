@@ -42,7 +42,7 @@ namespace Rendering
 {
 std::optional<RampRenderDescription> RampRenderBuilder::build(
     const RenderScene& scene,
-    const RenderActor& actor,
+    const EntityRegistry::Record& actor,
     const EntityVisual& visual) const
 {
     if (!actor.entity ||

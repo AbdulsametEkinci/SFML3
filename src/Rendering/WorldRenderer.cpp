@@ -153,10 +153,10 @@ bool WorldRenderer::initialize(RenderScene scene)
 
 void WorldRenderer::draw(
     sf::RenderTarget& target,
-    const std::vector<RenderActor>& actors,
+    const EntityRegistry& entities,
     float animationTime) const
 {
-    const RenderQueue queue = RenderQueueBuilder{}.build(m_scene, actors);
+    const RenderQueue queue = RenderQueueBuilder{}.build(m_scene, entities);
     const RampMaskBits rampMaskBits = prepareRampMasks(target, queue);
     const auto drawEntityPart =
         [this, &target, &rampMaskBits](

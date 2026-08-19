@@ -1,6 +1,6 @@
 #include "SceneEntity.hpp"
 
-#include "EntityProfile.hpp"
+#include "../Prefab/EntityPrefabCatalog.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +12,8 @@ SceneEntity::SceneEntity(const EntitySpawn& spawn)
 {
     m_position = spawn.position;
     setCurrentLevel(spawn.currentLevel);
-    const EntityProfile& profile = entityProfile(m_kind);
+    const Prefabs::EntityPrefab& prefab =
+        Prefabs::entityPrefab(m_kind);
     if (!spawn.collisionCells.empty())
     {
         TileMaskCollider collider;
@@ -24,9 +25,13 @@ SceneEntity::SceneEntity(const EntitySpawn& spawn)
         }
         setTileMaskCollider(std::move(collider));
     }
-    else if (profile.defaultCollider)
+    else if (prefab.physics.defaultCollider)
     {
-        setCollider(*profile.defaultCollider);
+        setCollider(*prefab.physics.defaultCollider);
+    }
+    if (prefab.health)
+    {
+        setHealth(HealthComponent{prefab.health->maximum});
     }
     if (!spawn.interactionCells.empty())
     {
@@ -47,7 +52,7 @@ void SceneEntity::update(float dt)
 
 bool SceneEntity::isMovingUnit() const
 {
-    return entityProfile(m_kind).movingUnit;
+    return getMovementSpeed() > 0.0f;
 }
 
 EntityKind SceneEntity::getKind() const
@@ -57,14 +62,16 @@ EntityKind SceneEntity::getKind() const
 
 float SceneEntity::getMovementSpeed() const
 {
-    return m_routeSpeed;
+    const std::optional<MovementComponentDefinition>& movement =
+        Prefabs::entityPrefab(m_kind).movement;
+    return movement ? movement->speed : 0.0f;
 }
 
 bool SceneEntity::tryStartAttack(
     std::optional<sf::Vector2f> inputDirection)
 {
     const std::optional<AttackProfile>& attack =
-        entityProfile(m_kind).attack;
+        Prefabs::entityPrefab(m_kind).attack;
     return attack && startAttackAnimation(
                          attack->duration,
                          inputDirection);
@@ -89,7 +96,7 @@ sf::Vector2f SceneEntity::routeVelocity(float dt)
         if (distance > arrivalTolerance)
         {
             const float requestedDistance =
-                std::min(m_routeSpeed * dt, distance);
+                std::min(getMovementSpeed() * dt, distance);
             return delta * (requestedDistance / distance / dt);
         }
 

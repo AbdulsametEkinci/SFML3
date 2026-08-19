@@ -38,9 +38,9 @@ bool WorldUiRenderer::initialize()
 
 void WorldUiRenderer::draw(
     sf::RenderTarget& target,
-    const std::vector<Rendering::RenderActor>& actors) const
+    const EntityRegistry& entities) const
 {
-    for (const Rendering::RenderActor& actor : actors)
+    for (const EntityRegistry::Record& actor : entities.records())
     {
         if (!actor.entity)
         {
@@ -82,6 +82,10 @@ void WorldUiRenderer::draw(
         for (const WorldProgressBarElementProfile& element :
              profile.progressBarElements)
         {
+            if (!actor.entity->getHealth())
+            {
+                continue;
+            }
             const HorizontalThreeSliceSkin* baseSkin =
                 m_skins.findHorizontalThreeSlice(element.baseSkin);
             const SpriteSkin* fillSkin =
@@ -114,7 +118,8 @@ void WorldUiRenderer::draw(
                     element.baseCenterRepeatCount,
                     element.scale,
                     element.fillOffset,
-                    element.visibleFillWidth,
+                    element.maximumFillWidth *
+                        actor.entity->getHealth()->normalized(),
                 });
         }
     }

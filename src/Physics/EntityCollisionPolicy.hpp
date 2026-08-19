@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RampTraversalSystem.hpp"
+#include "../Entity/EntityRegistry.hpp"
 
 #include <vector>
 
@@ -8,7 +9,7 @@ class EntityCollisionPolicy
 {
 public:
     EntityCollisionPolicy(
-        const std::vector<const BaseEntity*>& entities,
+        const EntityRegistry& entities,
         const RampTraversalSystem& rampTraversal);
 
     [[nodiscard]] bool overlapsAtLevel(
@@ -25,6 +26,6 @@ public:
         sf::Vector2f& position) const;
 
 private:
-    const std::vector<const BaseEntity*>& m_entities;
+    const EntityRegistry& m_entities;
     const RampTraversalSystem& m_rampTraversal;
 };

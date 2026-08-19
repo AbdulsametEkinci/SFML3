@@ -2,6 +2,7 @@
 
 #include "ShorelineFoamBuilder.hpp"
 #include "../Entity/EntityProfile.hpp"
+#include "../Prefab/EntityPrefabCatalog.hpp"
 
 #include <SFML/Graphics/CircleShape.hpp>
 #include <SFML/Graphics/ConvexShape.hpp>
@@ -63,7 +64,7 @@ void drawAttackArea(
     }
 
     const std::optional<AttackProfile>& attack =
-        entityProfile(entity.getKind()).attack;
+        Prefabs::entityPrefab(entity.getKind()).attack;
     if (!attack || attack->area.radii.x <= 0.0f ||
         attack->area.radii.y <= 0.0f)
     {
@@ -346,7 +347,7 @@ namespace Rendering
 void WorldDebugRenderer::draw(
     sf::RenderTarget& target,
     const MapRuntime& map,
-    const std::vector<RenderActor>& actors) const
+    const EntityRegistry& entities) const
 {
     for (const ShorelineEdgeCell& edge :
          ShorelineFoamBuilder{}.findEdgeCells(map))
@@ -359,7 +360,7 @@ void WorldDebugRenderer::draw(
         drawRamp(target, ramp, map.gridSize);
     }
 
-    for (const RenderActor& actor : actors)
+    for (const EntityRegistry::Record& actor : entities.records())
     {
         if (actor.entity)
         {

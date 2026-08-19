@@ -25,5 +25,4 @@ private:
     EntityKind m_kind = EntityKind::Unknown;
     std::vector<sf::Vector2f> m_movementPoints;
     std::size_t m_nextMovementPoint = 0;
-    float m_routeSpeed = 140.0f;
 };

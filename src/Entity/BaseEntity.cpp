@@ -78,6 +78,11 @@ BaseEntity::getInteractionArea() const
     return m_interactionArea;
 }
 
+const std::optional<HealthComponent>& BaseEntity::getHealth() const
+{
+    return m_health;
+}
+
 const std::optional<std::string>& BaseEntity::getActiveRampId() const
 {
     return m_activeRampId;
@@ -117,6 +122,11 @@ void BaseEntity::setTileMaskCollider(TileMaskCollider collider)
 void BaseEntity::setInteractionArea(InteractionArea area)
 {
     m_interactionArea = std::move(area);
+}
+
+void BaseEntity::setHealth(HealthComponent health)
+{
+    m_health = std::move(health);
 }
 
 void BaseEntity::updateAnimation(float dt)

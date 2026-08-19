@@ -1,74 +1,12 @@
 #include "SpritePartition.hpp"
 
+#include "../Prefab/EntityPrefabCatalog.hpp"
+
 #include <algorithm>
 #include <cmath>
 
 namespace
 {
-const Rendering::SpritePartitionProfile defaultProfile{
-    {
-        {
-            Rendering::SpriteSliceEdge::Bottom,
-            80,
-            0,
-            Rendering::SpriteSortAnchor::EntityPivot,
-            0,
-        },
-        {
-            Rendering::SpriteSliceEdge::Remaining,
-            0,
-            1,
-            Rendering::SpriteSortAnchor::SliceBottom,
-            1,
-        },
-    },
-};
-
-const Rendering::SpritePartitionProfile tree7Profile{
-    {
-        {
-            Rendering::SpriteSliceEdge::Bottom,
-            88,
-            0,
-            Rendering::SpriteSortAnchor::EntityPivot,
-            0,
-        },
-        {
-            Rendering::SpriteSliceEdge::Remaining,
-            0,
-            1,
-            Rendering::SpriteSortAnchor::SliceBottom,
-            1,
-        },
-        {
-            Rendering::SpriteSliceEdge::Top,
-            80,
-            2,
-            Rendering::SpriteSortAnchor::SliceBottom,
-            1,
-        },
-    },
-};
-
-const Rendering::SpritePartitionProfile castleProfile{
-    {
-        {
-            Rendering::SpriteSliceEdge::Bottom,
-            128,
-            0,
-            Rendering::SpriteSortAnchor::EntityPivot,
-            0,
-        },
-        {
-            Rendering::SpriteSliceEdge::Remaining,
-            0,
-            1,
-            Rendering::SpriteSortAnchor::SliceBottom,
-            1,
-        },
-    },
-};
-
 struct ResolvedSlice
 {
     int top = 0;
@@ -80,15 +18,7 @@ namespace Rendering
 {
 const SpritePartitionProfile& spritePartitionProfile(EntityKind kind)
 {
-    switch (kind)
-    {
-    case EntityKind::Tree7:
-        return tree7Profile;
-    case EntityKind::Castle:
-        return castleProfile;
-    default:
-        return defaultProfile;
-    }
+    return Prefabs::entityPrefab(kind).spritePartition;
 }
 
 std::vector<SpriteSlice> EntitySpriteSlicer::slice(

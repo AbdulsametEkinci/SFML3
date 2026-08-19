@@ -2,6 +2,7 @@
 #include "InteractionAreaQueries.hpp"
 
 #include "../Entity/EntityProfile.hpp"
+#include "../Prefab/EntityPrefabCatalog.hpp"
 #include "../Physics/CollisionGeometryQueries.hpp"
 #include "../Physics/CollisionWorld.hpp"
 
@@ -174,7 +175,7 @@ std::optional<sf::Vector2f> attackSeparation(
 
 AttackResolver::AttackResolver(
     const CollisionWorld& collisionWorld,
-    const std::vector<BaseEntity*>& entities)
+    const EntityRegistry& entities)
     : m_collisionWorld(collisionWorld),
       m_entities(entities)
 {
@@ -191,7 +192,7 @@ void AttackResolver::resolve(BaseEntity& attacker) const
     }
 
     const std::optional<AttackProfile>& attack =
-        entityProfile(attacker.getKind()).attack;
+        Prefabs::entityPrefab(attacker.getKind()).attack;
     if (!attack || attack->knockbackDuration <= 0.0f)
     {
         return;
@@ -205,8 +206,9 @@ void AttackResolver::resolve(BaseEntity& attacker) const
             attacker.getAnimationPlayback());
     const int attackerLevel =
         m_collisionWorld.collisionLevelForEntity(attacker);
-    for (BaseEntity* target : m_entities)
+    for (const EntityRegistry::Record& record : m_entities.records())
     {
+        BaseEntity* target = record.entity.get();
         if (!target || target == &attacker ||
             target->getKind() != EntityKind::Hero ||
             m_collisionWorld.collisionLevelForEntity(*target) !=

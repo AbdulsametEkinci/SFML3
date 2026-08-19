@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Entity/BaseEntity.hpp"
+#include "../Entity/EntityRegistry.hpp"
 
 #include <vector>
 
@@ -11,11 +11,11 @@ class AttackResolver
 public:
     AttackResolver(
         const CollisionWorld& collisionWorld,
-        const std::vector<BaseEntity*>& entities);
+        const EntityRegistry& entities);
 
     void resolve(BaseEntity& attacker) const;
 
 private:
     const CollisionWorld& m_collisionWorld;
-    const std::vector<BaseEntity*>& m_entities;
+    const EntityRegistry& m_entities;
 };

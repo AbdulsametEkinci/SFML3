@@ -23,7 +23,7 @@ class RampRenderBuilder
 public:
     [[nodiscard]] std::optional<RampRenderDescription> build(
         const RenderScene& scene,
-        const RenderActor& actor,
+        const EntityRegistry::Record& actor,
         const EntityVisual& visual) const;
 };
 }

@@ -1,6 +1,6 @@
 #include "Hero.hpp"
 
-#include "EntityProfile.hpp"
+#include "../Prefab/EntityPrefabCatalog.hpp"
 
 #include <utility>
 
@@ -8,10 +8,15 @@ Hero::Hero(const HeroSpawn& spawn)
 {
     m_position = spawn.position;
     setCurrentLevel(spawn.currentLevel);
-    const EntityProfile& profile = entityProfile(EntityKind::Hero);
-    if (profile.defaultCollider)
+    const Prefabs::EntityPrefab& prefab =
+        Prefabs::entityPrefab(EntityKind::Hero);
+    if (prefab.physics.defaultCollider)
     {
-        setCollider(*profile.defaultCollider);
+        setCollider(*prefab.physics.defaultCollider);
+    }
+    if (prefab.health)
+    {
+        setHealth(HealthComponent{prefab.health->maximum});
     }
     if (!spawn.interactionCells.empty())
     {
@@ -37,19 +42,21 @@ EntityKind Hero::getKind() const
 
 bool Hero::isMovingUnit() const
 {
-    return entityProfile(EntityKind::Hero).movingUnit;
+    return getMovementSpeed() > 0.0f;
 }
 
 float Hero::getMovementSpeed() const
 {
-    return m_speed;
+    const std::optional<MovementComponentDefinition>& movement =
+        Prefabs::entityPrefab(EntityKind::Hero).movement;
+    return movement ? movement->speed : 0.0f;
 }
 
 bool Hero::tryStartAttack(
     std::optional<sf::Vector2f> inputDirection)
 {
     const std::optional<AttackProfile>& attack =
-        entityProfile(EntityKind::Hero).attack;
+        Prefabs::entityPrefab(EntityKind::Hero).attack;
     return attack && startAttackAnimation(
                          attack->duration,
                          inputDirection);

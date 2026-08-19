@@ -3,6 +3,7 @@
 #include "AnimationPlayback.hpp"
 #include "Collider.hpp"
 #include "EntityKind.hpp"
+#include "HealthComponent.hpp"
 #include "InteractionArea.hpp"
 
 #include <SFML/System/Vector2.hpp>
@@ -32,6 +33,7 @@ public:
     getTileMaskCollider() const;
     [[nodiscard]] const std::optional<InteractionArea>&
     getInteractionArea() const;
+    [[nodiscard]] const std::optional<HealthComponent>& getHealth() const;
     [[nodiscard]] const std::optional<std::string>& getActiveRampId() const;
     void setActiveRampId(std::optional<std::string> rampId);
     void setVelocity(sf::Vector2f velocity);
@@ -46,6 +48,7 @@ protected:
     void setCollider(EllipseCollider collider);
     void setTileMaskCollider(TileMaskCollider collider);
     void setInteractionArea(InteractionArea area);
+    void setHealth(HealthComponent health);
     void updateAnimation(float dt);
     [[nodiscard]] bool startAttackAnimation(
         float duration,
@@ -58,6 +61,7 @@ private:
     std::optional<EllipseCollider> m_collider;
     std::optional<TileMaskCollider> m_tileMaskCollider;
     std::optional<InteractionArea> m_interactionArea;
+    std::optional<HealthComponent> m_health;
     struct KnockbackMotion
     {
         sf::Vector2f displacement;

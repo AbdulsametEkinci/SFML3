@@ -20,6 +20,9 @@
     <Filter Include="Source Files\Physics">
       <UniqueIdentifier>{D74E4BBD-4BE3-4701-90DE-207D67F5A20C}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Prefab">
+      <UniqueIdentifier>{DF9708CC-BB20-4F04-A758-E397CC35D7DE}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source Files\Rendering">
       <UniqueIdentifier>{43D6DC92-CE7A-43D6-ABDB-A4A7B7899B52}</UniqueIdentifier>
     </Filter>
@@ -48,6 +51,9 @@
     <Filter Include="Header Files\Physics">
       <UniqueIdentifier>{5BC04F9E-1627-48DB-B4DD-A7D6CA02C92C}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Prefab">
+      <UniqueIdentifier>{0E09E351-4434-4E3A-A0AD-4DA177209EA2}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Rendering">
       <UniqueIdentifier>{D5037113-4016-4CA2-B9DA-B9F01300FD1D}</UniqueIdentifier>
     </Filter>
@@ -68,6 +74,7 @@
     <ClCompile Include="src\Entity\BaseEntity.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\EntityFactory.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\EntityProfile.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
+    <ClCompile Include="src\Entity\EntityRegistry.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\Hero.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\SceneEntity.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Map\LdtkPathResolver.cpp"><Filter>Source Files\Map</Filter></ClCompile>
@@ -83,6 +90,7 @@
     <ClCompile Include="src\Physics\RampTraversalStateMachine.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Physics\TerrainCollisionMap.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
+    <ClCompile Include="src\Prefab\EntityPrefabCatalog.cpp"><Filter>Source Files\Prefab</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityAnimationCatalog.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\LevelRenderComposer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
@@ -115,7 +123,9 @@
     <ClInclude Include="src\Entity\EntityFactory.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\EntityKind.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\EntityProfile.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\EntityRegistry.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\Hero.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\HealthComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\InteractionArea.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\SceneEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkPathResolver.hpp"><Filter>Header Files\Map</Filter></ClInclude>
@@ -133,6 +143,7 @@
     <ClInclude Include="src\Physics\RampTraversalStateMachine.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Physics\TerrainCollisionMap.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
+    <ClInclude Include="src\Prefab\EntityPrefabCatalog.hpp"><Filter>Header Files\Prefab</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityAnimationCatalog.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityRenderPlanner.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\LevelRenderComposer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>

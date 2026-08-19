@@ -15,7 +15,7 @@ sf::Vector2f clampDirection(sf::Vector2f direction)
 
 GameplayCommandProcessor::GameplayCommandProcessor(
     const CollisionWorld& collisionWorld,
-    const std::vector<BaseEntity*>& entities)
+    const EntityRegistry& entities)
     : m_movementResolver(collisionWorld),
       m_attackResolver(collisionWorld, entities)
 {

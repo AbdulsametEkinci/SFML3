@@ -15,6 +15,6 @@ public:
     void draw(
         sf::RenderTarget& target,
         const MapRuntime& map,
-        const std::vector<RenderActor>& actors) const;
+        const EntityRegistry& entities) const;
 };
 }

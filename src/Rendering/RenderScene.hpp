@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Entity/BaseEntity.hpp"
+#include "../Entity/EntityRegistry.hpp"
 #include "../Map/LdtkProjectSource.hpp"
 #include "../Map/MapRuntime.hpp"
 
@@ -74,12 +74,6 @@ struct OnRampTileGroup
 {
     std::string rampInstanceId;
     std::vector<TerrainTileVisual> tiles;
-};
-
-struct RenderActor
-{
-    const BaseEntity* entity = nullptr;
-    std::string instanceId;
 };
 
 struct RenderScene
