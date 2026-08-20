@@ -1,5 +1,6 @@
 #include "src/Core/GameManager.hpp"
 #include "src/Map/LdtkWorldLoader.hpp"
+#include "src/Rendering/WorldCamera.hpp"
 #include "src/UI/ScreenUi.hpp"
 
 #include <SFML/Graphics.hpp>
@@ -95,13 +96,18 @@ int main(int argc, char** argv)
         sf::State::Windowed,
         contextSettings);
     // window.setFramerateLimit(144);
-    const sf::View worldView(
-        sf::FloatRect(
+    Rendering::WorldCamera camera;
+    camera.setWorldBounds(
+        {
             {0.0f, 0.0f},
             {
                 static_cast<float>(game.scenePixelWidth()),
                 static_cast<float>(game.scenePixelHeight()),
-            }));
+            },
+        });
+    camera.snapTo(game.cameraFocusPosition());
+    camera.fitToWindow(window.getSize());
+    window.setView(camera.view());
 
     UI::ScreenUi screenUi;
     if (!screenUi.initialize(window))
@@ -138,10 +144,13 @@ int main(int argc, char** argv)
         const float dt = std::min(clock.restart().asSeconds(), 0.05f);
         game.update(dt, heroKeyboardInput(), lancerKeyboardInput());
 
+        // Presentation follows gameplay, matching a Unity LateUpdate camera.
+        camera.update(game.cameraFocusPosition(), dt);
+        camera.fitToWindow(window.getSize());
         screenUi.update(window);
 
         window.clear(sf::Color(64, 70, 91));
-        window.setView(worldView);
+        window.setView(camera.view());
         game.render(window);
 
         window.setView(window.getDefaultView());
