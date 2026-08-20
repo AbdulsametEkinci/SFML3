@@ -35,6 +35,22 @@ UiSkinRegistry::UiSkinRegistry()
             "Assets/UI Elements/UI Elements/Bars/SmallBar_Fill.png",
             {{0, 0}, {64, 64}},
         });
+    m_sprites.emplace(
+        SkinId::Icon09,
+        SpriteSkin{
+            "Assets/UI Elements/UI Elements/Icons/Icon_09.png",
+            {{0, 0}, {64, 64}},
+        });
+
+    // Cursor_01 contains transparent atlas padding. The arrow tip begins at
+    // (22, 17), so that authored point is the logical mouse hotspot.
+    m_mouseCursors.emplace(
+        SkinId::Cursor01,
+        MouseCursorSkin{
+            "Assets/UI Elements/UI Elements/Cursors/Cursor_01.png",
+            {{0, 0}, {64, 64}},
+            {22.0f, 17.0f},
+        });
 
     m_placementCursors.emplace(
         SkinId::Cursor04,
@@ -60,6 +76,15 @@ const SpriteSkin* UiSkinRegistry::findSprite(SkinId id) const
 {
     const auto found = m_sprites.find(id);
     return found != m_sprites.end() ? &found->second : nullptr;
+}
+
+const MouseCursorSkin* UiSkinRegistry::findMouseCursor(
+    SkinId id) const
+{
+    const auto found = m_mouseCursors.find(id);
+    return found != m_mouseCursors.end()
+               ? &found->second
+               : nullptr;
 }
 
 const PlacementCursorSkin* UiSkinRegistry::findPlacementCursor(

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <SFML/Graphics/Rect.hpp>
+#include <SFML/System/Vector2.hpp>
 
 #include <map>
 #include <string>
@@ -13,6 +14,8 @@ enum class SkinId
     BigBarFill,
     SmallBarBase,
     SmallBarFill,
+    Cursor01,
+    Icon09,
     Cursor04
 };
 
@@ -39,6 +42,13 @@ struct PlacementCursorSkin
     sf::IntRect bottomRight;
 };
 
+struct MouseCursorSkin
+{
+    std::string texturePath;
+    sf::IntRect sourceRect;
+    sf::Vector2f hotspot;
+};
+
 class UiSkinRegistry
 {
 public:
@@ -47,12 +57,15 @@ public:
     [[nodiscard]] const HorizontalThreeSliceSkin* findHorizontalThreeSlice(
         SkinId id) const;
     [[nodiscard]] const SpriteSkin* findSprite(SkinId id) const;
+    [[nodiscard]] const MouseCursorSkin* findMouseCursor(
+        SkinId id) const;
     [[nodiscard]] const PlacementCursorSkin* findPlacementCursor(
         SkinId id) const;
 
 private:
     std::map<SkinId, HorizontalThreeSliceSkin> m_horizontalThreeSlices;
     std::map<SkinId, SpriteSkin> m_sprites;
+    std::map<SkinId, MouseCursorSkin> m_mouseCursors;
     std::map<SkinId, PlacementCursorSkin> m_placementCursors;
 };
 }

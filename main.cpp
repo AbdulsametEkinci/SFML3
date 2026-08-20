@@ -1,10 +1,11 @@
 #include "src/Core/GameManager.hpp"
 #include "src/Map/LdtkWorldLoader.hpp"
-#include "src/Rendering/WorldCamera.hpp"
+#include "src/UI/ScreenUi.hpp"
 
 #include <SFML/Graphics.hpp>
 
 #include <algorithm>
+#include <iostream>
 #include <optional>
 #include <string>
 
@@ -94,37 +95,58 @@ int main(int argc, char** argv)
         sf::State::Windowed,
         contextSettings);
     // window.setFramerateLimit(144);
-    Rendering::WorldCamera camera;
-    camera.setWorldBounds(
-        {
+    const sf::View worldView(
+        sf::FloatRect(
             {0.0f, 0.0f},
             {
                 static_cast<float>(game.scenePixelWidth()),
                 static_cast<float>(game.scenePixelHeight()),
-            },
-        });
-    camera.snapTo(game.cameraFocusPosition());
-    camera.fitToWindow(window.getSize());
-    window.setView(camera.view());
+            }));
+
+    UI::ScreenUi screenUi;
+    if (!screenUi.initialize(window))
+    {
+        std::cerr << "[main] Screen UI could not be initialized; "
+                     "the native cursor will remain active\n";
+    }
 
     sf::Clock clock;
     while (window.isOpen())
     {
         while (const std::optional event = window.pollEvent())
         {
+            const UI::ScreenUiEventResult uiResult =
+                screenUi.handleEvent(*event, window);
+            if (uiResult == UI::ScreenUiEventResult::QuitRequested)
+            {
+                window.close();
+                continue;
+            }
+            if (uiResult == UI::ScreenUiEventResult::Consumed)
+            {
+                continue;
+            }
+
             game.handleEvent(*event, window);
+        }
+
+        if (!window.isOpen())
+        {
+            break;
         }
 
         const float dt = std::min(clock.restart().asSeconds(), 0.05f);
         game.update(dt, heroKeyboardInput(), lancerKeyboardInput());
 
-        // Presentation follows gameplay, matching a Unity LateUpdate camera.
-        camera.update(game.cameraFocusPosition(), dt);
-        camera.fitToWindow(window.getSize());
+        screenUi.update(window);
 
         window.clear(sf::Color(64, 70, 91));
-        window.setView(camera.view());
+        window.setView(worldView);
         game.render(window);
+
+        window.setView(window.getDefaultView());
+        screenUi.draw(window);
+
         window.display();
     }
     return 0;

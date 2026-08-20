@@ -103,10 +103,13 @@
     <ClCompile Include="src\Rendering\WorldCamera.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\WorldRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\UI\Button.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\EntityUiProfile.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\HorizontalThreeSlice.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\MouseCursor.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\PlacementCursor.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\ProgressBar.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\ScreenUi.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\UiSkinRegistry.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\UiTextureCache.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\WorldUiRenderer.cpp"><Filter>Source Files\UI</Filter></ClCompile>
@@ -166,6 +169,9 @@
     <ClInclude Include="src\UI\UiSkinRegistry.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\UiTextureCache.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\WorldUiRenderer.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\Button.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\MouseCursor.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\ScreenUi.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\Utility\SimpleJson.hpp"><Filter>Header Files\Utility</Filter></ClInclude>
   </ItemGroup>
 </Project>
