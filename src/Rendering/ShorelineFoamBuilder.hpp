@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RenderScene.hpp"
+#include "../Map/MapRuntime.hpp"
 
 #include <SFML/System/Vector2.hpp>
 

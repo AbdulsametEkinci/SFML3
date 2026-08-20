@@ -16,7 +16,8 @@ namespace
 {
 constexpr std::size_t maximumRampMasks = 8;
 
-using RampMaskBits = std::map<const RampGeometry*, unsigned int>;
+using RampMaskBits =
+    std::map<const Rendering::RenderRampGeometry*, unsigned int>;
 
 sf::IntRect animatedTileSourceRect(
     const Rendering::TerrainTileVisual& tile,
@@ -153,15 +154,15 @@ bool WorldRenderer::initialize(RenderScene scene)
 
 void WorldRenderer::draw(
     sf::RenderTarget& target,
-    const EntityRegistry& entities,
+    const Presentation::RenderSnapshot& snapshot,
     float animationTime) const
 {
-    const RenderQueue queue = RenderQueueBuilder{}.build(m_scene, entities);
+    const RenderQueue queue = RenderQueueBuilder{}.build(m_scene, snapshot);
     const RampMaskBits rampMaskBits = prepareRampMasks(target, queue);
     const auto drawEntityPart =
         [this, &target, &rampMaskBits](
             const EntityPartCommand& part,
-            const RampGeometry* rampMask,
+            const Rendering::RenderRampGeometry* rampMask,
             RampMaskMode maskMode)
     {
         const sf::Texture* texture = findTexture(part.tilesetUid);
@@ -242,6 +243,11 @@ int WorldRenderer::pixelWidth() const
 int WorldRenderer::pixelHeight() const
 {
     return m_scene.pixelHeight;
+}
+
+const RenderScene& WorldRenderer::scene() const
+{
+    return m_scene;
 }
 
 const sf::Texture* WorldRenderer::findTexture(int tilesetUid) const

@@ -4,7 +4,7 @@
 #include "PlacementCursor.hpp"
 #include "ProgressBar.hpp"
 #include "UiAssets.hpp"
-#include "../World/EntityRegistry.hpp"
+#include "../Presentation/WorldSnapshot.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
@@ -19,7 +19,7 @@ public:
 
     void draw(
         sf::RenderTarget& target,
-        const EntityRegistry& entities) const;
+        const Presentation::WorldUiViewModel& viewModel) const;
 
 private:
     UiAssets m_assets;

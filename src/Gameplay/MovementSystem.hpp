@@ -11,7 +11,7 @@ namespace Gameplay
 class MovementSystem
 {
 public:
-    explicit MovementSystem(const CollisionWorld& collisionWorld);
+    explicit MovementSystem(CollisionWorld& collisionWorld);
 
     void apply(
         const IntentBuffer& intents,
@@ -19,6 +19,7 @@ public:
         float dt) const;
 
 private:
+    CollisionWorld& m_collisionWorld;
     EntityMovementResolver m_movementResolver;
 };
 }

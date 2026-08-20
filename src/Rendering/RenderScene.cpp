@@ -1,4 +1,5 @@
 #include "RenderScene.hpp"
+#include "RenderSceneBuilder.hpp"
 
 #include "EntityAnimationCatalog.hpp"
 #include "ShorelineFoamBuilder.hpp"
@@ -58,6 +59,22 @@ const TerrainLevel* findTerrainLevel(const MapRuntime& map, int levelIndex)
         map.levels.end(),
         [levelIndex](const TerrainLevel& level) { return level.index == levelIndex; });
     return found != map.levels.end() ? &*found : nullptr;
+}
+
+EntityId findEntityId(
+    const AuthoredWorldDto& authored,
+    const std::string& sourceInstanceId)
+{
+    const auto found = std::find_if(
+        authored.entities.begin(),
+        authored.entities.end(),
+        [&sourceInstanceId](const AuthoredEntityDto& entity)
+        {
+            return entity.sourceInstanceId == sourceInstanceId;
+        });
+    return found != authored.entities.end()
+               ? found->spawn.id
+               : EntityId{};
 }
 
 int inferLayerLevel(
@@ -205,7 +222,7 @@ bool containsPoint(
 
 void buildOnRampTileGroups(
     const std::vector<Rendering::TerrainTileVisual>& tiles,
-    const std::vector<RampGeometry>& ramps,
+    const std::vector<Rendering::RenderRampGeometry>& ramps,
     std::vector<Rendering::OnRampTileGroup>& outGroups)
 {
     std::vector<bool> visited(tiles.size(), false);
@@ -242,10 +259,18 @@ void buildOnRampTileGroups(
         const auto ramp = std::find_if(
             ramps.begin(),
             ramps.end(),
-            [&connected](const RampGeometry& candidate)
+            [&connected](const Rendering::RenderRampGeometry& candidate)
             {
+                const sf::Vector2f portalCenter =
+                    (candidate.lowerPortal.start +
+                     candidate.lowerPortal.end) *
+                    0.5f;
+                const sf::Vector2f corridorCenter =
+                    (candidate.collisionLevelBoundary.start +
+                     candidate.collisionLevelBoundary.end) *
+                    0.5f;
                 const sf::Vector2f entrance =
-                    rampLowerPortalInteriorPoint(candidate);
+                    (portalCenter + corridorCenter) * 0.5f;
                 return std::any_of(
                     connected.begin(),
                     connected.end(),
@@ -259,7 +284,7 @@ void buildOnRampTileGroups(
         if (ramp != ramps.end())
         {
             outGroups.push_back(
-                {ramp->instanceId, std::move(connected)});
+                {ramp->id, std::move(connected)});
         }
     }
 }
@@ -268,51 +293,71 @@ void buildOnRampTileGroups(
 
 namespace Rendering
 {
-const EntityVisual* RenderScene::findEntity(const std::string& instanceId) const
+const EntityVisual* RenderScene::findEntity(EntityId entityId) const
 {
     const auto found = std::find_if(
         entities.begin(),
         entities.end(),
-        [&instanceId](const EntityVisual& visual)
+        [entityId](const EntityVisual& visual)
         {
-            return visual.instanceId == instanceId;
+            return visual.entityId == entityId;
         });
     return found != entities.end() ? &*found : nullptr;
 }
 
-const RampGeometry* RenderScene::findRamp(
-    const std::string& instanceId) const
+const RenderRampGeometry* RenderScene::findRamp(
+    RampId rampId) const
 {
     const auto found = std::find_if(
         ramps.begin(),
         ramps.end(),
-        [&instanceId](const RampGeometry& ramp)
+        [rampId](const RenderRampGeometry& ramp)
         {
-            return ramp.instanceId == instanceId;
+            return ramp.id == rampId;
         });
     return found != ramps.end() ? &*found : nullptr;
 }
 
 const OnRampTileGroup* RenderScene::findOnRampTiles(
-    const std::string& rampInstanceId) const
+    RampId rampId) const
 {
     const auto found = std::find_if(
         onRampTileGroups.begin(),
         onRampTileGroups.end(),
-        [&rampInstanceId](const OnRampTileGroup& group)
+        [rampId](const OnRampTileGroup& group)
         {
-            return group.rampInstanceId == rampInstanceId;
+            return group.rampId == rampId;
         });
     return found != onRampTileGroups.end() ? &*found : nullptr;
 }
 
 bool RenderSceneBuilder::build(
-    const LdtkProjectSource& source,
-    const MapRuntime& map,
+    const AuthoredWorldDto& authored,
     RenderScene& outScene) const
 {
     outScene = {};
-    outScene.ramps = map.ramps;
+    const LdtkProjectSource& source = authored.project;
+    const MapRuntime& map = authored.world;
+    outScene.ramps.reserve(authored.ramps.size());
+    for (const AuthoredRampDto& ramp : authored.ramps)
+    {
+        outScene.ramps.push_back(
+            {
+                ramp.id,
+                ramp.lowerLevel,
+                ramp.direction,
+                ramp.renderPivot,
+                ramp.upperSide,
+                ramp.lowerSide,
+                ramp.lowerPortal,
+                ramp.upperPortal,
+                ramp.collisionLevelBoundary,
+                ramp.backBarrier,
+                ramp.frontBarrier,
+                ramp.renderOcclusionMask,
+                ramp.protectedUpperCells,
+            });
+    }
     const SimpleJson::Value& root = source.root();
     if (root.get("levels").asArray().empty())
     {
@@ -429,7 +474,7 @@ bool RenderSceneBuilder::build(
     }
     buildOnRampTileGroups(
         onRampTiles,
-        map.ramps,
+        outScene.ramps,
         outScene.onRampTileGroups);
 
     const std::map<int, int> entityTilesets =
@@ -452,6 +497,14 @@ bool RenderSceneBuilder::build(
             const EntityKind kind =
                 LdtkEntitySemantics::kindFromIdentifier(
                     entity.get("__identifier").asStringOr(""));
+            const EntityId entityId = findEntityId(
+                authored,
+                entity.get("iid").asStringOr(""));
+            if (!entityId)
+            {
+                std::cerr << "[RenderSceneBuilder] Entity has no runtime ID\n";
+                continue;
+            }
             const int tilesetUid = tile.get("tilesetUid").asInt(
                 fallback != entityTilesets.end()
                     ? fallback->second
@@ -521,7 +574,7 @@ bool RenderSceneBuilder::build(
 
             outScene.entities.push_back(
                 {
-                    entity.get("iid").asStringOr(""),
+                    entityId,
                     kind,
                     tilesetUid,
                     layout.frameSourceRect,

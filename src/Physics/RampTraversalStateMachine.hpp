@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../Entity/BaseEntity.hpp"
-#include "../Map/MapRuntime.hpp"
+#include "CollisionBody.hpp"
+#include "../World/WorldGeometry.hpp"
 
 #include <vector>
 
@@ -9,23 +9,22 @@ class RampTraversalStateMachine
 {
 public:
     explicit RampTraversalStateMachine(
-        const std::vector<RampGeometry>& ramps);
+        const std::vector<RampTraversalGeometry>& ramps);
 
-    [[nodiscard]] const RampGeometry* rampForMove(
-        const BaseEntity& entity,
+    [[nodiscard]] const RampTraversalGeometry* rampForMove(
+        const CollisionBodyView& body,
         sf::Vector2f candidatePosition) const;
-    [[nodiscard]] const RampGeometry* activeRampForEntity(
-        const BaseEntity& entity) const;
-
-    void positionAccepted(
-        BaseEntity& entity,
-        sf::Vector2f previousPosition) const;
+    [[nodiscard]] const RampTraversalGeometry* activeRampForBody(
+        const CollisionBodyView& body) const;
+    [[nodiscard]] RampTransition transitionAfterAccepted(
+        const CollisionBodyView& body,
+        sf::Vector2f acceptedPosition) const;
 
 private:
-    [[nodiscard]] const RampGeometry* findEntryRamp(
-        const BaseEntity& entity,
+    [[nodiscard]] const RampTraversalGeometry* findEntryRamp(
+        const CollisionBodyView& body,
         sf::Vector2f fromPosition,
         sf::Vector2f toPosition) const;
 
-    const std::vector<RampGeometry>& m_ramps;
+    const std::vector<RampTraversalGeometry>& m_ramps;
 };

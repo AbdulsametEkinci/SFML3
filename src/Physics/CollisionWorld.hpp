@@ -1,38 +1,32 @@
 #pragma once
 
+#include "CollisionBody.hpp"
 #include "EntityCollisionPolicy.hpp"
 #include "TerrainCollisionPolicy.hpp"
 
 #include <vector>
-
-struct CollisionProjection
-{
-    sf::Vector2f position;
-    bool corrected = false;
-    bool valid = false;
-};
 
 class CollisionWorld
 {
 public:
     CollisionWorld(
         const TerrainCollisionMap& terrain,
-        const std::vector<RampGeometry>& ramps,
-        const EntityRegistry& entities);
+        const std::vector<RampTraversalGeometry>& ramps,
+        std::vector<CollisionBodyView> bodies);
 
-    [[nodiscard]] bool canOccupy(
-        const BaseEntity& entity,
-        sf::Vector2f position) const;
     [[nodiscard]] CollisionProjection projectPosition(
-        const BaseEntity& entity,
-        sf::Vector2f desiredPosition) const;
-    [[nodiscard]] int collisionLevelForEntity(
-        const BaseEntity& entity) const;
-    void positionAccepted(
-        BaseEntity& entity,
-        sf::Vector2f previousPosition) const;
+        const CollisionQuery& query) const;
+    [[nodiscard]] int collisionLevel(EntityId entity) const;
+    void updateBody(const CollisionBodyView& body);
 
 private:
+    [[nodiscard]] bool canOccupy(
+        const CollisionBodyView& body,
+        sf::Vector2f position) const;
+    [[nodiscard]] const CollisionBodyView* findBody(
+        EntityId entity) const;
+
+    std::vector<CollisionBodyView> m_bodies;
     RampTraversalSystem m_rampTraversal;
     TerrainCollisionPolicy m_terrainCollision;
     EntityCollisionPolicy m_entityCollision;

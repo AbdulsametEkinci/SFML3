@@ -280,7 +280,7 @@ std::vector<sf::Vector2f> readEntityPointField(
 
 sf::Vector2f readEntityPosition(const SimpleJson::Value& entity);
 
-RampGeometry makeRampGeometry(
+AuthoredRampDto makeRampGeometry(
     const SimpleJson::Value& entity,
     int lowerLevel,
     EntityKind kind)
@@ -310,8 +310,8 @@ RampGeometry makeRampGeometry(
     };
     const float middleY = size.y * 0.5f;
 
-    RampGeometry result;
-    result.instanceId = entity.get("iid").asStringOr("");
+    AuthoredRampDto result;
+    result.sourceInstanceId = entity.get("iid").asStringOr("");
     result.lowerLevel = lowerLevel;
     result.direction = direction;
     result.renderPivot = position;
@@ -520,7 +520,8 @@ sf::Vector2f readEntityPosition(const SimpleJson::Value& entity)
 
 void assignOnRampProtectedCells(
     const SimpleJson::Value& root,
-    MapRuntime& map)
+    const MapRuntime& map,
+    std::vector<AuthoredRampDto>& ramps)
 {
     if (root.get("levels").asArray().empty() || map.gridSize <= 0)
     {
@@ -577,7 +578,7 @@ void assignOnRampProtectedCells(
     {
         return std::abs(lhs.x - rhs.x) + std::abs(lhs.y - rhs.y) == 1;
     };
-    for (RampGeometry& ramp : map.ramps)
+    for (AuthoredRampDto& ramp : ramps)
     {
         const sf::Vector2f entrance =
             rampLowerPortalInteriorPoint(ramp);
@@ -621,7 +622,11 @@ void assignOnRampProtectedCells(
     }
 }
 
-bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, MapRuntime& outMap)
+bool parseEntitySpawns(
+    const SimpleJson::Value& root,
+    MapRuntime& outMap,
+    std::vector<AuthoredEntityDto>& outEntities,
+    std::vector<AuthoredRampDto>& outRamps)
 {
     if (root.get("levels").asArray().empty())
     {
@@ -672,18 +677,13 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                 {
                     continue;
                 }
-
-                outHeroSpawn.position = readEntityPosition(entity);
-                outHeroSpawn.instanceId = entity.get("iid").asStringOr("");
-                outHeroSpawn.currentLevel = entityLevel;
-                outHeroSpawn.interactionCells =
-                    readEntityAreaCells(entity, interactionTilesets);
-                continue;
             }
 
-            EntitySpawn spawn;
-            spawn.instanceId = entity.get("iid").asStringOr("");
-            spawn.identifier = identifier;
+            AuthoredEntityDto authoredEntity;
+            authoredEntity.sourceInstanceId =
+                entity.get("iid").asStringOr("");
+            authoredEntity.identifier = identifier;
+            EntitySpawn& spawn = authoredEntity.spawn;
             spawn.kind = kind;
             spawn.position = readEntityPosition(entity);
             spawn.currentLevel = entityLevel;
@@ -698,10 +698,10 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
                 layerOrigin);
             if (isRampKind(kind))
             {
-                outMap.ramps.push_back(
+                outRamps.push_back(
                     makeRampGeometry(entity, entityLevel, kind));
             }
-            outMap.entitySpawns.push_back(std::move(spawn));
+            outEntities.push_back(std::move(authoredEntity));
         }
     }
 
@@ -711,12 +711,26 @@ bool parseEntitySpawns(const SimpleJson::Value& root, HeroSpawn& outHeroSpawn, M
         return false;
     }
 
-    std::cout << "[LDtk] Hero spawn=(" << outHeroSpawn.position.x << ", " << outHeroSpawn.position.y << ")\n";
-    std::cout << "[LDtk] Static entity spawns=" << outMap.entitySpawns.size() << "\n";
-    std::cout << "[LDtk] Ramp geometries=" << outMap.ramps.size() << "\n";
-    for (const EntitySpawn& spawn : outMap.entitySpawns)
+    const auto hero = std::find_if(
+        outEntities.begin(),
+        outEntities.end(),
+        [](const AuthoredEntityDto& authored)
+        {
+            return authored.spawn.kind == EntityKind::Hero;
+        });
+    if (hero != outEntities.end())
     {
-        std::cout << "[LDtk] Entity " << spawn.identifier << " level=" << spawn.currentLevel << " position=("
+        std::cout << "[LDtk] Hero spawn=(" << hero->spawn.position.x
+                  << ", " << hero->spawn.position.y << ")\n";
+    }
+    std::cout << "[LDtk] Entity spawns=" << outEntities.size()
+              << "\n";
+    std::cout << "[LDtk] Ramp geometries=" << outRamps.size() << "\n";
+    for (const AuthoredEntityDto& authored : outEntities)
+    {
+        const EntitySpawn& spawn = authored.spawn;
+        std::cout << "[LDtk] Entity " << authored.identifier
+                  << " level=" << spawn.currentLevel << " position=("
                   << spawn.position.x << ", " << spawn.position.y
                   << ") collisionCells=" << spawn.collisionCells.size()
                   << " interactionCells=" << spawn.interactionCells.size()
@@ -747,12 +761,11 @@ void printLevelDebug(const MapRuntime& map)
 }
 
 bool LdtkWorldLoader::build(
-    const LdtkProjectSource& source,
-    MapRuntime& outMap,
-    HeroSpawn& outHeroSpawn) const
+    LdtkProjectSource source,
+    AuthoredWorldDto& outWorld) const
 {
-    outMap = MapRuntime{};
-    outHeroSpawn = HeroSpawn{};
+    outWorld = {};
+    MapRuntime& outMap = outWorld.world;
     const SimpleJson::Value& root = source.root();
 
     const std::map<int, LayerDefInfo> defsByIndex = readLayerDefs(root);
@@ -770,12 +783,17 @@ bool LdtkWorldLoader::build(
 
     printLevelDebug(outMap);
 
-    if (!parseEntitySpawns(root, outHeroSpawn, outMap))
+    if (!parseEntitySpawns(
+            root,
+            outMap,
+            outWorld.entities,
+            outWorld.ramps))
     {
         return false;
     }
 
-    assignOnRampProtectedCells(root, outMap);
+    assignOnRampProtectedCells(root, outMap, outWorld.ramps);
+    outWorld.project = std::move(source);
 
     return true;
 }

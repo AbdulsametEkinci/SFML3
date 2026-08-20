@@ -1,40 +1,41 @@
 #pragma once
 
-#include "../Entity/BaseEntity.hpp"
-#include "../Map/MapRuntime.hpp"
+#include "CollisionBody.hpp"
+#include "../World/WorldGeometry.hpp"
 
 #include <vector>
 
 class RampCollisionPolicy
 {
 public:
-    explicit RampCollisionPolicy(const std::vector<RampGeometry>& ramps);
+    explicit RampCollisionPolicy(
+        const std::vector<RampTraversalGeometry>& ramps);
 
     [[nodiscard]] int collisionLevelForPosition(
         sf::Vector2f entityPivot,
-        const RampGeometry& ramp) const;
-    [[nodiscard]] int collisionLevelForEntity(
-        const BaseEntity& entity,
-        const RampGeometry* activeRamp) const;
+        const RampTraversalGeometry& ramp) const;
+    [[nodiscard]] int collisionLevelForBody(
+        const CollisionBodyView& body,
+        const RampTraversalGeometry* activeRamp) const;
     [[nodiscard]] bool allowsPosition(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         sf::Vector2f position,
-        const RampGeometry& ramp) const;
+        const RampTraversalGeometry& ramp) const;
     bool pushOutOfSides(
-        const BaseEntity& entity,
-        const RampGeometry& ramp,
+        const CollisionBodyView& body,
+        const RampTraversalGeometry& ramp,
         sf::Vector2f& position) const;
     [[nodiscard]] bool isInsideObstacleOverrideArea(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         sf::Vector2f position,
-        const RampGeometry& ramp) const;
+        const RampTraversalGeometry& ramp) const;
     [[nodiscard]] bool hitsGroundBarrier(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         sf::Vector2f position) const;
     bool pushOutOfGroundBarriers(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         sf::Vector2f& position) const;
 
 private:
-    const std::vector<RampGeometry>& m_ramps;
+    const std::vector<RampTraversalGeometry>& m_ramps;
 };

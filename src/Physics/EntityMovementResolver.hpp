@@ -5,13 +5,13 @@
 class EntityMovementResolver
 {
 public:
-    explicit EntityMovementResolver(const CollisionWorld& collisionWorld);
+    explicit EntityMovementResolver(CollisionWorld& collisionWorld);
 
-    [[nodiscard]] sf::Vector2f move(
-        BaseEntity& entity,
+    [[nodiscard]] MovementResolution move(
+        CollisionBodyView body,
         sf::Vector2f velocity,
         float dt) const;
 
 private:
-    const CollisionWorld& m_collisionWorld;
+    CollisionWorld& m_collisionWorld;
 };

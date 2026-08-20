@@ -6,11 +6,13 @@ namespace Gameplay
 {
 bool GameSession::initialize(
     MapRuntime map,
-    const HeroSpawn& heroSpawn)
+    TerrainCollisionMap terrainCollision)
 {
     m_loaded = false;
     m_controls.clear();
-    if (!m_world.initialize(std::move(map), heroSpawn))
+    if (!m_world.initialize(
+            std::move(map),
+            std::move(terrainCollision)))
     {
         return false;
     }
@@ -58,15 +60,4 @@ EntityId GameSession::controlledEntity(ControlSlot slot) const
 {
     return m_controls.entity(slot);
 }
-
-std::optional<sf::Vector2f> GameSession::controlledPosition(
-    ControlSlot slot) const
-{
-    const BaseEntity* entity =
-        m_world.entities().find(controlledEntity(slot));
-    return entity
-               ? std::optional<sf::Vector2f>{entity->transform().position}
-               : std::nullopt;
-}
-
 }

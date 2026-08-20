@@ -1,7 +1,7 @@
 #pragma once
 
+#include "CollisionBody.hpp"
 #include "RampTraversalSystem.hpp"
-#include "../World/EntityRegistry.hpp"
 
 #include <vector>
 
@@ -9,23 +9,23 @@ class EntityCollisionPolicy
 {
 public:
     EntityCollisionPolicy(
-        const EntityRegistry& entities,
+        const std::vector<CollisionBodyView>& bodies,
         const RampTraversalSystem& rampTraversal);
 
     [[nodiscard]] bool overlapsAtLevel(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         sf::Vector2f position,
         int level,
         bool rampOverridesObstacles = false,
-        const RampGeometry* movementRamp = nullptr) const;
+        const RampTraversalGeometry* movementRamp = nullptr) const;
     bool pushOutAtLevel(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         int level,
         bool rampOverridesObstacles,
-        const RampGeometry* movementRamp,
+        const RampTraversalGeometry* movementRamp,
         sf::Vector2f& position) const;
 
 private:
-    const EntityRegistry& m_entities;
+    const std::vector<CollisionBodyView>& m_bodies;
     const RampTraversalSystem& m_rampTraversal;
 };

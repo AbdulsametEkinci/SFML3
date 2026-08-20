@@ -16,19 +16,18 @@ class ActionSystem
 {
 public:
     ActionSystem(
-        const CollisionWorld& collisionWorld,
+        CollisionWorld& collisionWorld,
         EntityRegistry& entities,
         const MapRuntime& map);
 
     void applyLevelOverrides(const IntentBuffer& intents) const;
     void startAttacks(const IntentBuffer& intents) const;
-    void completeBuildings(const IntentBuffer& intents) const;
 
 private:
     void apply(const LevelOverrideIntent& intent) const;
     void apply(const AttackIntent& intent) const;
-    void apply(const BuildIntent& intent) const;
 
+    CollisionWorld& m_collisionWorld;
     EntityRegistry& m_entities;
     const MapRuntime& m_map;
     AttackResolver m_attackResolver;

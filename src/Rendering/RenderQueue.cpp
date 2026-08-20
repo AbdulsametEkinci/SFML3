@@ -8,9 +8,9 @@ namespace Rendering
 {
 RenderQueue RenderQueueBuilder::build(
     const RenderScene& scene,
-    const EntityRegistry& entities) const
+    const Presentation::RenderSnapshot& snapshot) const
 {
-    RenderPlan plan = EntityRenderPlanner{}.build(scene, entities);
+    RenderPlan plan = EntityRenderPlanner{}.build(scene, snapshot);
     RampOcclusionComposer{}.apply(plan);
     return LevelRenderComposer{}.compose(scene, plan);
 }

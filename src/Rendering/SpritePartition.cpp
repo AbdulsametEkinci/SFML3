@@ -1,6 +1,6 @@
 #include "SpritePartition.hpp"
 
-#include "../Prefab/EntityPrefabCatalog.hpp"
+#include "EntityVisualCatalog.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -18,7 +18,7 @@ namespace Rendering
 {
 const SpritePartitionProfile& spritePartitionProfile(EntityKind kind)
 {
-    return Prefabs::entityPrefab(kind).spritePartition;
+    return entityVisualDefinition(kind).spritePartition;
 }
 
 std::vector<SpriteSlice> EntitySpriteSlicer::slice(

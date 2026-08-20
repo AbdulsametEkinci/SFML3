@@ -1,6 +1,8 @@
 #pragma once
 
 #include "../Entity/EntityKind.hpp"
+#include "../World/EntityId.hpp"
+#include "../World/WorldGeometry.hpp"
 
 #include <SFML/System/Vector2.hpp>
 
@@ -15,58 +17,6 @@ enum class CellRole
     Walkable,
     Wall
 };
-
-enum class RampDirection
-{
-    Right,
-    Left
-};
-
-struct LineSegment
-{
-    sf::Vector2f start;
-    sf::Vector2f end;
-};
-
-struct GridCell
-{
-    int x = 0;
-    int y = 0;
-};
-
-inline bool operator==(const GridCell& lhs, const GridCell& rhs)
-{
-    return lhs.x == rhs.x && lhs.y == rhs.y;
-}
-
-struct RampGeometry
-{
-    std::string instanceId;
-    int lowerLevel = 0;
-    RampDirection direction = RampDirection::Right;
-    sf::Vector2f renderPivot;
-    LineSegment upperSide;
-    LineSegment lowerSide;
-    LineSegment lowerPortal;
-    LineSegment upperPortal;
-    LineSegment collisionLevelBoundary;
-    LineSegment backBarrier;
-    LineSegment frontBarrier;
-    std::vector<sf::Vector2f> renderOcclusionMask;
-    std::vector<GridCell> protectedUpperCells;
-};
-
-[[nodiscard]] inline sf::Vector2f rampLowerPortalInteriorPoint(
-    const RampGeometry& ramp)
-{
-    const sf::Vector2f portalCenter =
-        (ramp.lowerPortal.start + ramp.lowerPortal.end) * 0.5f;
-    const sf::Vector2f corridorCenter =
-        (ramp.collisionLevelBoundary.start +
-         ramp.collisionLevelBoundary.end) *
-        0.5f;
-    return (portalCenter + corridorCenter) * 0.5f;
-}
 
 struct TerrainCell
 {
@@ -117,8 +67,7 @@ struct EntityAreaCell
 
 struct EntitySpawn
 {
-    std::string instanceId;
-    std::string identifier;
+    EntityId id;
     EntityKind kind = EntityKind::Unknown;
     sf::Vector2f position;
     int currentLevel = 0;
@@ -135,13 +84,5 @@ struct MapRuntime
 
     std::vector<TerrainLevel> levels;
     std::vector<EntitySpawn> entitySpawns;
-    std::vector<RampGeometry> ramps;
-};
-
-struct HeroSpawn
-{
-    std::string instanceId;
-    sf::Vector2f position;
-    int currentLevel = 0;
-    std::vector<EntityAreaCell> interactionCells;
+    std::vector<RampTraversalGeometry> ramps;
 };

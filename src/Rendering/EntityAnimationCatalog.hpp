@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RenderScene.hpp"
+#include "../Presentation/WorldSnapshot.hpp"
 
 namespace Rendering
 {
@@ -68,8 +69,6 @@ class EntityAnimationSampler
 public:
     [[nodiscard]] SampledEntityFrame sample(
         const EntityVisual& visual,
-        const Animation::Playback& playback,
-        const FacingComponent& facing,
-        const ActionComponent& action) const;
+        const Presentation::RenderAnimationState& state) const;
 };
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RenderQueue.hpp"
+#include "../Presentation/WorldSnapshot.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -23,7 +24,7 @@ class RampRenderBuilder
 public:
     [[nodiscard]] std::optional<RampRenderDescription> build(
         const RenderScene& scene,
-        const EntityRegistry::Record& actor,
+        const Presentation::RenderEntityState& actor,
         const EntityVisual& visual) const;
 };
 }

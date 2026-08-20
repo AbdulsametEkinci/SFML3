@@ -13,8 +13,7 @@ void AiIntentSystem::configure(const World::GameWorld& world)
     const EntityRegistry& entities = world.entities();
     for (const EntitySpawn& spawn : world.map().entitySpawns)
     {
-        const EntityId entityId =
-            entities.findByInstanceId(spawn.instanceId);
+        const EntityId entityId = spawn.id;
         const BaseEntity* entity = entities.find(entityId);
         if (!entity || !entity->motion() ||
             entity->motion()->speed <= 0.0f)

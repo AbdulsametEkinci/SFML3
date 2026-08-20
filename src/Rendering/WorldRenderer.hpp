@@ -20,11 +20,12 @@ public:
 
     void draw(
         sf::RenderTarget& target,
-        const EntityRegistry& entities,
+        const Presentation::RenderSnapshot& snapshot,
         float animationTime) const;
 
     [[nodiscard]] int pixelWidth() const;
     [[nodiscard]] int pixelHeight() const;
+    [[nodiscard]] const RenderScene& scene() const;
 
 private:
     [[nodiscard]] const sf::Texture* findTexture(int tilesetUid) const;

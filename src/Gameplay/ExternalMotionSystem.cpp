@@ -1,12 +1,14 @@
 #include "ExternalMotionSystem.hpp"
 
+#include "CollisionBodyAdapter.hpp"
 #include "../Entity/BaseEntity.hpp"
 
 namespace Gameplay
 {
 ExternalMotionSystem::ExternalMotionSystem(
-    const CollisionWorld& collisionWorld)
-    : m_movementResolver(collisionWorld)
+    CollisionWorld& collisionWorld)
+    : m_collisionWorld(collisionWorld),
+      m_movementResolver(collisionWorld)
 {
 }
 
@@ -32,10 +34,18 @@ void ExternalMotionSystem::update(
             actor->knockback()->nextDisplacement(dt);
         if (displacement.x != 0.0f || displacement.y != 0.0f)
         {
-            (void)m_movementResolver.move(
-                *actor,
-                displacement / dt,
-                dt);
+            const MovementResolution resolution =
+                m_movementResolver.move(
+                    CollisionBodyAdapter::fromEntity(
+                        record.id,
+                        *actor),
+                    displacement / dt,
+                    dt);
+            CollisionBodyAdapter::applyMovement(resolution, *actor);
+            m_collisionWorld.updateBody(
+                CollisionBodyAdapter::fromEntity(
+                    record.id,
+                    *actor));
         }
         actor->knockback()->advance(dt);
         if (!actor->knockback()->active())

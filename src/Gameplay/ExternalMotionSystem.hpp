@@ -12,11 +12,12 @@ namespace Gameplay
 class ExternalMotionSystem
 {
 public:
-    explicit ExternalMotionSystem(const CollisionWorld& collisionWorld);
+    explicit ExternalMotionSystem(CollisionWorld& collisionWorld);
 
     void update(EntityRegistry& entities, float dt) const;
 
 private:
+    CollisionWorld& m_collisionWorld;
     EntityMovementResolver m_movementResolver;
 };
 }

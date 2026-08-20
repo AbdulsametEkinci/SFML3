@@ -1,4 +1,4 @@
-#include "EntityPrefabCatalog.hpp"
+#include "EntityVisualCatalog.hpp"
 
 namespace
 {
@@ -21,7 +21,6 @@ const Rendering::AlternateAnimationAsset warriorRun{
     6,
     asepriteFrameDuration,
 };
-
 const Rendering::AlternateAnimationAsset warriorAttack{
     warriorAttackTilesetUid,
     "Warrior_Attack1",
@@ -31,7 +30,6 @@ const Rendering::AlternateAnimationAsset warriorAttack{
     4,
     asepriteFrameDuration,
 };
-
 const Rendering::AlternateAnimationAsset lancerRun{
     lancerRunTilesetUid,
     "Lancer_Run",
@@ -41,7 +39,6 @@ const Rendering::AlternateAnimationAsset lancerRun{
     6,
     asepriteFrameDuration,
 };
-
 const Rendering::AlternateAnimationAsset lancerDownAttack{
     lancerDownAttackTilesetUid,
     "Lancer_Down_Attack",
@@ -51,7 +48,6 @@ const Rendering::AlternateAnimationAsset lancerDownAttack{
     3,
     asepriteFrameDuration,
 };
-
 const Rendering::AlternateAnimationAsset lancerDownRightAttack{
     lancerDownRightAttackTilesetUid,
     "Lancer_DownRight_Attack",
@@ -61,7 +57,6 @@ const Rendering::AlternateAnimationAsset lancerDownRightAttack{
     3,
     asepriteFrameDuration,
 };
-
 const Rendering::AlternateAnimationAsset lancerRightAttack{
     lancerRightAttackTilesetUid,
     "Lancer_Right_Attack",
@@ -71,7 +66,6 @@ const Rendering::AlternateAnimationAsset lancerRightAttack{
     3,
     asepriteFrameDuration,
 };
-
 const Rendering::AlternateAnimationAsset lancerUpRightAttack{
     lancerUpRightAttackTilesetUid,
     "Lancer_UpRight_Attack",
@@ -81,7 +75,6 @@ const Rendering::AlternateAnimationAsset lancerUpRightAttack{
     3,
     asepriteFrameDuration,
 };
-
 const Rendering::AlternateAnimationAsset lancerUpAttack{
     lancerUpAttackTilesetUid,
     "Lancer_Up_Attack",
@@ -105,7 +98,6 @@ const Rendering::EntityAnimationDefinition warriorAnimation{
     8,
     asepriteFrameDuration,
     &warriorRun,
-    nullptr,
 };
 const Rendering::EntityAnimationDefinition lancerAnimation{
     320,
@@ -158,7 +150,6 @@ const Rendering::SpritePartitionProfile defaultPartition{
         },
     },
 };
-
 const Rendering::SpritePartitionProfile tree7Partition{
     {
         {
@@ -184,7 +175,6 @@ const Rendering::SpritePartitionProfile tree7Partition{
         },
     },
 };
-
 const Rendering::SpritePartitionProfile castlePartition{
     {
         {
@@ -204,262 +194,73 @@ const Rendering::SpritePartitionProfile castlePartition{
     },
 };
 
-const Prefabs::EntityPrefab unknownPrefab{
-    EntityKind::Unknown,
-    PhysicsComponentDefinition{},
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
+const Rendering::EntityVisualDefinition unknownVisual{
     staticAnimation,
     defaultPartition,
 };
-const Prefabs::EntityPrefab heroPrefab{
-    EntityKind::Hero,
-    PhysicsComponentDefinition{
-        EllipseCollider{{48.0f, 32.0f}, {}},
-    },
-    MovementComponentDefinition{220.0f},
-    AttackProfile{
-        0.4f,
-        {
-            AttackAreaShape::DirectionalSector,
-            {0.0f, -32.0f},
-            {64.0f, 64.0f},
-            2,
-            180.0f,
-        },
-        0.0f,
-    },
-    HealthComponentDefinition{100.0f},
+const Rendering::EntityVisualDefinition heroVisual{
     heroAnimation,
     defaultPartition,
 };
-const Prefabs::EntityPrefab warriorPrefab{
-    EntityKind::Warrior,
-    PhysicsComponentDefinition{
-        EllipseCollider{{48.0f, 32.0f}, {}},
-    },
-    MovementComponentDefinition{140.0f},
-    std::nullopt,
-    std::nullopt,
+const Rendering::EntityVisualDefinition warriorVisual{
     warriorAnimation,
     defaultPartition,
 };
-const Prefabs::EntityPrefab lancerPrefab{
-    EntityKind::Lancer,
-    PhysicsComponentDefinition{
-        EllipseCollider{{32.0f, 16.0f}, {}},
-    },
-    MovementComponentDefinition{140.0f},
-    AttackProfile{
-        0.3f,
-        {
-            AttackAreaShape::DirectionalSector,
-            {0.0f, -16.0f},
-            {128.0f, 128.0f},
-            8,
-            30.0f,
-        },
-        0.24f,
-    },
-    std::nullopt,
+const Rendering::EntityVisualDefinition lancerVisual{
     lancerAnimation,
     defaultPartition,
 };
-const Prefabs::EntityPrefab sheepPrefab{
-    EntityKind::Sheep,
-    PhysicsComponentDefinition{
-        EllipseCollider{{48.0f, 32.0f}, {}},
-    },
-    MovementComponentDefinition{140.0f},
-    std::nullopt,
-    std::nullopt,
+const Rendering::EntityVisualDefinition sheepVisual{
     sheepAnimation,
     defaultPartition,
 };
-const Prefabs::EntityPrefab treePrefab{
-    EntityKind::Tree,
-    PhysicsComponentDefinition{
-        EllipseCollider{{64.0f, 40.0f}, {}},
-    },
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
+const Rendering::EntityVisualDefinition treeVisual{
     treeAnimation,
     defaultPartition,
 };
-const Prefabs::EntityPrefab tree2Prefab{
-    EntityKind::Tree2,
-    PhysicsComponentDefinition{
-        EllipseCollider{{48.0f, 32.0f}, {}},
-    },
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
-    treeAnimation,
-    defaultPartition,
-};
-const Prefabs::EntityPrefab tree4Prefab{
-    EntityKind::Tree4,
-    PhysicsComponentDefinition{
-        EllipseCollider{{32.0f, 16.0f}, {}},
-    },
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
-    treeAnimation,
-    defaultPartition,
-};
-const Prefabs::EntityPrefab tree7Prefab{
-    EntityKind::Tree7,
-    PhysicsComponentDefinition{
-        EllipseCollider{{64.0f, 40.0f}, {}},
-    },
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
+const Rendering::EntityVisualDefinition tree7Visual{
     treeAnimation,
     tree7Partition,
 };
-const Prefabs::EntityPrefab bushe1Prefab{
-    EntityKind::Bushe1,
-    PhysicsComponentDefinition{
-        EllipseCollider{{64.0f, 32.0f}, {}},
-    },
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
+const Rendering::EntityVisualDefinition bushVisual{
     bushAnimation,
     defaultPartition,
 };
-const Prefabs::EntityPrefab bushe2Prefab{
-    EntityKind::Bushe2,
-    PhysicsComponentDefinition{
-        EllipseCollider{{48.0f, 24.0f}, {}},
-    },
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
-    bushAnimation,
-    defaultPartition,
-};
-const Prefabs::EntityPrefab bushe3Prefab{
-    EntityKind::Bushe3,
-    PhysicsComponentDefinition{
-        EllipseCollider{{56.0f, 24.0f}, {}},
-    },
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
-    bushAnimation,
-    defaultPartition,
-};
-const Prefabs::EntityPrefab bushe4Prefab{
-    EntityKind::Bushe4,
-    PhysicsComponentDefinition{
-        EllipseCollider{{48.0f, 32.0f}, {}},
-    },
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
-    bushAnimation,
-    defaultPartition,
-};
-const Prefabs::EntityPrefab castlePrefab{
-    EntityKind::Castle,
-    PhysicsComponentDefinition{},
-    std::nullopt,
-    std::nullopt,
-    HealthComponentDefinition{100.0f},
+const Rendering::EntityVisualDefinition castleVisual{
     staticAnimation,
     castlePartition,
-    BuildingComponentDefinition{
-        // Castle pivot is local (160, 160). The placement footprint spans
-        // local x=[0, 320] and y=[160, 224].
-        {{-160.0f, 0.0f}, {320.0f, 64.0f}},
-        64.0f,
-        0.3f,
-        false,
-    },
-};
-const Prefabs::EntityPrefab barrackPrefab{
-    EntityKind::Barrack,
-    PhysicsComponentDefinition{},
-    std::nullopt,
-    std::nullopt,
-    HealthComponentDefinition{100.0f},
-    staticAnimation,
-    defaultPartition,
-    BuildingComponentDefinition{
-        // Barrack pivot is local 96,160
-        // the placement footprint.
-        {{-96.0f, 0.0f}, {192.0f, 64.0f}},
-        64.0f,
-        0.3f,
-        false,
-    },
-};
-const Prefabs::EntityPrefab rampRightPrefab{
-    EntityKind::RampRight,
-    PhysicsComponentDefinition{},
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
-    staticAnimation,
-    defaultPartition,
-};
-const Prefabs::EntityPrefab rampLeftPrefab{
-    EntityKind::RampLeft,
-    PhysicsComponentDefinition{},
-    std::nullopt,
-    std::nullopt,
-    std::nullopt,
-    staticAnimation,
-    defaultPartition,
 };
 }
 
-namespace Prefabs
+namespace Rendering
 {
-const EntityPrefab& entityPrefab(EntityKind kind)
+const EntityVisualDefinition& entityVisualDefinition(EntityKind kind)
 {
     switch (kind)
     {
     case EntityKind::Hero:
-        return heroPrefab;
+        return heroVisual;
     case EntityKind::Warrior:
-        return warriorPrefab;
+        return warriorVisual;
     case EntityKind::Lancer:
-        return lancerPrefab;
+        return lancerVisual;
     case EntityKind::Sheep:
-        return sheepPrefab;
+        return sheepVisual;
     case EntityKind::Tree:
-        return treePrefab;
     case EntityKind::Tree2:
-        return tree2Prefab;
     case EntityKind::Tree4:
-        return tree4Prefab;
+        return treeVisual;
     case EntityKind::Tree7:
-        return tree7Prefab;
+        return tree7Visual;
     case EntityKind::Bushe1:
-        return bushe1Prefab;
     case EntityKind::Bushe2:
-        return bushe2Prefab;
     case EntityKind::Bushe3:
-        return bushe3Prefab;
     case EntityKind::Bushe4:
-        return bushe4Prefab;
+        return bushVisual;
     case EntityKind::Castle:
-        return castlePrefab;
-    case EntityKind::Barrack:
-        return barrackPrefab;
-    case EntityKind::RampRight:
-        return rampRightPrefab;
-    case EntityKind::RampLeft:
-        return rampLeftPrefab;
-    case EntityKind::Unknown:
+        return castleVisual;
     default:
-        return unknownPrefab;
+        return unknownVisual;
     }
 }
 }

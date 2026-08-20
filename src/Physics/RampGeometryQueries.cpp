@@ -15,7 +15,8 @@ float cross(sf::Vector2f start, sf::Vector2f end, sf::Vector2f point)
            (end.y - start.y) * (point.x - start.x);
 }
 
-std::array<sf::Vector2f, 4> rampPolygon(const RampGeometry& ramp)
+std::array<sf::Vector2f, 4> rampPolygon(
+    const RampTraversalGeometry& ramp)
 {
     return {
         ramp.upperSide.start,
@@ -46,7 +47,7 @@ sf::Vector2f midpoint(const LineSegment& segment)
 }
 
 bool containsCorridorPoint(
-    const RampGeometry& ramp,
+    const RampTraversalGeometry& ramp,
     sf::Vector2f point)
 {
     const std::array<sf::Vector2f, 4> polygon = rampPolygon(ramp);
@@ -69,7 +70,7 @@ bool containsCorridorPoint(
 }
 
 bool containsOverridePoint(
-    const RampGeometry& ramp,
+    const RampTraversalGeometry& ramp,
     sf::Vector2f point)
 {
     const std::array<sf::Vector2f, 4> points{

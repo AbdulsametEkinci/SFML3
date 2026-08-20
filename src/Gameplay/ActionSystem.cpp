@@ -1,8 +1,8 @@
 #include "ActionSystem.hpp"
 
-#include <SFML/Graphics/Rect.hpp>
+#include "CollisionBodyAdapter.hpp"
+#include "../Physics/CollisionWorld.hpp"
 
-#include <algorithm>
 #include <cmath>
 #include <iostream>
 
@@ -17,28 +17,16 @@ bool hasDirection(const std::optional<sf::Vector2f>& direction)
             std::abs(direction->y) > directionEpsilon);
 }
 
-float squaredDistanceToRect(sf::Vector2f point, sf::FloatRect rect)
-{
-    const float nearestX = std::clamp(
-        point.x,
-        rect.position.x,
-        rect.position.x + rect.size.x);
-    const float nearestY = std::clamp(
-        point.y,
-        rect.position.y,
-        rect.position.y + rect.size.y);
-    const sf::Vector2f delta{point.x - nearestX, point.y - nearestY};
-    return delta.x * delta.x + delta.y * delta.y;
-}
 }
 
 namespace Gameplay
 {
 ActionSystem::ActionSystem(
-    const CollisionWorld& collisionWorld,
+    CollisionWorld& collisionWorld,
     EntityRegistry& entities,
     const MapRuntime& map)
-    : m_entities(entities),
+    : m_collisionWorld(collisionWorld),
+      m_entities(entities),
       m_map(map),
       m_attackResolver(collisionWorld, entities)
 {
@@ -67,17 +55,6 @@ void ActionSystem::startAttacks(const IntentBuffer& intents) const
     }
 }
 
-void ActionSystem::completeBuildings(const IntentBuffer& intents) const
-{
-    for (const Intent& intent : intents)
-    {
-        if (const auto* build = std::get_if<BuildIntent>(&intent))
-        {
-            apply(*build);
-        }
-    }
-}
-
 void ActionSystem::apply(const LevelOverrideIntent& intent) const
 {
     BaseEntity* actor = m_entities.find(intent.actor);
@@ -89,6 +66,8 @@ void ActionSystem::apply(const LevelOverrideIntent& intent) const
 
     actor->rampTraversal().activeRampId = std::nullopt;
     actor->level().current = intent.level;
+    m_collisionWorld.updateBody(
+        CollisionBodyAdapter::fromEntity(intent.actor, *actor));
     std::cout << "[ActionSystem] Controlled entity level="
               << intent.level << "\n";
 }
@@ -120,46 +99,8 @@ void ActionSystem::apply(const AttackIntent& intent) const
         {
             actor->motion()->velocity = {};
         }
-        m_attackResolver.resolve(*actor);
+        m_attackResolver.resolve(intent.actor, *actor);
     }
 }
 
-void ActionSystem::apply(const BuildIntent& intent) const
-{
-    BaseEntity* builder = m_entities.find(intent.actor);
-    if (!builder)
-    {
-        return;
-    }
-
-    for (const EntityRegistry::Record& record : m_entities.records())
-    {
-        if (!record.entity || record.id == intent.actor)
-        {
-            continue;
-        }
-
-        const std::optional<BuildingComponent>& building =
-            record.entity->building();
-        if (!building || building->isConstructed())
-        {
-            continue;
-        }
-
-        const sf::FloatRect worldFootprint{
-            record.entity->transform().position +
-                building->footprint().position,
-            building->footprint().size,
-        };
-        const float allowedDistance = building->interactionDistance();
-        if (squaredDistanceToRect(
-                builder->transform().position,
-                worldFootprint) <= allowedDistance * allowedDistance)
-        {
-            record.entity->building()->completeConstruction();
-            std::cout << "[Building] Constructed "
-                      << record.instanceId << "\n";
-        }
-    }
-}
 }

@@ -1,13 +1,11 @@
 #pragma once
 
-#include "LdtkProjectSource.hpp"
-#include "MapRuntime.hpp"
+#include "AuthoredWorldDto.hpp"
 
 class LdtkWorldLoader
 {
 public:
     [[nodiscard]] bool build(
-        const LdtkProjectSource& source,
-        MapRuntime& outMap,
-        HeroSpawn& outHeroSpawn) const;
+        LdtkProjectSource source,
+        AuthoredWorldDto& outWorld) const;
 };

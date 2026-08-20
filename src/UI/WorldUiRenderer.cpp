@@ -15,21 +15,17 @@ bool WorldUiRenderer::initialize()
 
 void WorldUiRenderer::draw(
     sf::RenderTarget& target,
-    const EntityRegistry& entities) const
+    const Presentation::WorldUiViewModel& viewModel) const
 {
-    for (const EntityRegistry::Record& actor : entities.records())
+    for (const Presentation::WorldUiEntityState& actor :
+         viewModel.entities)
     {
-        if (!actor.entity)
-        {
-            continue;
-        }
-
         const EntityUiProfile& profile =
-            entityUiProfile(actor.entity->identity().kind);
-        const std::optional<BuildingComponent>& building =
-            actor.entity->building();
+            entityUiProfile(actor.kind);
+        const std::optional<Presentation::WorldUiBuildingState>& building =
+            actor.building;
         const bool isUnconstructedBuilding =
-            building && !building->isConstructed();
+            building && !building->constructed;
         if (profile.placementCursor && isUnconstructedBuilding)
         {
             const PlacementCursorAssetView cursor =
@@ -42,9 +38,9 @@ void WorldUiRenderer::draw(
                     *cursor.texture,
                     *cursor.skin,
                     {
-                        actor.entity->transform().position,
-                        building->footprint(),
-                        building->placementCursorHeight(),
+                        actor.position,
+                        building->footprint,
+                        building->placementCursorHeight,
                     });
             }
         }
@@ -66,7 +62,7 @@ void WorldUiRenderer::draw(
                     element.skin,
                     translated(
                         element.layoutFromEntityPivot,
-                        actor.entity->transform().position),
+                        actor.position),
                     element.centerRepeatCount,
                 });
         }
@@ -78,7 +74,7 @@ void WorldUiRenderer::draw(
             {
                 continue;
             }
-            if (!actor.entity->health())
+            if (!actor.normalizedHealth)
             {
                 continue;
             }
@@ -102,11 +98,11 @@ void WorldUiRenderer::draw(
                     element.fillSkin,
                     translated(
                         element.layoutFromEntityPivot,
-                        actor.entity->transform().position),
+                        actor.position),
                     element.baseCenterRepeatCount,
                     element.fillOffset,
                     element.maximumFillWidth *
-                        actor.entity->health()->normalized(),
+                        *actor.normalizedHealth,
                 });
         }
     }

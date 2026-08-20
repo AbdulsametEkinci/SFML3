@@ -13,7 +13,7 @@ class GameWorld
 public:
     [[nodiscard]] bool initialize(
         MapRuntime map,
-        const HeroSpawn& heroSpawn);
+        TerrainCollisionMap terrainCollision);
 
     [[nodiscard]] const MapRuntime& map() const;
     [[nodiscard]] const TerrainCollisionMap& terrainCollision() const;

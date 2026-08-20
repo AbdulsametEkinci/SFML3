@@ -1,28 +1,40 @@
 #include "src/Application/GameApplication.hpp"
+#include "src/Bootstrap/WorldBootstrap.hpp"
 #include "src/Map/LdtkWorldLoader.hpp"
 
+#include <filesystem>
 #include <string>
+#include <utility>
 
 int main(int argc, char** argv)
 {
     const std::string command = argc > 1 ? argv[1] : "";
+    const std::filesystem::path mapPath =
+        argc > 2 ? argv[2] : "Assets/map.ldtk";
     if (command == "--validate-map")
     {
         LdtkProjectSource projectSource;
-        MapRuntime map;
-        HeroSpawn heroSpawn;
+        AuthoredWorldDto authored;
         if (!LdtkProjectLoader{}.loadFromFile(
-                "Assets/map.ldtk",
+                mapPath.string(),
                 projectSource))
         {
             return 1;
         }
-        return LdtkWorldLoader{}.build(
-                   projectSource,
-                   map,
-                   heroSpawn)
+        if (!LdtkWorldLoader{}.build(
+                std::move(projectSource),
+                authored))
+        {
+            return 1;
+        }
+        Bootstrap::WorldBootstrapResult bootstrap;
+        return Bootstrap::WorldBootstrap{}.build(
+                   std::move(authored),
+                   bootstrap)
                    ? 0
                    : 1;
     }
-    return Application::GameApplication{}.run();
+    const std::filesystem::path gameplayMap =
+        argc > 1 ? argv[1] : "Assets/map.ldtk";
+    return Application::GameApplication{gameplayMap}.run();
 }

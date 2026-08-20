@@ -42,11 +42,10 @@ namespace Rendering
 {
 std::optional<RampRenderDescription> RampRenderBuilder::build(
     const RenderScene& scene,
-    const EntityRegistry::Record& actor,
+    const Presentation::RenderEntityState& actor,
     const EntityVisual& visual) const
 {
-    if (!actor.entity ||
-        !isRampKind(visual.kind) ||
+    if (!isRampKind(visual.kind) ||
         visual.sourceRect.size.x <= 0 || visual.sourceRect.size.y <= 0 ||
         visual.displaySize.x <= 0.0f || visual.displaySize.y <= 0.0f)
     {
@@ -64,7 +63,7 @@ std::optional<RampRenderDescription> RampRenderBuilder::build(
         std::round(visual.pivot.y * visual.displaySize.y),
     };
     const sf::Vector2f topLeft =
-        actor.entity->transform().position - pivotPixels;
+        actor.position - pivotPixels;
     const int splitY = std::clamp(
         static_cast<int>(std::round(
             visual.pivot.y * visual.sourceRect.size.y)),
@@ -100,8 +99,8 @@ std::optional<RampRenderDescription> RampRenderBuilder::build(
     };
 
     RampRenderDescription result;
-    result.baseLevel = actor.entity->level().current;
-    result.sortY = actor.entity->transform().position.y;
+    result.baseLevel = actor.level;
+    result.sortY = actor.position.y;
     result.stableOrder = visual.stableOrder;
     result.upperWall =
         findUpperWall(scene, result.baseLevel + 1, upper);

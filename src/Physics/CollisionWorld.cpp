@@ -1,5 +1,8 @@
 #include "CollisionWorld.hpp"
 
+#include <algorithm>
+#include <utility>
+
 namespace
 {
 constexpr int maximumProjectionIterations = 4;
@@ -7,41 +10,42 @@ constexpr int maximumProjectionIterations = 4;
 
 CollisionWorld::CollisionWorld(
     const TerrainCollisionMap& terrain,
-    const std::vector<RampGeometry>& ramps,
-    const EntityRegistry& entities)
-    : m_rampTraversal(ramps),
+    const std::vector<RampTraversalGeometry>& ramps,
+    std::vector<CollisionBodyView> bodies)
+    : m_bodies(std::move(bodies)),
+      m_rampTraversal(ramps),
       m_terrainCollision(terrain),
-      m_entityCollision(entities, m_rampTraversal)
+      m_entityCollision(m_bodies, m_rampTraversal)
 {
 }
 
 bool CollisionWorld::canOccupy(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f position) const
 {
-    if (!entity.collision().ellipse)
+    if (!body.collision || !body.collision->ellipse)
     {
         return true;
     }
 
-    if (const RampGeometry* ramp =
-            m_rampTraversal.rampForMove(entity, position))
+    if (const RampTraversalGeometry* ramp =
+            m_rampTraversal.rampForMove(body, position))
     {
         const int collisionLevel =
             m_rampTraversal.collisionLevelForPosition(position, *ramp);
         const bool insideRampOverrideArea =
             m_rampTraversal.isInsideObstacleOverrideArea(
-                entity,
+                body,
                 position,
                 *ramp);
-        return m_rampTraversal.allowsPosition(entity, position, *ramp) &&
+        return m_rampTraversal.allowsPosition(body, position, *ramp) &&
                m_terrainCollision.allowsAtLevel(
-                   entity,
+                   body,
                    position,
                    collisionLevel,
                    ramp) &&
                !m_entityCollision.overlapsAtLevel(
-                   entity,
+                   body,
                    position,
                    collisionLevel,
                    insideRampOverrideArea,
@@ -49,22 +53,27 @@ bool CollisionWorld::canOccupy(
     }
 
     return m_terrainCollision.allowsAtLevel(
-               entity,
+               body,
                position,
-               entity.level().current) &&
-           !m_rampTraversal.hitsGroundBarrier(entity, position) &&
+               body.level) &&
+           !m_rampTraversal.hitsGroundBarrier(body, position) &&
            !m_entityCollision.overlapsAtLevel(
-               entity,
+               body,
                position,
-               entity.level().current);
+               body.level);
 }
 
 CollisionProjection CollisionWorld::projectPosition(
-    const BaseEntity& entity,
-    sf::Vector2f desiredPosition) const
+    const CollisionQuery& query) const
 {
-    CollisionProjection result{desiredPosition, false, true};
-    if (!entity.collision().ellipse)
+    const CollisionBodyView& body = query.body;
+    CollisionProjection result{
+        query.desiredPosition,
+        {body.level, body.activeRampId},
+        false,
+        true,
+    };
+    if (!body.collision || !body.collision->ellipse)
     {
         return result;
     }
@@ -74,11 +83,11 @@ CollisionProjection CollisionWorld::projectPosition(
          ++iteration)
     {
         bool corrected = false;
-        if (const RampGeometry* ramp =
-                m_rampTraversal.rampForMove(entity, result.position))
+        if (const RampTraversalGeometry* ramp =
+                m_rampTraversal.rampForMove(body, result.position))
         {
             corrected |= m_rampTraversal.pushOutOfSides(
-                entity,
+                body,
                 *ramp,
                 result.position);
             const int collisionLevel =
@@ -87,16 +96,16 @@ CollisionProjection CollisionWorld::projectPosition(
                     *ramp);
             const bool insideRampOverrideArea =
                 m_rampTraversal.isInsideObstacleOverrideArea(
-                    entity,
+                    body,
                     result.position,
                     *ramp);
             corrected |= m_terrainCollision.pushOutAtLevel(
-                entity,
+                body,
                 collisionLevel,
                 ramp,
                 result.position);
             corrected |= m_entityCollision.pushOutAtLevel(
-                entity,
+                body,
                 collisionLevel,
                 insideRampOverrideArea,
                 ramp,
@@ -105,16 +114,16 @@ CollisionProjection CollisionWorld::projectPosition(
         else
         {
             corrected |= m_terrainCollision.pushOutAtLevel(
-                entity,
-                entity.level().current,
+                body,
+                body.level,
                 nullptr,
                 result.position);
             corrected |= m_rampTraversal.pushOutOfGroundBarriers(
-                entity,
+                body,
                 result.position);
             corrected |= m_entityCollision.pushOutAtLevel(
-                entity,
-                entity.level().current,
+                body,
+                body.level,
                 false,
                 nullptr,
                 result.position);
@@ -127,19 +136,51 @@ CollisionProjection CollisionWorld::projectPosition(
         }
     }
 
-    result.valid = canOccupy(entity, result.position);
+    result.valid = canOccupy(body, result.position);
+    if (result.valid)
+    {
+        result.ramp = m_rampTraversal.transitionAfterAccepted(
+            body,
+            result.position);
+    }
     return result;
 }
 
-int CollisionWorld::collisionLevelForEntity(
-    const BaseEntity& entity) const
+int CollisionWorld::collisionLevel(EntityId entity) const
 {
-    return m_rampTraversal.collisionLevelForEntity(entity);
+    const CollisionBodyView* body = findBody(entity);
+    return body
+               ? m_rampTraversal.collisionLevelForBody(*body)
+               : -1;
 }
 
-void CollisionWorld::positionAccepted(
-    BaseEntity& entity,
-    sf::Vector2f previousPosition) const
+void CollisionWorld::updateBody(const CollisionBodyView& body)
 {
-    m_rampTraversal.positionAccepted(entity, previousPosition);
+    const auto found = std::find_if(
+        m_bodies.begin(),
+        m_bodies.end(),
+        [body](const CollisionBodyView& candidate)
+        {
+            return candidate.id == body.id;
+        });
+    if (found != m_bodies.end())
+    {
+        *found = body;
+    }
+    else if (body.id)
+    {
+        m_bodies.push_back(body);
+    }
+}
+
+const CollisionBodyView* CollisionWorld::findBody(EntityId entity) const
+{
+    const auto found = std::find_if(
+        m_bodies.begin(),
+        m_bodies.end(),
+        [entity](const CollisionBodyView& body)
+        {
+            return body.id == entity;
+        });
+    return found != m_bodies.end() ? &*found : nullptr;
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RenderPlan.hpp"
+#include "../Presentation/WorldSnapshot.hpp"
 
 namespace Rendering
 {
@@ -9,6 +10,6 @@ class EntityRenderPlanner
 public:
     [[nodiscard]] RenderPlan build(
         const RenderScene& scene,
-        const EntityRegistry& entities) const;
+        const Presentation::RenderSnapshot& snapshot) const;
 };
 }

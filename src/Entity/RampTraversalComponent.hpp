@@ -1,9 +1,9 @@
 #pragma once
 
 #include <optional>
-#include <string>
+#include "../World/RampId.hpp"
 
 struct RampTraversalComponent
 {
-    std::optional<std::string> activeRampId;
+    std::optional<RampId> activeRampId;
 };

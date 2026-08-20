@@ -23,6 +23,7 @@
 class BaseEntity
 {
 public:
+    explicit BaseEntity(EntityKind kind);
     virtual ~BaseEntity() = default;
 
     [[nodiscard]] const IdentityComponent& identity() const;
@@ -52,9 +53,6 @@ public:
     [[nodiscard]] const FacingComponent& facing() const;
     [[nodiscard]] Animation::Playback& animation();
     [[nodiscard]] const Animation::Playback& animation() const;
-
-protected:
-    explicit BaseEntity(EntityKind kind);
 
 private:
     IdentityComponent m_identity;

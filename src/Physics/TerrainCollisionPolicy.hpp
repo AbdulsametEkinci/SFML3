@@ -1,7 +1,7 @@
 #pragma once
 
+#include "CollisionBody.hpp"
 #include "../World/TerrainCollisionMap.hpp"
-#include "../Entity/BaseEntity.hpp"
 
 class TerrainCollisionPolicy
 {
@@ -9,14 +9,14 @@ public:
     explicit TerrainCollisionPolicy(const TerrainCollisionMap& terrain);
 
     [[nodiscard]] bool allowsAtLevel(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         sf::Vector2f position,
         int level,
-        const RampGeometry* rampOverride = nullptr) const;
+        const RampTraversalGeometry* rampOverride = nullptr) const;
     bool pushOutAtLevel(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         int level,
-        const RampGeometry* rampOverride,
+        const RampTraversalGeometry* rampOverride,
         sf::Vector2f& position) const;
 
 private:

@@ -1,14 +1,13 @@
 #pragma once
 
-#include "Hero.hpp"
-#include "SceneEntity.hpp"
+#include "BaseEntity.hpp"
+#include "../Map/MapRuntime.hpp"
 
 #include <memory>
 
 class EntityFactory
 {
 public:
-    [[nodiscard]] static std::unique_ptr<Hero> createHero(const HeroSpawn& spawn);
-
-    [[nodiscard]] static std::unique_ptr<SceneEntity> createEntity(const EntitySpawn& spawn);
+    [[nodiscard]] static std::unique_ptr<BaseEntity> createEntity(
+        const EntitySpawn& spawn);
 };

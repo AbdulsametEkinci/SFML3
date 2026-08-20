@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <iostream>
 #include <optional>
+#include <utility>
 
 namespace
 {
@@ -17,6 +18,11 @@ constexpr unsigned int windowHeight = 720;
 
 namespace Application
 {
+GameApplication::GameApplication(std::filesystem::path mapPath)
+    : m_mapPath(std::move(mapPath))
+{
+}
+
 int GameApplication::run()
 {
     if (!initialize())
@@ -41,7 +47,7 @@ int GameApplication::run()
 
 bool GameApplication::initialize()
 {
-    if (!m_game.initialize())
+    if (!m_game.initialize(m_mapPath))
     {
         return false;
     }
@@ -63,7 +69,7 @@ bool GameApplication::initialize()
                 static_cast<float>(m_game.scenePixelHeight()),
             },
         });
-    m_camera.snapTo(m_game.cameraFocusPosition());
+    m_camera.snapTo(m_game.cameraTarget().position);
     m_camera.fitToWindow(m_window.getSize());
     m_window.setView(m_camera.view());
 
@@ -144,7 +150,7 @@ void GameApplication::synchronizeScene(ApplicationState state)
     if (state == ApplicationState::Gameplay)
     {
         m_screenUi.setScene(UI::ScreenUiScene::Gameplay);
-        m_camera.snapTo(m_game.cameraFocusPosition());
+        m_camera.snapTo(m_game.cameraTarget().position);
         return;
     }
     m_screenUi.setScene(UI::ScreenUiScene::MainMenu);
@@ -157,7 +163,7 @@ void GameApplication::update(float dt)
         m_game.update(dt, m_input.captureSnapshot());
 
         // Presentation follows gameplay, matching a Unity LateUpdate camera.
-        m_camera.update(m_game.cameraFocusPosition(), dt);
+        m_camera.update(m_game.cameraTarget().position, dt);
         m_camera.fitToWindow(m_window.getSize());
     }
     m_screenUi.update(m_window);

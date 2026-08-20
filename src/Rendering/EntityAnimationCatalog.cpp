@@ -1,6 +1,6 @@
 #include "EntityAnimationCatalog.hpp"
 
-#include "../Prefab/EntityPrefabCatalog.hpp"
+#include "EntityVisualCatalog.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -40,7 +40,7 @@ namespace Rendering
 {
 const EntityAnimationDefinition& entityAnimationDefinition(EntityKind kind)
 {
-    return Prefabs::entityPrefab(kind).animation;
+    return entityVisualDefinition(kind).animation;
 }
 
 EntityAnimationVisual buildEntityAnimationVisual(
@@ -169,39 +169,37 @@ EntityVisualLayout buildEntityVisualLayout(
 
 SampledEntityFrame EntityAnimationSampler::sample(
     const EntityVisual& visual,
-    const Animation::Playback& playback,
-    const FacingComponent& facing,
-    const ActionComponent& action) const
+    const Presentation::RenderAnimationState& state) const
 {
     const AnimationClipVisual* clip = &visual.animation.idle;
-    float elapsed = playback.stateElapsed();
+    float elapsed = state.motionElapsed;
     bool flipHorizontally =
-        facing.horizontal() == HorizontalFacing::Left;
-    if (action.state() == ActionState::Attacking)
+        state.horizontalFacing == HorizontalFacing::Left;
+    if (state.action == ActionState::Attacking)
     {
         const auto directional = std::find_if(
             visual.animation.directionalAttacks.begin(),
             visual.animation.directionalAttacks.end(),
-            [&action](const DirectionalAnimationClipVisual& candidate)
+            [&state](const DirectionalAnimationClipVisual& candidate)
             {
-                return candidate.direction == action.direction();
+                return candidate.direction == state.actionDirection;
             });
         if (directional != visual.animation.directionalAttacks.end())
         {
             clip = &directional->clip;
             flipHorizontally = directional->flipHorizontally;
-            elapsed = action.elapsed();
+            elapsed = state.actionElapsed;
         }
         else if (visual.animation.attacking)
         {
             clip = &*visual.animation.attacking;
             flipHorizontally =
-                action.facing() ==
+                state.actionFacing ==
                 HorizontalFacing::Left;
-            elapsed = action.elapsed();
+            elapsed = state.actionElapsed;
         }
     }
-    else if (playback.motionState() == Animation::MotionState::Moving &&
+    else if (state.motion == Animation::MotionState::Moving &&
         visual.animation.moving)
     {
         clip = &*visual.animation.moving;

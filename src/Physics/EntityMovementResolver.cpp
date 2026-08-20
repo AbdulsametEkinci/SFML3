@@ -9,20 +9,24 @@ constexpr float maximumStep = 8.0f;
 }
 
 EntityMovementResolver::EntityMovementResolver(
-    const CollisionWorld& collisionWorld)
+    CollisionWorld& collisionWorld)
     : m_collisionWorld(collisionWorld)
 {
 }
 
-sf::Vector2f EntityMovementResolver::move(
-    BaseEntity& entity,
+MovementResolution EntityMovementResolver::move(
+    CollisionBodyView body,
     sf::Vector2f velocity,
     float dt) const
 {
-    const sf::Vector2f initialPosition = entity.transform().position;
+    const sf::Vector2f initialPosition = body.position;
     if (dt <= 0.0f)
     {
-        return {};
+        return {
+            body.position,
+            {},
+            {body.level, body.activeRampId},
+        };
     }
 
     const sf::Vector2f displacement = velocity * dt;
@@ -35,33 +39,38 @@ sf::Vector2f EntityMovementResolver::move(
         displacement / static_cast<float>(stepCount);
 
     const auto applyProjection =
-        [this, &entity](sf::Vector2f motion, bool allowCorrection)
+        [this, &body](sf::Vector2f motion)
     {
-        const sf::Vector2f previous = entity.transform().position;
         const CollisionProjection projection =
-            m_collisionWorld.projectPosition(entity, previous + motion);
-        if (!projection.valid ||
-            (!allowCorrection && projection.corrected))
+            m_collisionWorld.projectPosition(
+                {body, body.position + motion});
+        if (!projection.valid)
         {
             return false;
         }
 
-        entity.transform().position = projection.position;
-        m_collisionWorld.positionAccepted(entity, previous);
+        body.position = projection.position;
+        body.level = projection.ramp.level;
+        body.activeRampId = projection.ramp.activeRampId;
         return true;
     };
 
     for (int index = 0; index < stepCount; ++index)
     {
-        if (applyProjection(step, true))
+        if (applyProjection(step))
         {
             continue;
         }
 
         // Conservative recovery for a corner that cannot be resolved in the
         // projection iteration budget.
-        applyProjection({step.x, 0.0f}, true);
-        applyProjection({0.0f, step.y}, true);
+        (void)applyProjection({step.x, 0.0f});
+        (void)applyProjection({0.0f, step.y});
     }
-    return entity.transform().position - initialPosition;
+
+    return {
+        body.position,
+        body.position - initialPosition,
+        {body.level, body.activeRampId},
+    };
 }

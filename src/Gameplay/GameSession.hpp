@@ -5,10 +5,6 @@
 #include "../Input/InputSnapshot.hpp"
 #include "../World/GameWorld.hpp"
 
-#include <SFML/System/Vector2.hpp>
-
-#include <optional>
-
 namespace Gameplay
 {
 // Owns one loaded simulation session and its control assignments. It has no
@@ -18,15 +14,13 @@ class GameSession
 public:
     [[nodiscard]] bool initialize(
         MapRuntime map,
-        const HeroSpawn& heroSpawn);
+        TerrainCollisionMap terrainCollision);
 
     void update(float dt, const Input::InputSnapshot& input);
 
     [[nodiscard]] World::GameWorld& world();
     [[nodiscard]] const World::GameWorld& world() const;
     [[nodiscard]] EntityId controlledEntity(ControlSlot slot) const;
-    [[nodiscard]] std::optional<sf::Vector2f> controlledPosition(
-        ControlSlot slot) const;
 
 private:
     World::GameWorld m_world;

@@ -19,10 +19,12 @@ struct BoundaryItem
     std::size_t stableOrder = 0;
     const Rendering::TerrainTileVisual* wall = nullptr;
     std::vector<Rendering::EntityPartCommand> parts;
-    const BaseEntity* owner = nullptr;
+    EntityId owner;
+    sf::Vector2f ownerPosition;
+    int ownerLevel = 0;
     EntityKind entityKind = EntityKind::Unknown;
-    const RampGeometry* activeRamp = nullptr;
-    const RampGeometry* rampMask = nullptr;
+    const Rendering::RenderRampGeometry* activeRamp = nullptr;
+    const Rendering::RenderRampGeometry* rampMask = nullptr;
     Rendering::RampMaskMode rampMaskMode =
         Rendering::RampMaskMode::None;
 };
@@ -51,7 +53,7 @@ void applyRampEntityPolicy(std::vector<BoundaryItem>& boundary)
         return;
     }
 
-    const BaseEntity* activeOwner = activeFound->owner;
+    const EntityId activeOwner = activeFound->owner;
     const float rampBoundaryY = activeFound->activeRamp->renderPivot.y;
 
     std::vector<std::size_t> participantSlots;
@@ -67,7 +69,7 @@ void applyRampEntityPolicy(std::vector<BoundaryItem>& boundary)
 
         participantSlots.push_back(index);
         if (item.owner != activeOwner &&
-            item.owner->transform().position.y > rampBoundaryY)
+            item.ownerPosition.y > rampBoundaryY)
         {
             belowRampPivot.push_back(item);
         }
@@ -148,6 +150,8 @@ RenderQueue LevelRenderComposer::compose(
                     nullptr,
                     item.parts,
                     item.owner,
+                    item.ownerPosition,
+                    item.ownerLevel,
                     item.entityKind,
                     item.activeRamp,
                     item.rampMask,
@@ -173,7 +177,9 @@ RenderQueue LevelRenderComposer::compose(
                     attachments != plan.wallAttachments.end()
                         ? attachments->second
                         : std::vector<EntityPartCommand>{},
-                    nullptr,
+                    {},
+                    {},
+                    0,
                     EntityKind::Unknown,
                 });
         }

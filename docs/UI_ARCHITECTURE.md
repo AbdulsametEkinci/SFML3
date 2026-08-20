@@ -43,8 +43,9 @@ the two stores themselves.
 
 `MainMenuScreen` composes visual definitions and button behavior.
 `ScreenUi` owns the logical 1280x720 UI view and routes pointer input to the
-active screen. `WorldUiRenderer` is currently a presentation adapter that
-reads entity state and draws world-space UI.
+active screen. `WorldUiRenderer` consumes `WorldUiViewModel`, an immutable
+per-frame projection, and draws world-space UI without reading the gameplay
+registry.
 
 ## Dependency rules
 
@@ -53,7 +54,7 @@ Allowed:
 ```text
 Application -> ScreenUi
 UI screen -> UI layout / widgets / assets
-WorldUi presentation adapter -> read-only entity state
+WorldUi renderer -> immutable WorldUiViewModel
 UI profile catalog -> EntityKind
 ```
 
@@ -127,9 +128,9 @@ side stores a pointer to the other.
   `SimulationPipeline`.
 - `WorldUiRenderer` still queries `EntityRegistry` directly instead of receiving
   a prepared world-UI view model.
-- `EntityPrefabCatalog` still contains physics and render authoring data in one
-  catalog. UI has been removed from it, but the other boundaries should be
-  handled in the later gameplay/ECS refactor.
+- Entity defaults are split into world, gameplay, physics, rendering, and UI
+  catalogs. The remaining cross-domain assembly in `EntityFactory` will move
+  behind the LDtk-to-runtime bootstrap boundary in the next refactor phase.
 - The remaining UI boundary work is to replace direct registry reads with
   immutable world-UI view models and to generalize typed UI actions when HUD
   gameplay actions are introduced.

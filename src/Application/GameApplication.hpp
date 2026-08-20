@@ -9,11 +9,15 @@
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/System/Clock.hpp>
 
+#include <filesystem>
+
 namespace Application
 {
 class GameApplication
 {
 public:
+    explicit GameApplication(std::filesystem::path mapPath);
+
     [[nodiscard]] int run();
 
 private:
@@ -32,5 +36,6 @@ private:
     UI::ScreenUi m_screenUi;
     sf::RenderWindow m_window;
     sf::Clock m_clock;
+    std::filesystem::path m_mapPath;
 };
 }

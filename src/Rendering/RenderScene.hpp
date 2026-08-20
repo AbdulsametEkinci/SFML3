@@ -1,8 +1,9 @@
 #pragma once
 
-#include "../World/EntityRegistry.hpp"
-#include "../Map/LdtkProjectSource.hpp"
-#include "../Map/MapRuntime.hpp"
+#include "../Entity/EntityKind.hpp"
+#include "../Entity/FacingComponent.hpp"
+#include "../World/EntityId.hpp"
+#include "../World/WorldGeometry.hpp"
 
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
@@ -58,7 +59,7 @@ struct TerrainTileVisual
 
 struct EntityVisual
 {
-    std::string instanceId;
+    EntityId entityId;
     EntityKind kind = EntityKind::Unknown;
     int tilesetUid = -1;
     sf::IntRect sourceRect;
@@ -69,9 +70,28 @@ struct EntityVisual
     EntityAnimationVisual animation;
 };
 
+// Presentation-only ramp data. Collision and traversal consume
+// RampTraversalGeometry from MapRuntime instead.
+struct RenderRampGeometry
+{
+    RampId id;
+    int lowerLevel = 0;
+    RampDirection direction = RampDirection::Right;
+    sf::Vector2f renderPivot;
+    LineSegment upperSide;
+    LineSegment lowerSide;
+    LineSegment lowerPortal;
+    LineSegment upperPortal;
+    LineSegment collisionLevelBoundary;
+    LineSegment backBarrier;
+    LineSegment frontBarrier;
+    std::vector<sf::Vector2f> renderOcclusionMask;
+    std::vector<GridCell> protectedUpperCells;
+};
+
 struct OnRampTileGroup
 {
-    std::string rampInstanceId;
+    RampId rampId;
     std::vector<TerrainTileVisual> tiles;
 };
 
@@ -82,22 +102,14 @@ struct RenderScene
     std::vector<TilesetAsset> tilesets;
     std::vector<TerrainTileVisual> tiles;
     std::vector<EntityVisual> entities;
-    std::vector<RampGeometry> ramps;
+    std::vector<RenderRampGeometry> ramps;
     std::vector<OnRampTileGroup> onRampTileGroups;
 
-    [[nodiscard]] const EntityVisual* findEntity(const std::string& instanceId) const;
-    [[nodiscard]] const RampGeometry* findRamp(
-        const std::string& instanceId) const;
+    [[nodiscard]] const EntityVisual* findEntity(EntityId entityId) const;
+    [[nodiscard]] const RenderRampGeometry* findRamp(
+        RampId rampId) const;
     [[nodiscard]] const OnRampTileGroup* findOnRampTiles(
-        const std::string& rampInstanceId) const;
+        RampId rampId) const;
 };
 
-class RenderSceneBuilder
-{
-public:
-    [[nodiscard]] bool build(
-        const LdtkProjectSource& source,
-        const MapRuntime& map,
-        RenderScene& outScene) const;
-};
 }

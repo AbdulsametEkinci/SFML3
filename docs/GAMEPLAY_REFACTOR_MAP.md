@@ -69,8 +69,63 @@ introduced only when a remaining variation or lifetime problem calls for it.
   debug rendering, and world UI query the components they require.
 - Gameplay facing and action timing are independent of animation playback;
   presentation only samples them to choose and flip frames.
-- The next slice is Phase 5, splitting gameplay/physics/presentation defaults
-  out of the combined `EntityPrefabCatalog`.
+- Phase 5 consumer-owned definition catalogs are implemented.
+- The combined `EntityPrefabCatalog` was removed. World archetype defaults,
+  movement, combat, collision, and entity visuals now live in their owning
+  subsystem catalogs.
+- `Hero` and `SceneEntity` subclasses were retired; `EntityFactory` composes
+  the requested components into a normal `BaseEntity` instance.
+- Combat target and effect selection are explicit profile data. The resolver
+  no longer contains a concrete `Lancer -> Hero` attacker/target branch.
+- Building candidate selection is isolated in `BuildingSystem`, while
+  `ActionSystem` handles only level overrides and attack starts.
+- Phase 6 LDtk authoring/runtime separation is implemented.
+- `LdtkWorldLoader` now produces `AuthoredWorldDto`; `WorldBootstrap` is the
+  only place that assigns `EntityId`/`RampId` and creates runtime world,
+  collision, and render outputs.
+- LDtk instance IDs and identifiers remain in authored entity/ramp DTOs. The
+  runtime `EntitySpawn`, registry, traversal state, and render queue use typed
+  IDs only; Hero follows the same spawn path as every other entity.
+- Ramp data is split into physics-owned `RampTraversalGeometry` and
+  presentation-owned `RenderRampGeometry`. The existing mask, OnRampP1, and
+  traversal behavior is preserved without sharing one catch-all structure.
+- Upper-level terrain topology is compiled once by
+  `TerrainCollisionBuilder`; collision runtime only queries the resulting
+  walkability grids.
+- Map selection is injected at the application boundary, and
+  `--validate-map [path]` now validates the complete authoring/bootstrap/render
+  translation pipeline.
+- Phase 7 narrow physics contracts and entity-independent ramp transitions
+  are implemented.
+- Physics consumes immutable `CollisionBodyView` values and explicit
+  `CollisionQuery` objects. `CollisionWorld` no longer receives an
+  `EntityRegistry` or any `BaseEntity`.
+- Position projection returns `CollisionProjection`; sub-stepped movement
+  returns `MovementResolution`, including the resulting `RampTransition`.
+  Physics never writes transform, level, motion, or ramp components.
+- `RampTraversalStateMachine` is now a pure transition calculator. Gameplay's
+  `CollisionBodyAdapter` is the single boundary that projects entity
+  components into physics inputs and applies accepted movement results.
+- Collision bodies carry an explicit ramp-corridor response capability rather
+  than making runtime policy decisions from `EntityKind` or a concrete entity
+  subclass.
+- The collision snapshot is synchronized after level overrides and every
+  accepted authored/external movement, preserving same-frame entity/entity
+  collision behavior.
+- Phase 8 immutable presentation snapshots are implemented.
+- `WorldSnapshotBuilder` is the single live-world-to-presentation boundary and
+  produces separate render, world-UI, debug, and camera read models in one
+  pass.
+- Rendering, world-space UI, F3 entity diagnostics, and camera tracking no
+  longer receive `EntityRegistry` or `BaseEntity`. Render-plan ownership uses
+  `EntityId` plus copied frame state; static render/map definitions remain
+  immutable scene inputs.
+- Phase 9 pattern/storage reassessment is complete. The measured current map
+  has 26 entities and 6 ramps, so a full ECS migration is deliberately
+  deferred until profiling or scale demonstrates a storage/query bottleneck.
+- The accepted choices, query audit, migration triggers, and future ECS path
+  are recorded in `docs/ECS_AND_PATTERN_DECISION.md`.
+- All nine phases in this separation-of-concerns plan are complete.
 
 ## Baseline architecture audit
 
@@ -518,6 +573,14 @@ The likely first useful patterns are Command for intent, explicit State for
 actions/ramp traversal, Factory/Builder for bootstrap, and Flyweight for
 immutable presentation data. They are consequences of the boundaries above,
 not the boundary design itself.
+
+Decision: retain the current registry/component aggregate storage. The
+request vocabulary remains data-only intents because systems own validation
+and execution; a classic executable Command hierarchy currently has no undo,
+history, or interchangeable execution requirement to justify it. State,
+Factory/Builder, and Flyweight are retained where the concrete variation and
+ownership warrant them. See `ECS_AND_PATTERN_DECISION.md` for the query audit
+and the conditions that would reopen an ECS migration.
 
 ## Recommended commit sequence
 

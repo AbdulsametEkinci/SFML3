@@ -10,7 +10,7 @@
 namespace
 {
 bool isRampCell(
-    const RampGeometry& ramp,
+    const RampTraversalGeometry& ramp,
     int cellX,
     int cellY,
     int gridSize)
@@ -51,27 +51,29 @@ TerrainCollisionPolicy::TerrainCollisionPolicy(
 }
 
 bool TerrainCollisionPolicy::allowsAtLevel(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f position,
     int levelIndex,
-    const RampGeometry* rampOverride) const
+    const RampTraversalGeometry* rampOverride) const
 {
     return !pushOutAtLevel(
-        entity,
+        body,
         levelIndex,
         rampOverride,
         position);
 }
 
 bool TerrainCollisionPolicy::pushOutAtLevel(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     int levelIndex,
-    const RampGeometry* rampOverride,
+    const RampTraversalGeometry* rampOverride,
     sf::Vector2f& position) const
 {
     const TerrainCollisionGrid* level = m_terrain.findLevel(levelIndex);
-    const std::optional<EllipseCollider>& collider =
-        entity.collision().ellipse;
+    const EllipseCollider* collider =
+        body.collision && body.collision->ellipse
+            ? &*body.collision->ellipse
+            : nullptr;
     if (!level || !collider || level->gridSize <= 0)
     {
         return true;

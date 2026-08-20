@@ -1,43 +1,47 @@
 #include "GameManager.hpp"
 
+#include "../Bootstrap/WorldBootstrap.hpp"
 #include "../Map/LdtkWorldLoader.hpp"
+#include "../Presentation/WorldSnapshotBuilder.hpp"
 
 #include <iostream>
-#include <optional>
 #include <utility>
 
-bool GameManager::initialize()
+bool GameManager::initialize(const std::filesystem::path& mapPath)
 {
     m_loaded = false;
     m_animationTime = 0.0f;
+    m_snapshot = {};
     LdtkProjectSource projectSource;
     if (!LdtkProjectLoader{}.loadFromFile(
-            "Assets/map.ldtk",
+            mapPath.string(),
             projectSource))
     {
         return false;
     }
 
-    MapRuntime map;
-    HeroSpawn heroSpawn;
-    if (!LdtkWorldLoader{}.build(projectSource, map, heroSpawn))
+    AuthoredWorldDto authored;
+    if (!LdtkWorldLoader{}.build(
+            std::move(projectSource),
+            authored))
     {
         return false;
     }
 
-    Rendering::RenderScene renderScene;
-    if (!Rendering::RenderSceneBuilder{}.build(
-            projectSource,
-            map,
-            renderScene))
+    Bootstrap::WorldBootstrapResult bootstrap;
+    if (!Bootstrap::WorldBootstrap{}.build(
+            std::move(authored),
+            bootstrap))
     {
         return false;
     }
-    if (!m_session.initialize(std::move(map), heroSpawn))
+    if (!m_session.initialize(
+            std::move(bootstrap.world),
+            std::move(bootstrap.terrainCollision)))
     {
         return false;
     }
-    if (!m_renderer.initialize(std::move(renderScene)))
+    if (!m_renderer.initialize(std::move(bootstrap.renderScene)))
     {
         return false;
     }
@@ -47,6 +51,7 @@ bool GameManager::initialize()
     }
 
     m_loaded = true;
+    rebuildSnapshot();
     return true;
 }
 
@@ -65,6 +70,7 @@ void GameManager::update(float dt, const Input::InputSnapshot& input)
     }
     m_animationTime += dt;
     m_session.update(dt, input);
+    rebuildSnapshot();
 }
 
 void GameManager::render(sf::RenderTarget& target) const
@@ -72,11 +78,15 @@ void GameManager::render(sf::RenderTarget& target) const
     if (m_loaded)
     {
         const World::GameWorld& world = m_session.world();
-        m_renderer.draw(target, world.entities(), m_animationTime);
-        m_worldUiRenderer.draw(target, world.entities());
+        m_renderer.draw(target, m_snapshot.render, m_animationTime);
+        m_worldUiRenderer.draw(target, m_snapshot.worldUi);
         if (m_showDebug)
         {
-            m_debugRenderer.draw(target, world.map(), world.entities());
+            m_debugRenderer.draw(
+                target,
+                world.map(),
+                m_renderer.scene(),
+                m_snapshot.debug);
         }
     }
 }
@@ -97,15 +107,14 @@ int GameManager::scenePixelHeight() const
                      m_session.world().map().gridSize;
 }
 
-sf::Vector2f GameManager::cameraFocusPosition() const
+const Presentation::CameraTarget& GameManager::cameraTarget() const
 {
-    if (const std::optional<sf::Vector2f> position =
-            m_session.controlledPosition(Gameplay::ControlSlot::Primary))
-    {
-        return *position;
-    }
-    return {
-        static_cast<float>(scenePixelWidth()) * 0.5f,
-        static_cast<float>(scenePixelHeight()) * 0.5f,
-    };
+    return m_snapshot.camera;
+}
+
+void GameManager::rebuildSnapshot()
+{
+    m_snapshot = Presentation::WorldSnapshotBuilder{}.build(
+        m_session.world(),
+        m_session.controlledEntity(Gameplay::ControlSlot::Primary));
 }

@@ -3,14 +3,14 @@
 #include "RampGeometryQueries.hpp"
 
 RampCollisionPolicy::RampCollisionPolicy(
-    const std::vector<RampGeometry>& ramps)
+    const std::vector<RampTraversalGeometry>& ramps)
     : m_ramps(ramps)
 {
 }
 
 int RampCollisionPolicy::collisionLevelForPosition(
     sf::Vector2f entityPivot,
-    const RampGeometry& ramp) const
+    const RampTraversalGeometry& ramp) const
 {
     const float boundaryX =
         RampGeometryQueries::midpoint(ramp.collisionLevelBoundary).x;
@@ -21,42 +21,42 @@ int RampCollisionPolicy::collisionLevelForPosition(
     return ramp.lowerLevel + (upperSide ? 1 : 0);
 }
 
-int RampCollisionPolicy::collisionLevelForEntity(
-    const BaseEntity& entity,
-    const RampGeometry* activeRamp) const
+int RampCollisionPolicy::collisionLevelForBody(
+    const CollisionBodyView& body,
+    const RampTraversalGeometry* activeRamp) const
 {
     if (!activeRamp)
     {
-        return entity.level().current;
+        return body.level;
     }
 
     return collisionLevelForPosition(
-        entity.transform().position,
+        body.position,
         *activeRamp);
 }
 
 bool RampCollisionPolicy::allowsPosition(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f position,
-    const RampGeometry& ramp) const
+    const RampTraversalGeometry& ramp) const
 {
-    return !pushOutOfSides(entity, ramp, position);
+    return !pushOutOfSides(body, ramp, position);
 }
 
 bool RampCollisionPolicy::pushOutOfSides(
-    const BaseEntity& entity,
-    const RampGeometry& ramp,
+    const CollisionBodyView& body,
+    const RampTraversalGeometry& ramp,
     sf::Vector2f& position) const
 {
-    if (!entity.collision().ellipse)
+    if (!body.collision || !body.collision->ellipse)
     {
         return false;
     }
 
     bool corrected = false;
-    sf::Vector2f center = entity.collision().ellipse->centerAt(position);
+    sf::Vector2f center = body.collision->ellipse->centerAt(position);
     const sf::Vector2f radii =
-        entity.collision().ellipse->size * 0.5f;
+        body.collision->ellipse->size * 0.5f;
     const sf::Vector2f corridorCenter =
         (RampGeometryQueries::midpoint(ramp.upperSide) +
          RampGeometryQueries::midpoint(ramp.lowerSide)) *
@@ -79,48 +79,47 @@ bool RampCollisionPolicy::pushOutOfSides(
 }
 
 bool RampCollisionPolicy::isInsideObstacleOverrideArea(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f position,
-    const RampGeometry& ramp) const
+    const RampTraversalGeometry& ramp) const
 {
-    if (!entity.collision().ellipse)
+    if (!body.collision || !body.collision->ellipse)
     {
         return false;
     }
 
     const sf::Vector2f center =
-        entity.collision().ellipse->centerAt(position);
+        body.collision->ellipse->centerAt(position);
     return RampGeometryQueries::containsOverridePoint(ramp, center);
 }
 
 bool RampCollisionPolicy::hitsGroundBarrier(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f position) const
 {
-    return pushOutOfGroundBarriers(entity, position);
+    return pushOutOfGroundBarriers(body, position);
 }
 
 bool RampCollisionPolicy::pushOutOfGroundBarriers(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f& position) const
 {
-    if (!entity.collision().ellipse ||
-        entity.rampTraversal().activeRampId)
+    if (!body.collision || !body.collision->ellipse ||
+        body.activeRampId)
     {
         return false;
     }
 
     bool corrected = false;
     sf::Vector2f center =
-        entity.collision().ellipse->centerAt(position);
+        body.collision->ellipse->centerAt(position);
     const sf::Vector2f previousCenter =
-        entity.collision().ellipse->centerAt(
-            entity.transform().position);
+        body.collision->ellipse->centerAt(body.position);
     const sf::Vector2f radii =
-        entity.collision().ellipse->size * 0.5f;
-    for (const RampGeometry& ramp : m_ramps)
+        body.collision->ellipse->size * 0.5f;
+    for (const RampTraversalGeometry& ramp : m_ramps)
     {
-        if (entity.level().current != ramp.lowerLevel)
+        if (body.level != ramp.lowerLevel)
         {
             continue;
         }

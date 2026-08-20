@@ -2,6 +2,7 @@
 
 #include "RenderScene.hpp"
 #include "../Map/MapRuntime.hpp"
+#include "../Presentation/WorldSnapshot.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
@@ -15,6 +16,7 @@ public:
     void draw(
         sf::RenderTarget& target,
         const MapRuntime& map,
-        const EntityRegistry& entities) const;
+        const RenderScene& scene,
+        const Presentation::WorldDebugSnapshot& snapshot) const;
 };
 }

@@ -1,7 +1,7 @@
 #include "AttackResolver.hpp"
 #include "InteractionAreaQueries.hpp"
 
-#include "../Entity/EntityProfile.hpp"
+#include "../Entity/AttackComponent.hpp"
 #include "../Physics/CollisionGeometryQueries.hpp"
 #include "../Physics/CollisionWorld.hpp"
 
@@ -180,24 +180,23 @@ AttackResolver::AttackResolver(
 {
 }
 
-void AttackResolver::resolve(BaseEntity& attacker) const
+void AttackResolver::resolve(
+    EntityId attackerId,
+    BaseEntity& attacker) const
 {
-    // The first combat rule is intentionally narrow: only the Lancer can
-    // displace the Hero. Additional target filters belong here, not in the
-    // input or animation systems.
-    if (attacker.identity().kind != EntityKind::Lancer)
-    {
-        return;
-    }
-
     const std::optional<AttackComponent>& attackComponent =
         attacker.attack();
-    if (!attackComponent ||
-        attackComponent->profile.knockbackDuration <= 0.0f)
+    if (!attackComponent)
     {
         return;
     }
     const AttackProfile& attack = attackComponent->profile;
+    if (!attack.target.entityKind ||
+        attack.effect.kind != AttackEffectKind::Knockback ||
+        attack.effect.duration <= 0.0f)
+    {
+        return;
+    }
 
     const sf::Vector2f attackCenter =
         attacker.transform().position + attack.area.localCenter;
@@ -206,13 +205,13 @@ void AttackResolver::resolve(BaseEntity& attacker) const
             attack,
             attacker.action());
     const int attackerLevel =
-        m_collisionWorld.collisionLevelForEntity(attacker);
+        m_collisionWorld.collisionLevel(attackerId);
     for (const EntityRegistry::Record& record : m_entities.records())
     {
         BaseEntity* target = record.entity.get();
         if (!target || target == &attacker ||
-            target->identity().kind != EntityKind::Hero ||
-            m_collisionWorld.collisionLevelForEntity(*target) !=
+            target->identity().kind != *attack.target.entityKind ||
+            m_collisionWorld.collisionLevel(record.id) !=
                 attackerLevel ||
             !target->interaction())
         {
@@ -251,12 +250,11 @@ void AttackResolver::resolve(BaseEntity& attacker) const
             const float distanceSquared =
                 correction->x * correction->x +
                 correction->y * correction->y;
-            if (attack.knockbackDuration > 0.0f &&
-                distanceSquared > minimumDistanceSquared)
+            if (distanceSquared > minimumDistanceSquared)
             {
                 target->knockback().emplace(
                     *correction,
-                    attack.knockbackDuration);
+                    attack.effect.duration);
             }
         }
     }

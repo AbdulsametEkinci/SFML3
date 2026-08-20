@@ -1,5 +1,7 @@
 #include "MovementSystem.hpp"
 
+#include "CollisionBodyAdapter.hpp"
+
 #include <cmath>
 
 namespace
@@ -14,8 +16,9 @@ sf::Vector2f clampDirection(sf::Vector2f direction)
 
 namespace Gameplay
 {
-MovementSystem::MovementSystem(const CollisionWorld& collisionWorld)
-    : m_movementResolver(collisionWorld)
+MovementSystem::MovementSystem(CollisionWorld& collisionWorld)
+    : m_collisionWorld(collisionWorld),
+      m_movementResolver(collisionWorld)
 {
 }
 
@@ -58,7 +61,18 @@ void MovementSystem::apply(
         if (dt > 0.0f &&
             (velocity.x != 0.0f || velocity.y != 0.0f))
         {
-            (void)m_movementResolver.move(*actor, velocity, dt);
+            const MovementResolution resolution =
+                m_movementResolver.move(
+                    CollisionBodyAdapter::fromEntity(
+                        movement->actor,
+                        *actor),
+                    velocity,
+                    dt);
+            CollisionBodyAdapter::applyMovement(resolution, *actor);
+            m_collisionWorld.updateBody(
+                CollisionBodyAdapter::fromEntity(
+                    movement->actor,
+                    *actor));
         }
     }
 }

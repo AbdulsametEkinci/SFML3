@@ -22,7 +22,9 @@ struct TerrainCollisionGrid
 class TerrainCollisionMap
 {
 public:
-    void build(const MapRuntime& map);
+    TerrainCollisionMap() = default;
+    explicit TerrainCollisionMap(
+        std::vector<TerrainCollisionGrid> levels);
 
     [[nodiscard]] const TerrainCollisionGrid* findLevel(int level) const;
 

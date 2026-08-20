@@ -3,22 +3,22 @@
 #include "CollisionGeometryQueries.hpp"
 
 EntityCollisionPolicy::EntityCollisionPolicy(
-    const EntityRegistry& entities,
+    const std::vector<CollisionBodyView>& bodies,
     const RampTraversalSystem& rampTraversal)
-    : m_entities(entities),
+    : m_bodies(bodies),
       m_rampTraversal(rampTraversal)
 {
 }
 
 bool EntityCollisionPolicy::overlapsAtLevel(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f position,
     int level,
     bool rampOverridesObstacles,
-    const RampGeometry* movementRamp) const
+    const RampTraversalGeometry* movementRamp) const
 {
     return pushOutAtLevel(
-        entity,
+        body,
         level,
         rampOverridesObstacles,
         movementRamp,
@@ -26,46 +26,44 @@ bool EntityCollisionPolicy::overlapsAtLevel(
 }
 
 bool EntityCollisionPolicy::pushOutAtLevel(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     int level,
     bool rampOverridesObstacles,
-    const RampGeometry* movementRamp,
+    const RampTraversalGeometry* movementRamp,
     sf::Vector2f& position) const
 {
-    const std::optional<EllipseCollider>& collider =
-        entity.collision().ellipse;
-    if (!collider)
+    if (!body.collision || !body.collision->ellipse)
     {
         return false;
     }
+    const EllipseCollider& collider = *body.collision->ellipse;
 
     bool corrected = false;
-    sf::Vector2f center = collider->centerAt(position);
-    const sf::Vector2f radii = collider->size * 0.5f;
-    for (const EntityRegistry::Record& record : m_entities.records())
+    sf::Vector2f center = collider.centerAt(position);
+    const sf::Vector2f radii = collider.size * 0.5f;
+    for (const CollisionBodyView& candidate : m_bodies)
     {
-        const BaseEntity* candidate = record.entity.get();
-        if (!candidate || candidate == &entity ||
-            (!candidate->collision().ellipse &&
-             !candidate->collision().tileMask))
+        if (candidate.id == body.id || !candidate.collision ||
+            (!candidate.collision->ellipse &&
+             !candidate.collision->tileMask))
         {
             continue;
         }
 
         const bool sharesMovementRamp =
             movementRamp &&
-            entity.motion() && entity.motion()->speed > 0.0f &&
-            candidate->motion() && candidate->motion()->speed > 0.0f &&
-            candidate->rampTraversal().activeRampId &&
-            *candidate->rampTraversal().activeRampId ==
-                movementRamp->instanceId;
+            body.canShareRampCorridor &&
+            candidate.canShareRampCorridor &&
+            candidate.activeRampId &&
+            *candidate.activeRampId ==
+                movementRamp->id;
 
         if (rampOverridesObstacles && movementRamp)
         {
             const bool candidateInsideOverride =
                 m_rampTraversal.isInsideObstacleOverrideArea(
-                    *candidate,
-                    candidate->transform().position,
+                    candidate,
+                    candidate.position,
                     *movementRamp);
             if (!sharesMovementRamp && candidateInsideOverride)
             {
@@ -73,11 +71,11 @@ bool EntityCollisionPolicy::pushOutAtLevel(
             }
         }
 
-        const RampGeometry* candidateRamp =
-            m_rampTraversal.activeRampForEntity(*candidate);
+        const RampTraversalGeometry* candidateRamp =
+            m_rampTraversal.activeRampForBody(candidate);
         if (!sharesMovementRamp && candidateRamp &&
             m_rampTraversal.isInsideObstacleOverrideArea(
-                entity,
+                body,
                 position,
                 *candidateRamp))
         {
@@ -85,20 +83,20 @@ bool EntityCollisionPolicy::pushOutAtLevel(
         }
 
         if (!sharesMovementRamp &&
-            m_rampTraversal.collisionLevelForEntity(*candidate) != level)
+            m_rampTraversal.collisionLevelForBody(candidate) != level)
         {
             continue;
         }
 
-        if (candidate->collision().ellipse)
+        if (candidate.collision->ellipse)
         {
             const EllipseCollider& other =
-                *candidate->collision().ellipse;
+                *candidate.collision->ellipse;
             if (const std::optional<sf::Vector2f> correction =
                     CollisionGeometryQueries::pushEllipseOutOfEllipse(
                         center,
                         radii,
-                        other.centerAt(candidate->transform().position),
+                        other.centerAt(candidate.position),
                         other.size * 0.5f))
             {
                 position += *correction;
@@ -107,10 +105,10 @@ bool EntityCollisionPolicy::pushOutAtLevel(
             }
         }
 
-        if (candidate->collision().tileMask)
+        if (candidate.collision->tileMask)
         {
             for (const RectangleCollider& cell :
-                 candidate->collision().tileMask->cells)
+                 candidate.collision->tileMask->cells)
             {
                 if (const std::optional<sf::Vector2f> correction =
                         CollisionGeometryQueries::
@@ -118,7 +116,7 @@ bool EntityCollisionPolicy::pushOutAtLevel(
                                 center,
                                 radii,
                                 cell.boundsAt(
-                                    candidate->transform().position)))
+                                    candidate.position)))
                 {
                     position += *correction;
                     center += *correction;

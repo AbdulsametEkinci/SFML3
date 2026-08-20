@@ -1,84 +1,84 @@
 #include "RampTraversalSystem.hpp"
 
 RampTraversalSystem::RampTraversalSystem(
-    const std::vector<RampGeometry>& ramps)
+    const std::vector<RampTraversalGeometry>& ramps)
     : m_stateMachine(ramps),
       m_collisionPolicy(ramps)
 {
 }
 
-const RampGeometry* RampTraversalSystem::rampForMove(
-    const BaseEntity& entity,
+const RampTraversalGeometry* RampTraversalSystem::rampForMove(
+    const CollisionBodyView& body,
     sf::Vector2f candidatePosition) const
 {
-    return m_stateMachine.rampForMove(entity, candidatePosition);
+    return m_stateMachine.rampForMove(body, candidatePosition);
 }
 
 int RampTraversalSystem::collisionLevelForPosition(
     sf::Vector2f entityPivot,
-    const RampGeometry& ramp) const
+    const RampTraversalGeometry& ramp) const
 {
     return m_collisionPolicy.collisionLevelForPosition(entityPivot, ramp);
 }
 
-int RampTraversalSystem::collisionLevelForEntity(
-    const BaseEntity& entity) const
+int RampTraversalSystem::collisionLevelForBody(
+    const CollisionBodyView& body) const
 {
-    return m_collisionPolicy.collisionLevelForEntity(
-        entity,
-        m_stateMachine.activeRampForEntity(entity));
+    return m_collisionPolicy.collisionLevelForBody(
+        body,
+        m_stateMachine.activeRampForBody(body));
 }
 
-const RampGeometry* RampTraversalSystem::activeRampForEntity(
-    const BaseEntity& entity) const
+const RampTraversalGeometry* RampTraversalSystem::activeRampForBody(
+    const CollisionBodyView& body) const
 {
-    return m_stateMachine.activeRampForEntity(entity);
+    return m_stateMachine.activeRampForBody(body);
 }
 
 bool RampTraversalSystem::allowsPosition(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f position,
-    const RampGeometry& ramp) const
+    const RampTraversalGeometry& ramp) const
 {
-    return m_collisionPolicy.allowsPosition(entity, position, ramp);
+    return m_collisionPolicy.allowsPosition(body, position, ramp);
 }
 
 bool RampTraversalSystem::pushOutOfSides(
-    const BaseEntity& entity,
-    const RampGeometry& ramp,
+    const CollisionBodyView& body,
+    const RampTraversalGeometry& ramp,
     sf::Vector2f& position) const
 {
-    return m_collisionPolicy.pushOutOfSides(entity, ramp, position);
+    return m_collisionPolicy.pushOutOfSides(body, ramp, position);
 }
 
 bool RampTraversalSystem::isInsideObstacleOverrideArea(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f position,
-    const RampGeometry& ramp) const
+    const RampTraversalGeometry& ramp) const
 {
     return m_collisionPolicy.isInsideObstacleOverrideArea(
-        entity,
+        body,
         position,
         ramp);
 }
 
 bool RampTraversalSystem::hitsGroundBarrier(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f position) const
 {
-    return m_collisionPolicy.hitsGroundBarrier(entity, position);
+    return m_collisionPolicy.hitsGroundBarrier(body, position);
 }
 
 bool RampTraversalSystem::pushOutOfGroundBarriers(
-    const BaseEntity& entity,
+    const CollisionBodyView& body,
     sf::Vector2f& position) const
 {
-    return m_collisionPolicy.pushOutOfGroundBarriers(entity, position);
+    return m_collisionPolicy.pushOutOfGroundBarriers(body, position);
 }
 
-void RampTraversalSystem::positionAccepted(
-    BaseEntity& entity,
-    sf::Vector2f previousPosition) const
+RampTransition RampTraversalSystem::transitionAfterAccepted(
+    const CollisionBodyView& body,
+    sf::Vector2f acceptedPosition) const
 {
-    m_stateMachine.positionAccepted(entity, previousPosition);
+    return m_stateMachine.transitionAfterAccepted(body, acceptedPosition);
 }

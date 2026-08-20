@@ -1,7 +1,6 @@
 #include "WorldDebugRenderer.hpp"
 
 #include "ShorelineFoamBuilder.hpp"
-#include "../Entity/EntityProfile.hpp"
 
 #include <SFML/Graphics/CircleShape.hpp>
 #include <SFML/Graphics/ConvexShape.hpp>
@@ -54,20 +53,13 @@ void drawPoint(
 
 void drawAttackArea(
     sf::RenderTarget& target,
-    const BaseEntity& entity)
+    const Presentation::DebugEntityState& entity)
 {
-    if (entity.action().state() != ActionState::Attacking)
+    if (!entity.attack)
     {
         return;
     }
-
-    const std::optional<AttackComponent>& attackComponent =
-        entity.attack();
-    if (!attackComponent)
-    {
-        return;
-    }
-    const AttackProfile& attack = attackComponent->profile;
+    const AttackProfile& attack = entity.attack->profile;
     if (attack.area.radii.x <= 0.0f ||
         attack.area.radii.y <= 0.0f)
     {
@@ -75,7 +67,7 @@ void drawAttackArea(
     }
 
     const sf::Vector2f center =
-        entity.transform().position + attack.area.localCenter;
+        entity.position + attack.area.localCenter;
     if (attack.area.shape == AttackAreaShape::Ellipse)
     {
         sf::CircleShape ellipse(attack.area.radii.x, 48);
@@ -98,9 +90,7 @@ void drawAttackArea(
     {
         constexpr std::size_t arcSegments = 32;
         constexpr float pi = 3.14159265358979323846f;
-        const sf::Vector2f direction = attackDirectionVector(
-            attack,
-            entity.action());
+        const sf::Vector2f direction = entity.attack->direction;
         const float centerAngle = std::atan2(direction.y, direction.x);
         const float halfSectorAngle =
             std::max(attack.area.sweepDegrees, 0.0f) *
@@ -137,24 +127,24 @@ void drawAttackArea(
 
 void drawEntityCollider(
     sf::RenderTarget& target,
-    const BaseEntity& entity)
+    const Presentation::DebugEntityState& entity)
 {
-    if (entity.collision().ellipse)
+    if (entity.collision.ellipse)
     {
-        const EllipseCollider& collider = *entity.collision().ellipse;
+        const EllipseCollider& collider = *entity.collision.ellipse;
         const sf::FloatRect bounds =
-            collider.boundsAt(entity.transform().position);
+            collider.boundsAt(entity.position);
         const float diameter = std::max(bounds.size.x, bounds.size.y);
         if (diameter > 0.0f)
         {
             const sf::Color color =
-                                        entity.rampTraversal().activeRampId
-                                        ? activeColliderColor
-                                        : colliderColor;
+                entity.activeRampId
+                    ? activeColliderColor
+                    : colliderColor;
             sf::CircleShape ellipse(diameter * 0.5f, 40);
             ellipse.setOrigin({diameter * 0.5f, diameter * 0.5f});
             ellipse.setPosition(
-                collider.centerAt(entity.transform().position));
+                collider.centerAt(entity.position));
             ellipse.setScale(
                 {bounds.size.x / diameter, bounds.size.y / diameter});
             ellipse.setFillColor(
@@ -164,18 +154,18 @@ void drawEntityCollider(
             target.draw(ellipse);
             drawPoint(
                 target,
-                collider.centerAt(entity.transform().position),
+                collider.centerAt(entity.position),
                 color);
         }
     }
 
-    if (entity.collision().tileMask)
+    if (entity.collision.tileMask)
     {
         for (const RectangleCollider& cell :
-             entity.collision().tileMask->cells)
+             entity.collision.tileMask->cells)
         {
             const sf::FloatRect bounds =
-                cell.boundsAt(entity.transform().position);
+                cell.boundsAt(entity.position);
             sf::RectangleShape rectangle(bounds.size);
             rectangle.setPosition(bounds.position);
             rectangle.setFillColor(
@@ -190,17 +180,17 @@ void drawEntityCollider(
         }
         drawPoint(
             target,
-            entity.transform().position,
+            entity.position,
             tileMaskColliderColor);
     }
 
-    if (entity.interaction())
+    if (entity.interaction)
     {
         for (const RectangleCollider& cell :
-             entity.interaction()->cells)
+             entity.interaction->cells)
         {
             const sf::FloatRect bounds =
-                cell.boundsAt(entity.transform().position);
+                cell.boundsAt(entity.position);
             sf::RectangleShape rectangle(bounds.size);
             rectangle.setPosition(bounds.position);
             rectangle.setFillColor(
@@ -221,7 +211,7 @@ void drawEntityCollider(
 
 void drawRamp(
     sf::RenderTarget& target,
-    const RampGeometry& ramp,
+    const Rendering::RenderRampGeometry& ramp,
     int gridSize)
 {
     if (ramp.renderOcclusionMask.size() >= 3)
@@ -351,7 +341,8 @@ namespace Rendering
 void WorldDebugRenderer::draw(
     sf::RenderTarget& target,
     const MapRuntime& map,
-    const EntityRegistry& entities) const
+    const RenderScene& scene,
+    const Presentation::WorldDebugSnapshot& snapshot) const
 {
     for (const ShorelineEdgeCell& edge :
          ShorelineFoamBuilder{}.findEdgeCells(map))
@@ -359,17 +350,14 @@ void WorldDebugRenderer::draw(
         drawFoamEdge(target, edge, map.gridSize);
     }
 
-    for (const RampGeometry& ramp : map.ramps)
+    for (const RenderRampGeometry& ramp : scene.ramps)
     {
         drawRamp(target, ramp, map.gridSize);
     }
 
-    for (const EntityRegistry::Record& actor : entities.records())
+    for (const Presentation::DebugEntityState& actor : snapshot.entities)
     {
-        if (actor.entity)
-        {
-            drawEntityCollider(target, *actor.entity);
-        }
+        drawEntityCollider(target, actor);
     }
 }
 }

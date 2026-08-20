@@ -13,7 +13,7 @@ public:
         const CollisionWorld& collisionWorld,
         const EntityRegistry& entities);
 
-    void resolve(BaseEntity& attacker) const;
+    void resolve(EntityId attackerId, BaseEntity& attacker) const;
 
 private:
     const CollisionWorld& m_collisionWorld;

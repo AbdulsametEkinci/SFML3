@@ -6,40 +6,41 @@
 class RampTraversalSystem
 {
 public:
-    explicit RampTraversalSystem(const std::vector<RampGeometry>& ramps);
+    explicit RampTraversalSystem(
+        const std::vector<RampTraversalGeometry>& ramps);
 
-    [[nodiscard]] const RampGeometry* rampForMove(
-        const BaseEntity& entity,
+    [[nodiscard]] const RampTraversalGeometry* rampForMove(
+        const CollisionBodyView& body,
         sf::Vector2f candidatePosition) const;
     [[nodiscard]] int collisionLevelForPosition(
         sf::Vector2f entityPivot,
-        const RampGeometry& ramp) const;
-    [[nodiscard]] int collisionLevelForEntity(
-        const BaseEntity& entity) const;
-    [[nodiscard]] const RampGeometry* activeRampForEntity(
-        const BaseEntity& entity) const;
+        const RampTraversalGeometry& ramp) const;
+    [[nodiscard]] int collisionLevelForBody(
+        const CollisionBodyView& body) const;
+    [[nodiscard]] const RampTraversalGeometry* activeRampForBody(
+        const CollisionBodyView& body) const;
     [[nodiscard]] bool allowsPosition(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         sf::Vector2f position,
-        const RampGeometry& ramp) const;
+        const RampTraversalGeometry& ramp) const;
     bool pushOutOfSides(
-        const BaseEntity& entity,
-        const RampGeometry& ramp,
+        const CollisionBodyView& body,
+        const RampTraversalGeometry& ramp,
         sf::Vector2f& position) const;
     [[nodiscard]] bool isInsideObstacleOverrideArea(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         sf::Vector2f position,
-        const RampGeometry& ramp) const;
+        const RampTraversalGeometry& ramp) const;
     [[nodiscard]] bool hitsGroundBarrier(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         sf::Vector2f position) const;
     bool pushOutOfGroundBarriers(
-        const BaseEntity& entity,
+        const CollisionBodyView& body,
         sf::Vector2f& position) const;
 
-    void positionAccepted(
-        BaseEntity& entity,
-        sf::Vector2f previousPosition) const;
+    [[nodiscard]] RampTransition transitionAfterAccepted(
+        const CollisionBodyView& body,
+        sf::Vector2f acceptedPosition) const;
 
 private:
     RampTraversalStateMachine m_stateMachine;

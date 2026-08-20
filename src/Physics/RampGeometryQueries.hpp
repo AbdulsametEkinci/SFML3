@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Map/MapRuntime.hpp"
+#include "../World/WorldGeometry.hpp"
 
 #include <optional>
 
@@ -9,11 +9,11 @@ namespace RampGeometryQueries
 [[nodiscard]] sf::Vector2f midpoint(const LineSegment& segment);
 
 [[nodiscard]] bool containsCorridorPoint(
-    const RampGeometry& ramp,
+    const RampTraversalGeometry& ramp,
     sf::Vector2f point);
 
 [[nodiscard]] bool containsOverridePoint(
-    const RampGeometry& ramp,
+    const RampTraversalGeometry& ramp,
     sf::Vector2f point);
 
 [[nodiscard]] bool crossesInto(

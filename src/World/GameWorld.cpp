@@ -10,25 +10,18 @@ namespace World
 {
 bool GameWorld::initialize(
     MapRuntime map,
-    const HeroSpawn& heroSpawn)
+    TerrainCollisionMap terrainCollision)
 {
     m_entities.clear();
     m_map = std::move(map);
-    m_terrainCollision.build(m_map);
-
-    std::unique_ptr<Hero> hero = EntityFactory::createHero(heroSpawn);
-    if (!hero ||
-        !m_entities.add(std::move(hero), heroSpawn.instanceId))
-    {
-        return false;
-    }
+    m_terrainCollision = std::move(terrainCollision);
 
     for (const EntitySpawn& spawn : m_map.entitySpawns)
     {
-        std::unique_ptr<SceneEntity> entity =
+        std::unique_ptr<BaseEntity> entity =
             EntityFactory::createEntity(spawn);
         if (!entity ||
-            !m_entities.add(std::move(entity), spawn.instanceId))
+            !m_entities.add(spawn.id, std::move(entity)))
         {
             return false;
         }

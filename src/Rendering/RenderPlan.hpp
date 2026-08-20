@@ -3,7 +3,6 @@
 #include "RenderQueue.hpp"
 
 #include <map>
-#include <string>
 #include <vector>
 
 namespace Rendering
@@ -14,10 +13,12 @@ struct PlannedEntityRenderItem
     float sortY = 0.0f;
     std::size_t stableOrder = 0;
     std::vector<EntityPartCommand> parts;
-    const BaseEntity* owner = nullptr;
+    EntityId owner;
+    sf::Vector2f ownerPosition;
+    int ownerLevel = 0;
     EntityKind entityKind = EntityKind::Unknown;
-    const RampGeometry* activeRamp = nullptr;
-    const RampGeometry* rampMask = nullptr;
+    const RenderRampGeometry* activeRamp = nullptr;
+    const RenderRampGeometry* rampMask = nullptr;
     RampMaskMode rampMaskMode = RampMaskMode::None;
     bool rampMaskEligible = true;
 };
@@ -30,6 +31,6 @@ struct RenderPlan
 {
     std::vector<PlannedEntityRenderItem> entityItems;
     WallAttachmentMap wallAttachments;
-    std::vector<std::string> unresolvedActors;
+    std::vector<EntityId> unresolvedActors;
 };
 }
