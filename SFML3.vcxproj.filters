@@ -92,6 +92,7 @@
     <ClCompile Include="src\Rendering\RenderScene.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\ShorelineFoamBuilder.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\SpritePartition.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\WorldCamera.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\WorldRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\UI\EntityUiProfile.cpp"><Filter>Source Files\UI</Filter></ClCompile>
@@ -142,6 +143,7 @@
     <ClInclude Include="src\Rendering\RenderScene.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\ShorelineFoamBuilder.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\SpritePartition.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\WorldCamera.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\WorldRenderer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\UI\EntityUiProfile.hpp"><Filter>Header Files\UI</Filter></ClInclude>

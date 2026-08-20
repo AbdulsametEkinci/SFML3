@@ -287,6 +287,18 @@ int GameManager::scenePixelHeight() const
                : m_map.height * m_map.gridSize;
 }
 
+sf::Vector2f GameManager::cameraFocusPosition() const
+{
+    if (m_hero)
+    {
+        return m_hero->getPosition();
+    }
+    return {
+        static_cast<float>(scenePixelWidth()) * 0.5f,
+        static_cast<float>(scenePixelHeight()) * 0.5f,
+    };
+}
+
 void GameManager::setHeroLevel(int level)
 {
     if (!m_hero || level < 0 || level >= static_cast<int>(m_map.levels.size()))

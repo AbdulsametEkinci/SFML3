@@ -176,6 +176,7 @@
     <ClCompile Include="src\Rendering\RenderScene.cpp" />
     <ClCompile Include="src\Rendering\ShorelineFoamBuilder.cpp" />
     <ClCompile Include="src\Rendering\SpritePartition.cpp" />
+    <ClCompile Include="src\Rendering\WorldCamera.cpp" />
     <ClCompile Include="src\Rendering\WorldRenderer.cpp" />
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp" />
     <ClCompile Include="src\UI\EntityUiProfile.cpp" />
@@ -226,6 +227,7 @@
     <ClInclude Include="src\Rendering\RenderScene.hpp" />
     <ClInclude Include="src\Rendering\ShorelineFoamBuilder.hpp" />
     <ClInclude Include="src\Rendering\SpritePartition.hpp" />
+    <ClInclude Include="src\Rendering\WorldCamera.hpp" />
     <ClInclude Include="src\Rendering\WorldRenderer.hpp" />
     <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp" />
     <ClInclude Include="src\UI\EntityUiProfile.hpp" />

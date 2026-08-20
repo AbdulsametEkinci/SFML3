@@ -33,6 +33,7 @@ public:
 
     [[nodiscard]] int scenePixelWidth() const;
     [[nodiscard]] int scenePixelHeight() const;
+    [[nodiscard]] sf::Vector2f cameraFocusPosition() const;
 
 private:
     void setHeroLevel(int level);

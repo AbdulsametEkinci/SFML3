@@ -1,5 +1,6 @@
 #include "src/Core/GameManager.hpp"
 #include "src/Map/LdtkWorldLoader.hpp"
+#include "src/Rendering/WorldCamera.hpp"
 
 #include <SFML/Graphics.hpp>
 
@@ -9,6 +10,9 @@
 
 namespace
 {
+constexpr unsigned int windowWidth = 1280;
+constexpr unsigned int windowHeight = 720;
+
 sf::Vector2f heroKeyboardInput()
 {
     sf::Vector2f input;
@@ -84,20 +88,24 @@ int main(int argc, char** argv)
     sf::ContextSettings contextSettings;
     contextSettings.stencilBits = 8;
     sf::RenderWindow window(
-        sf::VideoMode({2048, 1152}),
+        sf::VideoMode({windowWidth, windowHeight}),
         "SFML3 Level Render",
         sf::Style::Default,
         sf::State::Windowed,
         contextSettings);
     // window.setFramerateLimit(144);
-    window.setView(
-        sf::View(
-            sf::FloatRect(
-                {0.0f, 0.0f},
-                {
-                    static_cast<float>(game.scenePixelWidth()),
-                    static_cast<float>(game.scenePixelHeight()),
-                })));
+    Rendering::WorldCamera camera;
+    camera.setWorldBounds(
+        {
+            {0.0f, 0.0f},
+            {
+                static_cast<float>(game.scenePixelWidth()),
+                static_cast<float>(game.scenePixelHeight()),
+            },
+        });
+    camera.snapTo(game.cameraFocusPosition());
+    camera.fitToWindow(window.getSize());
+    window.setView(camera.view());
 
     sf::Clock clock;
     while (window.isOpen())
@@ -110,7 +118,12 @@ int main(int argc, char** argv)
         const float dt = std::min(clock.restart().asSeconds(), 0.05f);
         game.update(dt, heroKeyboardInput(), lancerKeyboardInput());
 
+        // Presentation follows gameplay, matching a Unity LateUpdate camera.
+        camera.update(game.cameraFocusPosition(), dt);
+        camera.fitToWindow(window.getSize());
+
         window.clear(sf::Color(64, 70, 91));
+        window.setView(camera.view());
         game.render(window);
         window.display();
     }
