@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Layout.hpp"
 #include "UiSkinRegistry.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
@@ -13,10 +14,8 @@ namespace UI
 struct HorizontalThreeSliceWidget
 {
     SkinId skin = SkinId::BigBarBase;
-    sf::Vector2f anchor;
-    sf::Vector2f pivot{0.5f, 0.5f};
+    LayoutTransform layout;
     std::size_t centerRepeatCount = 1;
-    float scale = 1.0f;
 };
 
 class HorizontalThreeSliceRenderer

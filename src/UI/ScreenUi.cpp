@@ -10,39 +10,40 @@ bool ScreenUi::initialize(sf::RenderWindow& window)
 {
     m_initialized = false;
 
-    const MouseCursorSkin* cursorSkin =
-        m_skins.findMouseCursor(SkinId::Cursor01);
-    const SpriteSkin* buttonSkin =
-        m_skins.findSprite(SkinId::Icon09);
-    if (!cursorSkin || !buttonSkin)
+    if (!m_assets.loadMouseCursor(SkinId::Cursor01) ||
+        !m_assets.loadSprite(SkinId::Icon09))
     {
-        std::cerr << "[ScreenUi] Required skin is missing\n";
+        std::cerr << "[ScreenUi] Required asset is missing\n";
         return false;
     }
-    if (!m_textures.load(cursorSkin->texturePath) ||
-        !m_textures.load(buttonSkin->texturePath))
+
+    const MouseCursorAssetView cursor =
+        m_assets.mouseCursor(SkinId::Cursor01);
+    if (!cursor)
     {
         return false;
     }
 
-    const sf::Texture* cursorTexture =
-        m_textures.find(cursorSkin->texturePath);
-    const sf::Texture* buttonTexture =
-        m_textures.find(buttonSkin->texturePath);
-    if (!cursorTexture || !buttonTexture)
+    m_mouseCursor.configure(*cursor.texture, *cursor.skin);
+    m_gameplayCloseVisual = {
+        SkinId::Icon09,
+        {{}, {1.0f, 0.0f}, 1.0f},
+        sf::Color::White,
+    };
+    if (!m_mainMenu.initialize(m_assets))
     {
         return false;
     }
-
-    m_mouseCursor.configure(*cursorTexture, *cursorSkin);
-    m_testButton.configure(*buttonTexture, *buttonSkin);
-    m_testButton.setPivot({1.0f, 0.0f});
-    m_testButton.setScale(1.0f);
 
     window.setMouseCursorVisible(false);
     m_initialized = true;
     update(window);
     return true;
+}
+
+void ScreenUi::setScene(ScreenUiScene scene)
+{
+    m_scene = scene;
 }
 
 ScreenUiEventResult ScreenUi::handleEvent(
@@ -62,8 +63,12 @@ ScreenUiEventResult ScreenUi::handleEvent(
             return ScreenUiEventResult::Ignored;
         }
 
-        return m_testButton.pointerPressed(
-                   uiPosition(window, pressed->position))
+        const sf::Vector2f point =
+            uiPosition(window, pressed->position);
+        const bool consumed = m_scene == ScreenUiScene::MainMenu
+                                  ? m_mainMenu.pointerPressed(point)
+                                  : m_gameplayCloseButton.pointerPressed(point);
+        return consumed
                    ? ScreenUiEventResult::Consumed
                    : ScreenUiEventResult::Ignored;
     }
@@ -76,12 +81,30 @@ ScreenUiEventResult ScreenUi::handleEvent(
             return ScreenUiEventResult::Ignored;
         }
 
+        const sf::Vector2f point =
+            uiPosition(window, released->position);
+        if (m_scene == ScreenUiScene::MainMenu)
+        {
+            const MainMenuEventResult result =
+                m_mainMenu.pointerReleased(point);
+            if (result.action == MainMenuAction::PlayRequested)
+            {
+                return ScreenUiEventResult::PlayRequested;
+            }
+            if (result.action == MainMenuAction::QuitRequested)
+            {
+                return ScreenUiEventResult::QuitRequested;
+            }
+            return result.consumed
+                       ? ScreenUiEventResult::Consumed
+                       : ScreenUiEventResult::Ignored;
+        }
+
         const ButtonReleaseResult result =
-            m_testButton.pointerReleased(
-                uiPosition(window, released->position));
+            m_gameplayCloseButton.pointerReleased(point);
         if (result.activated)
         {
-            return ScreenUiEventResult::QuitRequested;
+            return ScreenUiEventResult::ReturnToMainMenuRequested;
         }
         return result.consumed
                    ? ScreenUiEventResult::Consumed
@@ -98,18 +121,36 @@ void ScreenUi::update(const sf::RenderWindow& window)
         return;
     }
 
-    const sf::View& view = window.getDefaultView();
+    fitToWindow(window.getSize());
     const sf::Vector2f viewTopLeft =
-        view.getCenter() - view.getSize() * 0.5f;
+        m_view.getCenter() - m_view.getSize() * 0.5f;
     constexpr float padding = 8.0f;
-    m_testButton.setAnchor({
-        viewTopLeft.x + view.getSize().x - padding,
+    m_gameplayCloseVisual.layout.anchor = {
+        viewTopLeft.x + m_view.getSize().x - padding,
         viewTopLeft.y + padding,
-    });
+    };
+    const SpriteAssetView close =
+        m_assets.sprite(m_gameplayCloseVisual.skin);
+    if (close)
+    {
+        m_gameplayCloseButton.setBounds(resolveRect(
+            m_gameplayCloseVisual.layout,
+            {
+                static_cast<float>(close.skin->sourceRect.size.x),
+                static_cast<float>(close.skin->sourceRect.size.y),
+            }));
+    }
 
     const sf::Vector2f pointer =
         uiPosition(window, sf::Mouse::getPosition(window));
-    m_testButton.updatePointer(pointer);
+    if (m_scene == ScreenUiScene::MainMenu)
+    {
+        m_mainMenu.updatePointer(pointer);
+    }
+    else
+    {
+        m_gameplayCloseButton.updatePointer(pointer);
+    }
     m_mouseCursor.setPosition(pointer);
 }
 
@@ -120,16 +161,65 @@ void ScreenUi::draw(sf::RenderTarget& target) const
         return;
     }
 
-    m_testButton.draw(target);
+    if (m_scene == ScreenUiScene::MainMenu)
+    {
+        m_mainMenu.draw(target, m_assets);
+    }
+    else
+    {
+        const SpriteAssetView close =
+            m_assets.sprite(m_gameplayCloseVisual.skin);
+        if (close)
+        {
+            SpriteWidget visual = m_gameplayCloseVisual;
+            visual.tint =
+                m_buttonColors.color(m_gameplayCloseButton.state());
+            m_spriteRenderer.draw(
+                target,
+                *close.texture,
+                *close.skin,
+                visual);
+        }
+    }
     m_mouseCursor.draw(target);
 }
 
 sf::Vector2f ScreenUi::uiPosition(
     const sf::RenderWindow& window,
-    sf::Vector2i pixelPosition)
+    sf::Vector2i pixelPosition) const
 {
     return window.mapPixelToCoords(
         pixelPosition,
-        window.getDefaultView());
+        m_view);
+}
+
+void ScreenUi::fitToWindow(sf::Vector2u windowSize)
+{
+    if (windowSize.x == 0 || windowSize.y == 0)
+    {
+        return;
+    }
+
+    constexpr float logicalAspect = 1280.0f / 720.0f;
+    const float windowAspect =
+        static_cast<float>(windowSize.x) /
+        static_cast<float>(windowSize.y);
+    sf::FloatRect viewport{{0.0f, 0.0f}, {1.0f, 1.0f}};
+    if (windowAspect > logicalAspect)
+    {
+        viewport.size.x = logicalAspect / windowAspect;
+        viewport.position.x = (1.0f - viewport.size.x) * 0.5f;
+    }
+    else if (windowAspect < logicalAspect)
+    {
+        viewport.size.y = windowAspect / logicalAspect;
+        viewport.position.y = (1.0f - viewport.size.y) * 0.5f;
+    }
+    m_view.setViewport(viewport);
+}
+
+const sf::View& ScreenUi::view() const
+{
+    return m_view;
 }
 }

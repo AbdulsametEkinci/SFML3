@@ -182,18 +182,27 @@
     <ClCompile Include="src\Rendering\WorldRenderer.cpp" />
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp" />
     <ClCompile Include="src\UI\Button.cpp" />
+    <ClCompile Include="src\UI\ButtonVisual.cpp" />
     <ClCompile Include="src\UI\EntityUiProfile.cpp" />
     <ClCompile Include="src\UI\HorizontalThreeSlice.cpp" />
+    <ClCompile Include="src\UI\Layout.cpp" />
+    <ClCompile Include="src\UI\MainMenuProfile.cpp" />
+    <ClCompile Include="src\UI\MainMenuScreen.cpp" />
     <ClCompile Include="src\UI\MouseCursor.cpp" />
+    <ClCompile Include="src\UI\NineSlice.cpp" />
     <ClCompile Include="src\UI\PlacementCursor.cpp" />
     <ClCompile Include="src\UI\ProgressBar.cpp" />
     <ClCompile Include="src\UI\ScreenUi.cpp" />
+    <ClCompile Include="src\UI\SpriteWidget.cpp" />
+    <ClCompile Include="src\UI\Text.cpp" />
+    <ClCompile Include="src\UI\UiAssets.cpp" />
     <ClCompile Include="src\UI\UiSkinRegistry.cpp" />
     <ClCompile Include="src\UI\UiTextureCache.cpp" />
     <ClCompile Include="src\UI\WorldUiRenderer.cpp" />
     <ClCompile Include="src\Utility\SimpleJson.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\Core\ApplicationState.hpp" />
     <ClInclude Include="src\Core\GameManager.hpp" />
     <ClInclude Include="src\Gameplay\AttackResolver.hpp" />
     <ClInclude Include="src\Gameplay\InteractionAreaQueries.hpp" />
@@ -240,8 +249,13 @@
     <ClInclude Include="src\Rendering\WorldCamera.hpp" />
     <ClInclude Include="src\Rendering\WorldRenderer.hpp" />
     <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp" />
+    <ClInclude Include="src\UI\ButtonVisual.hpp" />
     <ClInclude Include="src\UI\EntityUiProfile.hpp" />
     <ClInclude Include="src\UI\HorizontalThreeSlice.hpp" />
+    <ClInclude Include="src\UI\Layout.hpp" />
+    <ClInclude Include="src\UI\MainMenuProfile.hpp" />
+    <ClInclude Include="src\UI\MainMenuScreen.hpp" />
+    <ClInclude Include="src\UI\NineSlice.hpp" />
     <ClInclude Include="src\UI\PlacementCursor.hpp" />
     <ClInclude Include="src\UI\ProgressBar.hpp" />
     <ClInclude Include="src\UI\UiSkinRegistry.hpp" />
@@ -250,6 +264,9 @@
     <ClInclude Include="src\UI\Button.hpp" />
     <ClInclude Include="src\UI\MouseCursor.hpp" />
     <ClInclude Include="src\UI\ScreenUi.hpp" />
+    <ClInclude Include="src\UI\SpriteWidget.hpp" />
+    <ClInclude Include="src\UI\Text.hpp" />
+    <ClInclude Include="src\UI\UiAssets.hpp" />
     <ClInclude Include="src\Utility\SimpleJson.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

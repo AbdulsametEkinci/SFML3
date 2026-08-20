@@ -3,23 +3,13 @@
 #include <SFML/Graphics/Sprite.hpp>
 
 #include <algorithm>
-#include <cmath>
-
-namespace
-{
-sf::Vector2f pixelSnapped(sf::Vector2f value)
-{
-    return {std::round(value.x), std::round(value.y)};
-}
-}
-
 namespace UI
 {
 sf::Vector2f HorizontalThreeSliceRenderer::measure(
     const HorizontalThreeSliceSkin& skin,
     const HorizontalThreeSliceWidget& widget) const
 {
-    const float scale = std::max(widget.scale, 0.0f);
+    const float scale = std::max(widget.layout.scale, 0.0f);
     const float sourceWidth =
         static_cast<float>(skin.left.size.x + skin.right.size.x) +
         static_cast<float>(skin.center.size.x) *
@@ -36,13 +26,15 @@ sf::Vector2f HorizontalThreeSliceRenderer::topLeft(
     const HorizontalThreeSliceSkin& skin,
     const HorizontalThreeSliceWidget& widget) const
 {
-    const sf::Vector2f size = measure(skin, widget);
-    return pixelSnapped(
-        widget.anchor -
-        sf::Vector2f{
-            size.x * widget.pivot.x,
-            size.y * widget.pivot.y,
-        });
+    const sf::Vector2f logicalSize{
+        static_cast<float>(
+            skin.left.size.x + skin.right.size.x) +
+            static_cast<float>(skin.center.size.x) *
+                static_cast<float>(widget.centerRepeatCount),
+        static_cast<float>(std::max(
+            {skin.left.size.y, skin.center.size.y, skin.right.size.y})),
+    };
+    return resolveRect(widget.layout, logicalSize).position;
 }
 
 void HorizontalThreeSliceRenderer::draw(
@@ -51,7 +43,8 @@ void HorizontalThreeSliceRenderer::draw(
     const HorizontalThreeSliceSkin& skin,
     const HorizontalThreeSliceWidget& widget) const
 {
-    if (widget.scale <= 0.0f || widget.centerRepeatCount == 0 ||
+    if (widget.layout.scale <= 0.0f ||
+        widget.centerRepeatCount == 0 ||
         skin.left.size.x <= 0 || skin.center.size.x <= 0 ||
         skin.right.size.x <= 0)
     {
@@ -59,7 +52,10 @@ void HorizontalThreeSliceRenderer::draw(
     }
 
     sf::Vector2f cursor = topLeft(skin, widget);
-    const sf::Vector2f scale{widget.scale, widget.scale};
+    const sf::Vector2f scale{
+        widget.layout.scale,
+        widget.layout.scale,
+    };
 
     const auto drawPatch =
         [&target, &texture, &cursor, scale](const sf::IntRect& source)

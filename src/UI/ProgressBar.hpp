@@ -15,10 +15,8 @@ struct ProgressBarWidget
 {
     SkinId baseSkin = SkinId::BigBarBase;
     SkinId fillSkin = SkinId::BigBarFill;
-    sf::Vector2f anchor;
-    sf::Vector2f pivot{0.5f, 0.5f};
+    LayoutTransform layout;
     std::size_t baseCenterRepeatCount = 1;
-    float scale = 1.0f;
 
     // These values are expressed in the base asset's unscaled logical
     // pixel space. Scaling the widget therefore preserves authored layout.

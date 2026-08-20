@@ -17,10 +17,8 @@ void ProgressBarRenderer::draw(
 {
     const HorizontalThreeSliceWidget baseWidget{
         widget.baseSkin,
-        widget.anchor,
-        widget.pivot,
+        widget.layout,
         widget.baseCenterRepeatCount,
-        widget.scale,
     };
     m_threeSliceRenderer.draw(
         target,
@@ -28,7 +26,8 @@ void ProgressBarRenderer::draw(
         baseSkin,
         baseWidget);
 
-    if (widget.scale <= 0.0f || widget.visibleFillWidth <= 0.0f ||
+    if (widget.layout.scale <= 0.0f ||
+        widget.visibleFillWidth <= 0.0f ||
         fillSkin.sourceRect.size.x <= 0 ||
         fillSkin.sourceRect.size.y <= 0)
     {
@@ -39,10 +38,13 @@ void ProgressBarRenderer::draw(
     // horizontal offset intentionally becomes 25.5 world pixels.
     sf::Vector2f cursor =
         m_threeSliceRenderer.topLeft(baseSkin, baseWidget) +
-        widget.fillOffset * widget.scale;
+        widget.fillOffset * widget.layout.scale;
     float remainingWidth = widget.visibleFillWidth;
     const int sourceTileWidth = fillSkin.sourceRect.size.x;
-    const sf::Vector2f scale{widget.scale, widget.scale};
+    const sf::Vector2f scale{
+        widget.layout.scale,
+        widget.layout.scale,
+    };
     while (remainingWidth > 0.0f)
     {
         const int sourceWidth = std::min(
@@ -56,7 +58,8 @@ void ProgressBarRenderer::draw(
         sprite.setScale(scale);
         target.draw(sprite);
 
-        cursor.x += static_cast<float>(sourceWidth) * widget.scale;
+        cursor.x +=
+            static_cast<float>(sourceWidth) * widget.layout.scale;
         remainingWidth -= static_cast<float>(sourceWidth);
     }
 }

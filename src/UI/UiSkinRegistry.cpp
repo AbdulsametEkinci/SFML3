@@ -22,7 +22,55 @@ UiSkinRegistry::UiSkinRegistry()
             {{128, 0}, {64, 64}},
             {{256, 0}, {64, 64}},
         });
+    m_horizontalThreeSlices.emplace(
+        SkinId::BigRibbonBlue,
+        HorizontalThreeSliceSkin{
+            "Assets/UI Elements/UI Elements/Ribbons/BigRibbons.png",
+            {{0, 0}, {128, 128}},
+            {{192, 0}, {64, 128}},
+            {{320, 0}, {128, 128}},
+        });
+    m_horizontalThreeSlices.emplace(
+        SkinId::SwordBlue,
+        HorizontalThreeSliceSkin{
+            "Assets/UI Elements/UI Elements/Swords/Swords.png",
+            {{0, 0}, {128, 128}},
+            {{192, 0}, {64, 128}},
+            {{320, 0}, {128, 128}},
+        });
+    m_horizontalThreeSlices.emplace(
+        SkinId::SwordRed,
+        HorizontalThreeSliceSkin{
+            "Assets/UI Elements/UI Elements/Swords/Swords.png",
+            {{0, 128}, {128, 128}},
+            {{192, 128}, {64, 128}},
+            {{320, 128}, {128, 128}},
+        });
 
+    // SpecialPaper is a nine-slice atlas with 64 px authoring gaps between
+    // the source patches. The menu repeats these patches instead of scaling
+    // them so the pixel-art border stays intact.
+    m_nineSlices.emplace(
+        SkinId::SpecialPaper,
+        NineSliceSkin{
+            "Assets/UI Elements/UI Elements/Papers/SpecialPaper.png",
+            {{0, 0}, {64, 64}},
+            {{128, 0}, {64, 64}},
+            {{256, 0}, {64, 64}},
+            {{0, 128}, {64, 64}},
+            {{128, 128}, {64, 64}},
+            {{256, 128}, {64, 64}},
+            {{0, 256}, {64, 64}},
+            {{128, 256}, {64, 64}},
+            {{256, 256}, {64, 64}},
+        });
+
+    m_sprites.emplace(
+        SkinId::BannerSlot,
+        SpriteSkin{
+            "Assets/UI Elements/UI Elements/Banners/Banner_Slots.png",
+            {{64, 64}, {64, 64}},
+        });
     m_sprites.emplace(
         SkinId::BigBarFill,
         SpriteSkin{
@@ -39,6 +87,12 @@ UiSkinRegistry::UiSkinRegistry()
         SkinId::Icon09,
         SpriteSkin{
             "Assets/UI Elements/UI Elements/Icons/Icon_09.png",
+            {{0, 0}, {64, 64}},
+        });
+    m_sprites.emplace(
+        SkinId::Icon12,
+        SpriteSkin{
+            "Assets/UI Elements/UI Elements/Icons/Icon_12.png",
             {{0, 0}, {64, 64}},
         });
 
@@ -68,6 +122,14 @@ UiSkinRegistry::findHorizontalThreeSlice(SkinId id) const
 {
     const auto found = m_horizontalThreeSlices.find(id);
     return found != m_horizontalThreeSlices.end()
+               ? &found->second
+               : nullptr;
+}
+
+const NineSliceSkin* UiSkinRegistry::findNineSlice(SkinId id) const
+{
+    const auto found = m_nineSlices.find(id);
+    return found != m_nineSlices.end()
                ? &found->second
                : nullptr;
 }

@@ -1,0 +1,132 @@
+# UI architecture
+
+This document defines the dependency rules for the runtime UI. LDtk menu
+levels are visual authoring references; they are not runtime scene graphs.
+
+## Current layers
+
+### Layout
+
+`LayoutTransform` owns only placement: anchor, pivot, and uniform scale.
+`LayoutBox` adds an authored logical size for elements that need a rectangle,
+such as text and hit targets. Content renderers resolve their natural size
+through the same layout functions.
+
+No content type should invent another anchor/pivot implementation.
+
+### Visual definitions
+
+`SpriteWidget`, `TextWidget`, `HorizontalThreeSliceWidget`,
+`NineSliceWidget`, and `ProgressBarWidget` are render descriptions. They do
+not read keyboard input, mutate gameplay, or own textures.
+
+`TextWidget` is deliberately not named `AnchoredText`: anchoring is a layout
+feature shared by every visual, while text owns only content and text style.
+
+### Interaction
+
+`Button` is a pointer interaction state machine. It owns a hit rectangle and
+Idle/Hovered/Pressed/Disabled state, but it does not own or draw a sprite.
+`ButtonColorPalette` is one optional presentation of that state.
+
+This keeps input behavior reusable with a sprite, text, nine-slice panel, or
+any later composite visual.
+
+### Assets
+
+`UiSkinRegistry` is immutable flyweight metadata. `UiTextureCache` owns loaded
+textures. `UiAssets` is the typed facade used by screens and renderers, so
+callers cannot accidentally resolve a sprite as a nine-slice or coordinate
+the two stores themselves.
+
+### Composition
+
+`MainMenuScreen` composes visual definitions and button behavior.
+`ScreenUi` owns the logical 1280x720 UI view and routes pointer input to the
+active screen. `WorldUiRenderer` is currently a presentation adapter that
+reads entity state and draws world-space UI.
+
+## Dependency rules
+
+Allowed:
+
+```text
+Application -> ScreenUi
+UI screen -> UI layout / widgets / assets
+WorldUi presentation adapter -> read-only entity state
+UI profile catalog -> EntityKind
+```
+
+Forbidden:
+
+```text
+Entity / gameplay component -> UI widget
+Entity prefab -> UI profile
+Button -> texture or gameplay command
+Text / sprite renderer -> entity or game manager
+LDtk gameplay loader -> runtime menu composition
+```
+
+Entity UI profiles therefore live in `src/UI/EntityUiProfile.cpp`, not in the
+entity prefab catalog.
+
+## Next branch: logic and UI communication
+
+Use one-way data flow rather than allowing UI to call `GameManager` directly:
+
+```text
+SFML event
+  -> ScreenUi / Button
+  -> UiAction queue
+  -> ApplicationController
+  -> gameplay command or scene transition
+
+Domain state
+  -> read-only UiViewModel snapshot
+  -> ScreenUi / WorldUiPresenter
+  -> render descriptions
+```
+
+Suggested contracts:
+
+```cpp
+enum class UiActionType
+{
+    Play,
+    ReturnToMainMenu,
+    Quit,
+    ToggleMusic,
+    Build,
+    TrainUnit,
+};
+
+struct UiAction
+{
+    UiActionType type;
+    // Add a small typed payload only when an action needs one.
+};
+
+struct GameHudViewModel
+{
+    float heroHealthRatio = 0.0f;
+    // Currency, selection, build state, and cooldowns can follow.
+};
+```
+
+The application controller consumes actions. UI consumes view models. Neither
+side stores a pointer to the other.
+
+Before that migration, `ScreenUiEventResult` is the temporary application
+boundary and `WorldUiRenderer` performs the temporary entity-to-visual mapping.
+
+## Remaining project-wide debt
+
+- `GameManager` still combines input flags, simulation orchestration, rendering,
+  and world-UI ownership.
+- `WorldUiRenderer` still queries `EntityRegistry` directly instead of receiving
+  a prepared world-UI view model.
+- `EntityPrefabCatalog` still contains physics and render authoring data in one
+  catalog. UI has been removed from it, but the other boundaries should be
+  handled in the later gameplay/ECS refactor.
+- Screen transitions are currently routed in `main.cpp`; an
+  `ApplicationController` should own them when UI actions are introduced.

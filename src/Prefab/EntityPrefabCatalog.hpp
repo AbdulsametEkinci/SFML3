@@ -5,7 +5,6 @@
 #include "../Entity/HealthComponent.hpp"
 #include "../Rendering/EntityAnimationCatalog.hpp"
 #include "../Rendering/SpritePartition.hpp"
-#include "../UI/EntityUiProfile.hpp"
 
 #include <optional>
 
@@ -23,7 +22,6 @@ struct EntityPrefab
     std::optional<HealthComponentDefinition> health;
     Rendering::EntityAnimationDefinition animation;
     Rendering::SpritePartitionProfile spritePartition;
-    UI::EntityUiProfile worldUi;
     std::optional<BuildingComponentDefinition> building;
 };
 

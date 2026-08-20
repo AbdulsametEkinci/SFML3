@@ -1,20 +1,31 @@
 #pragma once
 
 #include "Button.hpp"
+#include "ButtonVisual.hpp"
+#include "MainMenuScreen.hpp"
 #include "MouseCursor.hpp"
-#include "UiSkinRegistry.hpp"
-#include "UiTextureCache.hpp"
+#include "SpriteWidget.hpp"
+#include "UiAssets.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
+#include <SFML/Graphics/View.hpp>
 #include <SFML/Window/Event.hpp>
 
 namespace UI
 {
+enum class ScreenUiScene
+{
+    MainMenu,
+    Gameplay,
+};
+
 enum class ScreenUiEventResult
 {
     Ignored,
     Consumed,
+    PlayRequested,
+    ReturnToMainMenuRequested,
     QuitRequested,
 };
 
@@ -22,22 +33,31 @@ class ScreenUi
 {
 public:
     [[nodiscard]] bool initialize(sf::RenderWindow& window);
+    void setScene(ScreenUiScene scene);
 
     [[nodiscard]] ScreenUiEventResult handleEvent(
         const sf::Event& event,
         const sf::RenderWindow& window);
     void update(const sf::RenderWindow& window);
     void draw(sf::RenderTarget& target) const;
+    [[nodiscard]] const sf::View& view() const;
 
 private:
-    [[nodiscard]] static sf::Vector2f uiPosition(
+    [[nodiscard]] sf::Vector2f uiPosition(
         const sf::RenderWindow& window,
-        sf::Vector2i pixelPosition);
+        sf::Vector2i pixelPosition) const;
+    void fitToWindow(sf::Vector2u windowSize);
 
-    UiSkinRegistry m_skins;
-    UiTextureCache m_textures;
-    Button m_testButton;
+    UiAssets m_assets;
+    MainMenuScreen m_mainMenu;
+    Button m_gameplayCloseButton;
+    SpriteWidget m_gameplayCloseVisual;
+    SpriteWidgetRenderer m_spriteRenderer;
+    ButtonColorPalette m_buttonColors;
     MouseCursor m_mouseCursor;
+    sf::View m_view{
+        sf::FloatRect({0.0f, 0.0f}, {1280.0f, 720.0f})};
+    ScreenUiScene m_scene = ScreenUiScene::MainMenu;
     bool m_initialized = false;
 };
 }

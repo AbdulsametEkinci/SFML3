@@ -24,7 +24,7 @@ void PlacementCursorRenderer::draw(
         footprintTopLeft.y + widget.footprintFromEntityPivot.size.y;
 
     const float topY =
-        bottomY - std::max(128.0f, 0.0f);
+        bottomY - std::max(widget.heightFromFootprintBottom, 0.0f);
 
     // Top-left
     sf::Sprite topLeft(texture, skin.topLeft);

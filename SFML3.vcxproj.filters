@@ -104,18 +104,27 @@
     <ClCompile Include="src\Rendering\WorldRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\UI\Button.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\ButtonVisual.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\EntityUiProfile.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\HorizontalThreeSlice.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\Layout.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\MainMenuProfile.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\MainMenuScreen.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\MouseCursor.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\NineSlice.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\PlacementCursor.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\ProgressBar.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\ScreenUi.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\SpriteWidget.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\Text.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\UiAssets.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\UiSkinRegistry.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\UiTextureCache.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\WorldUiRenderer.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\Utility\SimpleJson.cpp"><Filter>Source Files\Utility</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\Core\ApplicationState.hpp"><Filter>Header Files\Core</Filter></ClInclude>
     <ClInclude Include="src\Core\GameManager.hpp"><Filter>Header Files\Core</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\AttackResolver.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\InteractionAreaQueries.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
@@ -162,8 +171,13 @@
     <ClInclude Include="src\Rendering\WorldCamera.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\WorldRenderer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\UI\ButtonVisual.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\EntityUiProfile.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\HorizontalThreeSlice.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\Layout.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\MainMenuProfile.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\MainMenuScreen.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\NineSlice.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\PlacementCursor.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\ProgressBar.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\UiSkinRegistry.hpp"><Filter>Header Files\UI</Filter></ClInclude>
@@ -172,6 +186,9 @@
     <ClInclude Include="src\UI\Button.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\MouseCursor.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\ScreenUi.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\SpriteWidget.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\Text.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\UiAssets.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\Utility\SimpleJson.hpp"><Filter>Header Files\Utility</Filter></ClInclude>
   </ItemGroup>
 </Project>

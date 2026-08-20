@@ -1,3 +1,4 @@
+#include "src/Core/ApplicationState.hpp"
 #include "src/Core/GameManager.hpp"
 #include "src/Map/LdtkWorldLoader.hpp"
 #include "src/Rendering/WorldCamera.hpp"
@@ -115,14 +116,38 @@ int main(int argc, char** argv)
         std::cerr << "[main] Screen UI could not be initialized; "
                      "the native cursor will remain active\n";
     }
+    ApplicationState applicationState = ApplicationState::MainMenu;
+    screenUi.setScene(UI::ScreenUiScene::MainMenu);
 
     sf::Clock clock;
     while (window.isOpen())
     {
         while (const std::optional event = window.pollEvent())
         {
+            if (event->is<sf::Event::Closed>())
+            {
+                window.close();
+                continue;
+            }
+
             const UI::ScreenUiEventResult uiResult =
                 screenUi.handleEvent(*event, window);
+            if (uiResult == UI::ScreenUiEventResult::PlayRequested)
+            {
+                applicationState = ApplicationState::Gameplay;
+                screenUi.setScene(UI::ScreenUiScene::Gameplay);
+                camera.snapTo(game.cameraFocusPosition());
+                clock.restart();
+                continue;
+            }
+            if (uiResult ==
+                UI::ScreenUiEventResult::ReturnToMainMenuRequested)
+            {
+                applicationState = ApplicationState::MainMenu;
+                screenUi.setScene(UI::ScreenUiScene::MainMenu);
+                clock.restart();
+                continue;
+            }
             if (uiResult == UI::ScreenUiEventResult::QuitRequested)
             {
                 window.close();
@@ -133,7 +158,10 @@ int main(int argc, char** argv)
                 continue;
             }
 
-            game.handleEvent(*event, window);
+            if (applicationState == ApplicationState::Gameplay)
+            {
+                game.handleEvent(*event, window);
+            }
         }
 
         if (!window.isOpen())
@@ -142,18 +170,24 @@ int main(int argc, char** argv)
         }
 
         const float dt = std::min(clock.restart().asSeconds(), 0.05f);
-        game.update(dt, heroKeyboardInput(), lancerKeyboardInput());
+        if (applicationState == ApplicationState::Gameplay)
+        {
+            game.update(dt, heroKeyboardInput(), lancerKeyboardInput());
 
-        // Presentation follows gameplay, matching a Unity LateUpdate camera.
-        camera.update(game.cameraFocusPosition(), dt);
-        camera.fitToWindow(window.getSize());
+            // Presentation follows gameplay, matching a Unity LateUpdate camera.
+            camera.update(game.cameraFocusPosition(), dt);
+            camera.fitToWindow(window.getSize());
+        }
         screenUi.update(window);
 
         window.clear(sf::Color(64, 70, 91));
-        window.setView(camera.view());
-        game.render(window);
+        if (applicationState == ApplicationState::Gameplay)
+        {
+            window.setView(camera.view());
+            game.render(window);
+        }
 
-        window.setView(window.getDefaultView());
+        window.setView(screenUi.view());
         screenUi.draw(window);
 
         window.display();

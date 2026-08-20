@@ -204,60 +204,6 @@ const Rendering::SpritePartitionProfile castlePartition{
     },
 };
 
-const UI::EntityUiProfile noWorldUi;
-const UI::EntityUiProfile heroWorldUi{
-    {},
-    {
-        {
-            UI::SkinId::SmallBarBase,
-            UI::SkinId::SmallBarFill,
-            // Hero runtime visual pivot (96, 128) -> local anchor (96, 40).
-            {0.0f, -88.0f},
-            {0.5f, 0.5f},
-            2,
-            0.8f,
-            {59.0f, 0.0f},
-            138.0f,
-        },
-    },
-};
-const UI::EntityUiProfile castleWorldUi{
-    {},
-    {
-        {
-            UI::SkinId::BigBarBase,
-            UI::SkinId::BigBarFill,
-            {0.0f, -176.0f},
-            {0.5f, 0.5f},
-            3,
-            0.8f,
-            {51.0f, 0.0f},
-            218.0f,
-        },
-    },
-    UI::WorldPlacementCursorElementProfile{
-        UI::SkinId::Cursor04,
-    },
-};
-const UI::EntityUiProfile barrackWorldUi{
-    {},
-    {
-        {
-            UI::SkinId::BigBarBase,
-            UI::SkinId::BigBarFill,
-            {0.0f, -176.0f},
-            {0.5f, 0.5f},
-            3,
-            0.8f,
-            {51.0f, 0.0f},
-            218.0f,
-        },
-    },
-    UI::WorldPlacementCursorElementProfile{
-        UI::SkinId::Cursor04,
-    },
-};
-
 const Prefabs::EntityPrefab unknownPrefab{
     EntityKind::Unknown,
     PhysicsComponentDefinition{},
@@ -266,7 +212,6 @@ const Prefabs::EntityPrefab unknownPrefab{
     std::nullopt,
     staticAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab heroPrefab{
     EntityKind::Hero,
@@ -288,7 +233,6 @@ const Prefabs::EntityPrefab heroPrefab{
     HealthComponentDefinition{100.0f},
     heroAnimation,
     defaultPartition,
-    heroWorldUi,
 };
 const Prefabs::EntityPrefab warriorPrefab{
     EntityKind::Warrior,
@@ -300,7 +244,6 @@ const Prefabs::EntityPrefab warriorPrefab{
     std::nullopt,
     warriorAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab lancerPrefab{
     EntityKind::Lancer,
@@ -322,7 +265,6 @@ const Prefabs::EntityPrefab lancerPrefab{
     std::nullopt,
     lancerAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab sheepPrefab{
     EntityKind::Sheep,
@@ -334,7 +276,6 @@ const Prefabs::EntityPrefab sheepPrefab{
     std::nullopt,
     sheepAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab treePrefab{
     EntityKind::Tree,
@@ -346,7 +287,6 @@ const Prefabs::EntityPrefab treePrefab{
     std::nullopt,
     treeAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab tree2Prefab{
     EntityKind::Tree2,
@@ -358,7 +298,6 @@ const Prefabs::EntityPrefab tree2Prefab{
     std::nullopt,
     treeAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab tree4Prefab{
     EntityKind::Tree4,
@@ -370,7 +309,6 @@ const Prefabs::EntityPrefab tree4Prefab{
     std::nullopt,
     treeAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab tree7Prefab{
     EntityKind::Tree7,
@@ -382,7 +320,6 @@ const Prefabs::EntityPrefab tree7Prefab{
     std::nullopt,
     treeAnimation,
     tree7Partition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab bushe1Prefab{
     EntityKind::Bushe1,
@@ -394,7 +331,6 @@ const Prefabs::EntityPrefab bushe1Prefab{
     std::nullopt,
     bushAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab bushe2Prefab{
     EntityKind::Bushe2,
@@ -406,7 +342,6 @@ const Prefabs::EntityPrefab bushe2Prefab{
     std::nullopt,
     bushAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab bushe3Prefab{
     EntityKind::Bushe3,
@@ -418,7 +353,6 @@ const Prefabs::EntityPrefab bushe3Prefab{
     std::nullopt,
     bushAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab bushe4Prefab{
     EntityKind::Bushe4,
@@ -430,7 +364,6 @@ const Prefabs::EntityPrefab bushe4Prefab{
     std::nullopt,
     bushAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab castlePrefab{
     EntityKind::Castle,
@@ -440,7 +373,6 @@ const Prefabs::EntityPrefab castlePrefab{
     HealthComponentDefinition{100.0f},
     staticAnimation,
     castlePartition,
-    castleWorldUi,
     BuildingComponentDefinition{
         // Castle pivot is local (160, 160). The placement footprint spans
         // local x=[0, 320] and y=[160, 224].
@@ -458,7 +390,6 @@ const Prefabs::EntityPrefab barrackPrefab{
     HealthComponentDefinition{100.0f},
     staticAnimation,
     defaultPartition,
-    barrackWorldUi,
     BuildingComponentDefinition{
         // Barrack pivot is local 96,160
         // the placement footprint.
@@ -476,7 +407,6 @@ const Prefabs::EntityPrefab rampRightPrefab{
     std::nullopt,
     staticAnimation,
     defaultPartition,
-    noWorldUi,
 };
 const Prefabs::EntityPrefab rampLeftPrefab{
     EntityKind::RampLeft,
@@ -486,7 +416,6 @@ const Prefabs::EntityPrefab rampLeftPrefab{
     std::nullopt,
     staticAnimation,
     defaultPartition,
-    noWorldUi,
 };
 }
 

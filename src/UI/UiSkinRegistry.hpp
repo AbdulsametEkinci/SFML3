@@ -14,8 +14,14 @@ enum class SkinId
     BigBarFill,
     SmallBarBase,
     SmallBarFill,
+    SpecialPaper,
+    BigRibbonBlue,
+    SwordBlue,
+    SwordRed,
+    BannerSlot,
     Cursor01,
     Icon09,
+    Icon12,
     Cursor04
 };
 
@@ -25,6 +31,20 @@ struct HorizontalThreeSliceSkin
     sf::IntRect left;
     sf::IntRect center;
     sf::IntRect right;
+};
+
+struct NineSliceSkin
+{
+    std::string texturePath;
+    sf::IntRect topLeft;
+    sf::IntRect top;
+    sf::IntRect topRight;
+    sf::IntRect left;
+    sf::IntRect center;
+    sf::IntRect right;
+    sf::IntRect bottomLeft;
+    sf::IntRect bottom;
+    sf::IntRect bottomRight;
 };
 
 struct SpriteSkin
@@ -56,6 +76,7 @@ public:
 
     [[nodiscard]] const HorizontalThreeSliceSkin* findHorizontalThreeSlice(
         SkinId id) const;
+    [[nodiscard]] const NineSliceSkin* findNineSlice(SkinId id) const;
     [[nodiscard]] const SpriteSkin* findSprite(SkinId id) const;
     [[nodiscard]] const MouseCursorSkin* findMouseCursor(
         SkinId id) const;
@@ -64,6 +85,7 @@ public:
 
 private:
     std::map<SkinId, HorizontalThreeSliceSkin> m_horizontalThreeSlices;
+    std::map<SkinId, NineSliceSkin> m_nineSlices;
     std::map<SkinId, SpriteSkin> m_sprites;
     std::map<SkinId, MouseCursorSkin> m_mouseCursors;
     std::map<SkinId, PlacementCursorSkin> m_placementCursors;
