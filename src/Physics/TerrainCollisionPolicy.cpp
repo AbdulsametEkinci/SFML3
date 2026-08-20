@@ -70,7 +70,8 @@ bool TerrainCollisionPolicy::pushOutAtLevel(
     sf::Vector2f& position) const
 {
     const TerrainCollisionGrid* level = m_terrain.findLevel(levelIndex);
-    const std::optional<EllipseCollider>& collider = entity.getCollider();
+    const std::optional<EllipseCollider>& collider =
+        entity.collision().ellipse;
     if (!level || !collider || level->gridSize <= 0)
     {
         return true;

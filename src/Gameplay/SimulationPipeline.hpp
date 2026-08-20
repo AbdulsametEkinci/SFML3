@@ -1,0 +1,26 @@
+#pragma once
+
+#include "AiIntentSystem.hpp"
+#include "ControlAssignments.hpp"
+#include "PlayerIntentSystem.hpp"
+#include "../Input/InputSnapshot.hpp"
+#include "../World/GameWorld.hpp"
+
+namespace Gameplay
+{
+// Defines the authoritative order of one simulation frame.
+class SimulationPipeline
+{
+public:
+    void initialize(const World::GameWorld& world);
+    void update(
+        World::GameWorld& world,
+        const ControlAssignments& controls,
+        const Input::InputSnapshot& input,
+        float dt);
+
+private:
+    PlayerIntentSystem m_playerIntents;
+    AiIntentSystem m_aiIntents;
+};
+}

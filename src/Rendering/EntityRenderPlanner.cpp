@@ -32,7 +32,7 @@ Rendering::EntityPartCommand makeEntityPart(
 sf::Color entityColor(const BaseEntity& entity)
 {
     const std::optional<BuildingComponent>& building =
-        entity.getBuilding();
+        entity.building();
     if (!building || building->isConstructed())
     {
         return sf::Color::White;
@@ -48,7 +48,7 @@ const RampGeometry* findActiveRamp(
     const BaseEntity& entity,
     const EntityRegistry& entities)
 {
-    if (!entity.getActiveRampId())
+    if (!entity.rampTraversal().activeRampId)
     {
         return nullptr;
     }
@@ -60,7 +60,8 @@ const RampGeometry* findActiveRamp(
         [&entity](const EntityRegistry::Record& candidate)
         {
             return candidate.entity &&
-                   candidate.instanceId == *entity.getActiveRampId();
+                   candidate.instanceId ==
+                       *entity.rampTraversal().activeRampId;
         });
     if (actor == records.end())
     {
@@ -68,7 +69,7 @@ const RampGeometry* findActiveRamp(
     }
 
     // Ramp geometry exists independently of optional OnRampP1 overlay tiles.
-    return scene.findRamp(*entity.getActiveRampId());
+    return scene.findRamp(*entity.rampTraversal().activeRampId);
 }
 
 void appendStandardEntityItems(
@@ -101,7 +102,9 @@ void appendStandardEntityItems(
         const Rendering::SampledEntityFrame frame =
             Rendering::EntityAnimationSampler{}.sample(
                 *visual,
-                actor.entity->getAnimationPlayback());
+                actor.entity->animation(),
+                actor.entity->facing(),
+                actor.entity->action());
 
         const sf::Vector2f scale{
             visual->displaySize.x /
@@ -114,11 +117,11 @@ void appendStandardEntityItems(
             std::round(visual->pivot.y * visual->displaySize.y),
         };
         const sf::Vector2f topLeft =
-            actor.entity->getPosition() - pivotPixels;
+            actor.entity->transform().position - pivotPixels;
         const sf::Color color = entityColor(*actor.entity);
 
         const std::optional<std::string>& activeRampId =
-            actor.entity->getActiveRampId();
+            actor.entity->rampTraversal().activeRampId;
         const RampGeometry* activeRamp =
             findActiveRamp(scene, *actor.entity, entities);
         if (activeRampId)
@@ -155,8 +158,8 @@ void appendStandardEntityItems(
             // immediately above it without another item entering between.
             plan.entityItems.push_back(
                 {
-                    actor.entity->getCurrentLevel(),
-                    actor.entity->getPosition().y,
+                    actor.entity->level().current,
+                    actor.entity->transform().position.y,
                     visual->stableOrder * 2,
                     std::move(onRampParts),
                     actor.entity.get(),
@@ -170,12 +173,12 @@ void appendStandardEntityItems(
             Rendering::EntitySpriteSlicer{}.slice(
                 *visual,
                 frame.sourceRect,
-                actor.entity->getPosition());
+                actor.entity->transform().position);
         for (const Rendering::SpriteSlice& slice : slices)
         {
             plan.entityItems.push_back(
                 {
-                    actor.entity->getCurrentLevel() + slice.levelDelta,
+                    actor.entity->level().current + slice.levelDelta,
                     slice.sortY,
                     visual->stableOrder * 2 +
                         slice.stableOrderOffset,

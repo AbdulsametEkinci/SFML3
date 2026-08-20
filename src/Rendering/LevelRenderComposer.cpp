@@ -67,7 +67,7 @@ void applyRampEntityPolicy(std::vector<BoundaryItem>& boundary)
 
         participantSlots.push_back(index);
         if (item.owner != activeOwner &&
-            item.owner->getPosition().y > rampBoundaryY)
+            item.owner->transform().position.y > rampBoundaryY)
         {
             belowRampPivot.push_back(item);
         }

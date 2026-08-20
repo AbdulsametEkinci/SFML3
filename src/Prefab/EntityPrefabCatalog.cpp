@@ -114,14 +114,14 @@ const Rendering::EntityAnimationDefinition lancerAnimation{
     &lancerRun,
     nullptr,
     {
-        {Animation::FacingDirection::Right, &lancerRightAttack, false},
-        {Animation::FacingDirection::DownRight, &lancerDownRightAttack, false},
-        {Animation::FacingDirection::Down, &lancerDownAttack, false},
-        {Animation::FacingDirection::DownLeft, &lancerDownRightAttack, true},
-        {Animation::FacingDirection::Left, &lancerRightAttack, true},
-        {Animation::FacingDirection::UpLeft, &lancerUpRightAttack, true},
-        {Animation::FacingDirection::Up, &lancerUpAttack, false},
-        {Animation::FacingDirection::UpRight, &lancerUpRightAttack, false},
+        {FacingDirection::Right, &lancerRightAttack, false},
+        {FacingDirection::DownRight, &lancerDownRightAttack, false},
+        {FacingDirection::Down, &lancerDownAttack, false},
+        {FacingDirection::DownLeft, &lancerDownRightAttack, true},
+        {FacingDirection::Left, &lancerRightAttack, true},
+        {FacingDirection::UpLeft, &lancerUpRightAttack, true},
+        {FacingDirection::Up, &lancerUpAttack, false},
+        {FacingDirection::UpRight, &lancerUpRightAttack, false},
     },
 };
 const Rendering::EntityAnimationDefinition sheepAnimation{

@@ -4,7 +4,7 @@
 #include "PlacementCursor.hpp"
 #include "ProgressBar.hpp"
 #include "UiAssets.hpp"
-#include "../Entity/EntityRegistry.hpp"
+#include "../World/EntityRegistry.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 

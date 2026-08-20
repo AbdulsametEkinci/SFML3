@@ -1,0 +1,47 @@
+#pragma once
+
+#include <SFML/Window/Keyboard.hpp>
+
+#include <array>
+
+namespace Input
+{
+struct MovementBindings
+{
+    sf::Keyboard::Key left;
+    sf::Keyboard::Key right;
+    sf::Keyboard::Key up;
+    sf::Keyboard::Key down;
+};
+
+struct InputBindings
+{
+    MovementBindings primaryMovement{
+        sf::Keyboard::Key::A,
+        sf::Keyboard::Key::D,
+        sf::Keyboard::Key::W,
+        sf::Keyboard::Key::S,
+    };
+    MovementBindings debugUnitMovement{
+        sf::Keyboard::Key::Left,
+        sf::Keyboard::Key::Right,
+        sf::Keyboard::Key::Up,
+        sf::Keyboard::Key::Down,
+    };
+    sf::Keyboard::Key primaryAttack = sf::Keyboard::Key::F;
+    sf::Keyboard::Key debugUnitAttack = sf::Keyboard::Key::L;
+    sf::Keyboard::Key build = sf::Keyboard::Key::Space;
+    sf::Keyboard::Key toggleDebug = sf::Keyboard::Key::F3;
+    sf::Keyboard::Key quit = sf::Keyboard::Key::Escape;
+    std::array<sf::Keyboard::Key, 3> primaryLevelOverrides{
+        sf::Keyboard::Key::Num1,
+        sf::Keyboard::Key::Num2,
+        sf::Keyboard::Key::Num3,
+    };
+    std::array<sf::Keyboard::Key, 3> alternatePrimaryLevelOverrides{
+        sf::Keyboard::Key::Numpad1,
+        sf::Keyboard::Key::Numpad2,
+        sf::Keyboard::Key::Numpad3,
+    };
+};
+}

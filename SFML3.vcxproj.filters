@@ -8,6 +8,12 @@
     <Filter Include="Source Files\Core">
       <UniqueIdentifier>{8C6F5F5F-1234-4321-8765-ABCDEF123456}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Application">
+      <UniqueIdentifier>{4E4AF03E-D9B2-4B19-95A0-A77DA7DA97A8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Input">
+      <UniqueIdentifier>{B9BE4937-24A6-47AE-A36F-43CE33A735CB}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source Files\Entity">
       <UniqueIdentifier>{4C9E3645-995E-48D3-8B86-B0E6D30D57C7}</UniqueIdentifier>
     </Filter>
@@ -32,12 +38,21 @@
     <Filter Include="Source Files\UI">
       <UniqueIdentifier>{75E12EB6-B950-4E8F-84D0-A04D4D4FB355}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\World">
+      <UniqueIdentifier>{A98A9EA7-109A-4453-B5FC-55A1FDBE8D7E}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files">
       <UniqueIdentifier>{93995380-89BD-4B04-88EB-625FBE52EBFB}</UniqueIdentifier>
       <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
     </Filter>
     <Filter Include="Header Files\Core">
       <UniqueIdentifier>{DA78C6C4-277B-497D-B40B-0586C70D5EA5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Application">
+      <UniqueIdentifier>{4AF28510-D100-4561-8712-E3CB0D7EE6CB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Input">
+      <UniqueIdentifier>{C01D57CA-0E85-4B00-916B-2D6959DC01A0}</UniqueIdentifier>
     </Filter>
     <Filter Include="Header Files\Entity">
       <UniqueIdentifier>{0A0348BC-7D65-4B4F-B88D-2CE857DA144B}</UniqueIdentifier>
@@ -63,19 +78,35 @@
     <Filter Include="Header Files\UI">
       <UniqueIdentifier>{5AC2D45E-0E87-4F8E-A134-BD8927DA28CF}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\World">
+      <UniqueIdentifier>{360B1994-8E5C-4BAE-9784-F3E953795659}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Application\ApplicationController.cpp"><Filter>Source Files\Application</Filter></ClCompile>
+    <ClCompile Include="src\Application\GameApplication.cpp"><Filter>Source Files\Application</Filter></ClCompile>
     <ClCompile Include="src\Core\GameManager.cpp"><Filter>Source Files\Core</Filter></ClCompile>
+    <ClCompile Include="src\Input\SfmlInputAdapter.cpp"><Filter>Source Files\Input</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\AttackResolver.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\ActionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\AiIntentSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\EntityStateSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\ExternalMotionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\GameSession.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\InteractionAreaQueries.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
-    <ClCompile Include="src\Gameplay\GameplayCommandProcessor.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\MovementSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\PlayerIntentSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\RouteFollowerSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\SimulationPipeline.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Entity\ActionComponent.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\AnimationPlayback.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\BaseEntity.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\EntityFactory.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\EntityProfile.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
-    <ClCompile Include="src\Entity\EntityRegistry.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
+    <ClCompile Include="src\Entity\FacingComponent.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\Hero.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
+    <ClCompile Include="src\Entity\KnockbackComponent.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\SceneEntity.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Map\LdtkPathResolver.cpp"><Filter>Source Files\Map</Filter></ClCompile>
     <ClCompile Include="src\Map\LdtkProjectSource.cpp"><Filter>Source Files\Map</Filter></ClCompile>
@@ -89,7 +120,6 @@
     <ClCompile Include="src\Physics\RampTraversalSystem.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Physics\RampTraversalStateMachine.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
-    <ClCompile Include="src\Physics\TerrainCollisionMap.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Prefab\EntityPrefabCatalog.cpp"><Filter>Source Files\Prefab</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityAnimationCatalog.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
@@ -122,26 +152,52 @@
     <ClCompile Include="src\UI\UiTextureCache.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\WorldUiRenderer.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\Utility\SimpleJson.cpp"><Filter>Source Files\Utility</Filter></ClCompile>
+    <ClCompile Include="src\World\EntityRegistry.cpp"><Filter>Source Files\World</Filter></ClCompile>
+    <ClCompile Include="src\World\GameWorld.cpp"><Filter>Source Files\World</Filter></ClCompile>
+    <ClCompile Include="src\World\TerrainCollisionMap.cpp"><Filter>Source Files\World</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="src\Core\ApplicationState.hpp"><Filter>Header Files\Core</Filter></ClInclude>
+    <ClInclude Include="src\Application\ApplicationController.hpp"><Filter>Header Files\Application</Filter></ClInclude>
+    <ClInclude Include="src\Application\ApplicationState.hpp"><Filter>Header Files\Application</Filter></ClInclude>
+    <ClInclude Include="src\Application\GameApplication.hpp"><Filter>Header Files\Application</Filter></ClInclude>
     <ClInclude Include="src\Core\GameManager.hpp"><Filter>Header Files\Core</Filter></ClInclude>
+    <ClInclude Include="src\Input\InputBindings.hpp"><Filter>Header Files\Input</Filter></ClInclude>
+    <ClInclude Include="src\Input\InputSnapshot.hpp"><Filter>Header Files\Input</Filter></ClInclude>
+    <ClInclude Include="src\Input\SfmlInputAdapter.hpp"><Filter>Header Files\Input</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\AttackResolver.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\ActionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\AiIntentSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\EntityStateSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\ExternalMotionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\ControlAssignments.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\GameSession.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\GameplayIntent.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\InteractionAreaQueries.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
-    <ClInclude Include="src\Gameplay\GameplayCommand.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
-    <ClInclude Include="src\Gameplay\GameplayCommandProcessor.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\MovementSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\PlayerIntentSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\RouteFollowerSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\SimulationPipeline.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Entity\ActionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AnimationPlayback.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\AttackComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BaseEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BuildingComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\CollisionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\Collider.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\EntityFactory.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\EntityKind.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\EntityProfile.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
-    <ClInclude Include="src\Entity\EntityRegistry.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\FacingComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\Hero.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\HealthComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\IdentityComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\InteractionArea.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\KnockbackComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\LevelComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\MotionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\RampTraversalComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\SceneEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\TransformComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkPathResolver.hpp"><Filter>Header Files\Map</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkEntitySemantics.hpp"><Filter>Header Files\Map</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkProjectSource.hpp"><Filter>Header Files\Map</Filter></ClInclude>
@@ -156,7 +212,6 @@
     <ClInclude Include="src\Physics\RampTraversalSystem.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Physics\RampTraversalStateMachine.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
-    <ClInclude Include="src\Physics\TerrainCollisionMap.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Prefab\EntityPrefabCatalog.hpp"><Filter>Header Files\Prefab</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityAnimationCatalog.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityRenderPlanner.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
@@ -190,5 +245,9 @@
     <ClInclude Include="src\UI\Text.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\UiAssets.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\Utility\SimpleJson.hpp"><Filter>Header Files\Utility</Filter></ClInclude>
+    <ClInclude Include="src\World\EntityId.hpp"><Filter>Header Files\World</Filter></ClInclude>
+    <ClInclude Include="src\World\EntityRegistry.hpp"><Filter>Header Files\World</Filter></ClInclude>
+    <ClInclude Include="src\World\GameWorld.hpp"><Filter>Header Files\World</Filter></ClInclude>
+    <ClInclude Include="src\World\TerrainCollisionMap.hpp"><Filter>Header Files\World</Filter></ClInclude>
   </ItemGroup>
 </Project>

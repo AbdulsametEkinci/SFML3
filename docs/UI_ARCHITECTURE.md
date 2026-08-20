@@ -70,7 +70,7 @@ LDtk gameplay loader -> runtime menu composition
 Entity UI profiles therefore live in `src/UI/EntityUiProfile.cpp`, not in the
 entity prefab catalog.
 
-## Next branch: logic and UI communication
+## Logic and UI communication
 
 Use one-way data flow rather than allowing UI to call `GameManager` directly:
 
@@ -116,17 +116,20 @@ struct GameHudViewModel
 The application controller consumes actions. UI consumes view models. Neither
 side stores a pointer to the other.
 
-Before that migration, `ScreenUiEventResult` is the temporary application
-boundary and `WorldUiRenderer` performs the temporary entity-to-visual mapping.
+`ScreenUiEventResult` is currently translated to an `ApplicationAction` by
+`GameApplication`, and `ApplicationController` owns scene transitions.
+`WorldUiRenderer` still performs the temporary entity-to-visual mapping.
 
 ## Remaining project-wide debt
 
-- `GameManager` still combines input flags, simulation orchestration, rendering,
-  and world-UI ownership.
+- `GameManager` is currently the loading/presentation facade. Simulation state
+  and update order have moved to `GameWorld`, `GameSession`, and
+  `SimulationPipeline`.
 - `WorldUiRenderer` still queries `EntityRegistry` directly instead of receiving
   a prepared world-UI view model.
 - `EntityPrefabCatalog` still contains physics and render authoring data in one
   catalog. UI has been removed from it, but the other boundaries should be
   handled in the later gameplay/ECS refactor.
-- Screen transitions are currently routed in `main.cpp`; an
-  `ApplicationController` should own them when UI actions are introduced.
+- The remaining UI boundary work is to replace direct registry reads with
+  immutable world-UI view models and to generalize typed UI actions when HUD
+  gameplay actions are introduced.

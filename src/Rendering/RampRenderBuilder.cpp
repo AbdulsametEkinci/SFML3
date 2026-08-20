@@ -64,7 +64,7 @@ std::optional<RampRenderDescription> RampRenderBuilder::build(
         std::round(visual.pivot.y * visual.displaySize.y),
     };
     const sf::Vector2f topLeft =
-        actor.entity->getPosition() - pivotPixels;
+        actor.entity->transform().position - pivotPixels;
     const int splitY = std::clamp(
         static_cast<int>(std::round(
             visual.pivot.y * visual.sourceRect.size.y)),
@@ -100,8 +100,8 @@ std::optional<RampRenderDescription> RampRenderBuilder::build(
     };
 
     RampRenderDescription result;
-    result.baseLevel = actor.entity->getCurrentLevel();
-    result.sortY = actor.entity->getPosition().y;
+    result.baseLevel = actor.entity->level().current;
+    result.sortY = actor.entity->transform().position.y;
     result.stableOrder = visual.stableOrder;
     result.upperWall =
         findUpperWall(scene, result.baseLevel + 1, upper);

@@ -10,8 +10,8 @@ sf::Vector2f colliderCenter(
     const BaseEntity& entity,
     sf::Vector2f position)
 {
-    return entity.getCollider()
-               ? entity.getCollider()->centerAt(position)
+    return entity.collision().ellipse
+               ? entity.collision().ellipse->centerAt(position)
                : position;
 }
 }
@@ -32,14 +32,14 @@ const RampGeometry* RampTraversalStateMachine::rampForMove(
     }
     return findEntryRamp(
         entity,
-        entity.getPosition(),
+        entity.transform().position,
         candidatePosition);
 }
 
 const RampGeometry* RampTraversalStateMachine::activeRampForEntity(
     const BaseEntity& entity) const
 {
-    if (!entity.getActiveRampId())
+    if (!entity.rampTraversal().activeRampId)
     {
         return nullptr;
     }
@@ -49,7 +49,8 @@ const RampGeometry* RampTraversalStateMachine::activeRampForEntity(
         m_ramps.end(),
         [&entity](const RampGeometry& ramp)
         {
-            return ramp.instanceId == *entity.getActiveRampId();
+            return ramp.instanceId ==
+                   *entity.rampTraversal().activeRampId;
         });
     return found != m_ramps.end() ? &*found : nullptr;
 }
@@ -64,28 +65,29 @@ void RampTraversalStateMachine::positionAccepted(
         ramp = findEntryRamp(
             entity,
             previousPosition,
-            entity.getPosition());
+            entity.transform().position);
         if (!ramp)
         {
             return;
         }
 
-        entity.setActiveRampId(ramp->instanceId);
-        entity.setCurrentLevel(ramp->lowerLevel + 1);
+        entity.rampTraversal().activeRampId = ramp->instanceId;
+        entity.level().current = ramp->lowerLevel + 1;
         return;
     }
 
     const sf::Vector2f center =
-        colliderCenter(entity, entity.getPosition());
+        colliderCenter(entity, entity.transform().position);
     if (RampGeometryQueries::containsCorridorPoint(*ramp, center))
     {
-        entity.setCurrentLevel(ramp->lowerLevel + 1);
+        entity.level().current = ramp->lowerLevel + 1;
         return;
     }
 
-    if (entity.getCollider())
+    if (entity.collision().ellipse)
     {
-        const sf::Vector2f radii = entity.getCollider()->size * 0.5f;
+        const sf::Vector2f radii =
+            entity.collision().ellipse->size * 0.5f;
         if (RampGeometryQueries::segmentIntersectsEllipse(
                 ramp->lowerPortal,
                 center,
@@ -95,7 +97,7 @@ void RampTraversalStateMachine::positionAccepted(
                 center,
                 radii))
         {
-            entity.setCurrentLevel(ramp->lowerLevel + 1);
+            entity.level().current = ramp->lowerLevel + 1;
             return;
         }
     }
@@ -109,16 +111,16 @@ void RampTraversalStateMachine::positionAccepted(
             lowerInterior,
             center))
     {
-        entity.setCurrentLevel(ramp->lowerLevel);
-        entity.setActiveRampId(std::nullopt);
+        entity.level().current = ramp->lowerLevel;
+        entity.rampTraversal().activeRampId = std::nullopt;
     }
     else if (RampGeometryQueries::isOutsideThrough(
                  ramp->upperPortal,
                  upperInterior,
                  center))
     {
-        entity.setCurrentLevel(ramp->lowerLevel + 1);
-        entity.setActiveRampId(std::nullopt);
+        entity.level().current = ramp->lowerLevel + 1;
+        entity.rampTraversal().activeRampId = std::nullopt;
     }
 }
 
@@ -127,14 +129,15 @@ const RampGeometry* RampTraversalStateMachine::findEntryRamp(
     sf::Vector2f fromPosition,
     sf::Vector2f toPosition) const
 {
-    if (!entity.getCollider())
+    if (!entity.collision().ellipse)
     {
         return nullptr;
     }
 
     const sf::Vector2f from = colliderCenter(entity, fromPosition);
     const sf::Vector2f to = colliderCenter(entity, toPosition);
-    const sf::Vector2f radii = entity.getCollider()->size * 0.5f;
+    const sf::Vector2f radii =
+        entity.collision().ellipse->size * 0.5f;
     for (const RampGeometry& ramp : m_ramps)
     {
         const sf::Vector2f lowerInterior =
@@ -152,7 +155,7 @@ const RampGeometry* RampTraversalStateMachine::findEntryRamp(
                 to,
                 radii);
         const bool entersFromLower =
-            entity.getCurrentLevel() == ramp.lowerLevel &&
+            entity.level().current == ramp.lowerLevel &&
             RampGeometryQueries::movesToward(
                 ramp.lowerPortal,
                 lowerInterior,
@@ -165,7 +168,7 @@ const RampGeometry* RampTraversalStateMachine::findEntryRamp(
                  from,
                  to));
         const bool entersFromUpper =
-            entity.getCurrentLevel() == ramp.lowerLevel + 1 &&
+            entity.level().current == ramp.lowerLevel + 1 &&
             RampGeometryQueries::movesToward(
                 ramp.upperPortal,
                 upperInterior,

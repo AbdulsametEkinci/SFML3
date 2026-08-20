@@ -1,82 +1,74 @@
 #pragma once
 
+#include "ActionComponent.hpp"
 #include "AnimationPlayback.hpp"
+#include "AttackComponent.hpp"
 #include "BuildingComponent.hpp"
-#include "Collider.hpp"
-#include "EntityKind.hpp"
+#include "CollisionComponent.hpp"
+#include "FacingComponent.hpp"
 #include "HealthComponent.hpp"
+#include "IdentityComponent.hpp"
 #include "InteractionArea.hpp"
-
-#include <SFML/System/Vector2.hpp>
+#include "KnockbackComponent.hpp"
+#include "LevelComponent.hpp"
+#include "MotionComponent.hpp"
+#include "RampTraversalComponent.hpp"
+#include "TransformComponent.hpp"
 
 #include <optional>
-#include <string>
 
+// Transitional component storage. Entity-specific behavior belongs to
+// systems; this type only owns the components while the registry still uses
+// polymorphic entity allocation.
 class BaseEntity
 {
 public:
     virtual ~BaseEntity() = default;
 
-    virtual void update(float dt) = 0;
-    [[nodiscard]] virtual EntityKind getKind() const;
-    [[nodiscard]] virtual bool isMovingUnit() const;
-    [[nodiscard]] virtual float getMovementSpeed() const;
-    [[nodiscard]] virtual bool tryStartAttack(
-        std::optional<sf::Vector2f> inputDirection = std::nullopt);
-    [[nodiscard]] bool canAcceptMovementInput() const;
-
-    [[nodiscard]] sf::Vector2f getPosition() const;
-    void setPosition(sf::Vector2f position);
-    [[nodiscard]] int getCurrentLevel() const;
-    void setCurrentLevel(int level);
-    [[nodiscard]] const std::optional<EllipseCollider>& getCollider() const;
-    [[nodiscard]] const std::optional<TileMaskCollider>&
-    getTileMaskCollider() const;
-    [[nodiscard]] const std::optional<InteractionArea>&
-    getInteractionArea() const;
-    [[nodiscard]] const std::optional<HealthComponent>& getHealth() const;
-    [[nodiscard]] const std::optional<BuildingComponent>&
-    getBuilding() const;
-    void completeConstruction();
-    [[nodiscard]] const std::optional<std::string>& getActiveRampId() const;
-    void setActiveRampId(std::optional<std::string> rampId);
-    void setVelocity(sf::Vector2f velocity);
-    [[nodiscard]] sf::Vector2f getVelocity() const;
-    [[nodiscard]] const Animation::Playback& getAnimationPlayback() const;
-    void beginKnockback(sf::Vector2f displacement, float duration);
-    [[nodiscard]] bool hasKnockback() const;
-    [[nodiscard]] sf::Vector2f nextKnockbackDisplacement(float dt) const;
-    void advanceKnockback(float dt);
+    [[nodiscard]] const IdentityComponent& identity() const;
+    [[nodiscard]] TransformComponent& transform();
+    [[nodiscard]] const TransformComponent& transform() const;
+    [[nodiscard]] LevelComponent& level();
+    [[nodiscard]] const LevelComponent& level() const;
+    [[nodiscard]] std::optional<MotionComponent>& motion();
+    [[nodiscard]] const std::optional<MotionComponent>& motion() const;
+    [[nodiscard]] CollisionComponent& collision();
+    [[nodiscard]] const CollisionComponent& collision() const;
+    [[nodiscard]] std::optional<InteractionArea>& interaction();
+    [[nodiscard]] const std::optional<InteractionArea>& interaction() const;
+    [[nodiscard]] std::optional<HealthComponent>& health();
+    [[nodiscard]] const std::optional<HealthComponent>& health() const;
+    [[nodiscard]] std::optional<BuildingComponent>& building();
+    [[nodiscard]] const std::optional<BuildingComponent>& building() const;
+    [[nodiscard]] std::optional<AttackComponent>& attack();
+    [[nodiscard]] const std::optional<AttackComponent>& attack() const;
+    [[nodiscard]] ActionComponent& action();
+    [[nodiscard]] const ActionComponent& action() const;
+    [[nodiscard]] std::optional<KnockbackComponent>& knockback();
+    [[nodiscard]] const std::optional<KnockbackComponent>& knockback() const;
+    [[nodiscard]] RampTraversalComponent& rampTraversal();
+    [[nodiscard]] const RampTraversalComponent& rampTraversal() const;
+    [[nodiscard]] FacingComponent& facing();
+    [[nodiscard]] const FacingComponent& facing() const;
+    [[nodiscard]] Animation::Playback& animation();
+    [[nodiscard]] const Animation::Playback& animation() const;
 
 protected:
-    void setCollider(EllipseCollider collider);
-    void setTileMaskCollider(TileMaskCollider collider);
-    void setInteractionArea(InteractionArea area);
-    void setHealth(HealthComponent health);
-    void setBuilding(BuildingComponent building);
-    void updateAnimation(float dt);
-    [[nodiscard]] bool startAttackAnimation(
-        float duration,
-        std::optional<sf::Vector2f> inputDirection = std::nullopt);
-
-    sf::Vector2f m_position;
-    int m_currentLevel = 0;
+    explicit BaseEntity(EntityKind kind);
 
 private:
-    std::optional<EllipseCollider> m_collider;
-    std::optional<TileMaskCollider> m_tileMaskCollider;
-    std::optional<InteractionArea> m_interactionArea;
+    IdentityComponent m_identity;
+    TransformComponent m_transform;
+    LevelComponent m_level;
+    std::optional<MotionComponent> m_motion;
+    CollisionComponent m_collision;
+    std::optional<InteractionArea> m_interaction;
     std::optional<HealthComponent> m_health;
     std::optional<BuildingComponent> m_building;
-    struct KnockbackMotion
-    {
-        sf::Vector2f displacement;
-        float duration = 0.0f;
-        float elapsed = 0.0f;
-    };
-
-    std::optional<KnockbackMotion> m_knockback;
-    std::optional<std::string> m_activeRampId;
-    sf::Vector2f m_velocity;
-    Animation::Playback m_animationPlayback;
+    std::optional<AttackComponent> m_attack;
+    ActionComponent m_action;
+    std::optional<KnockbackComponent> m_knockback;
+    RampTraversalComponent m_rampTraversal;
+    FacingComponent m_facing;
+    Animation::Playback m_animation;
 };

@@ -49,10 +49,12 @@ void blockUpperTerrain(
                 roofRows.push_back(roofY);
             }
 
-            // The furthest/top cell remains available. It is the boundary cell
-            // on the far side of the raised terrain; every cell between it and
-            // the wall belongs to the upper-level footprint.
-            for (std::size_t index = 0; index + 1 < roofRows.size(); ++index)
+            // The furthest/top cell remains available. It is the boundary
+            // cell on the far side of the raised terrain; every cell between
+            // it and the wall belongs to the upper-level footprint.
+            for (std::size_t index = 0;
+                 index + 1 < roofRows.size();
+                 ++index)
             {
                 current.walkable[
                     cellIndex(current, x, roofRows[index])] = false;

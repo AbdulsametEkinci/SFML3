@@ -1,26 +1,12 @@
 #pragma once
 
-#include "BaseEntity.hpp"
+#include "EntityId.hpp"
+#include "../Entity/BaseEntity.hpp"
 
-#include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
-
-struct EntityId
-{
-    std::uint32_t value = 0;
-
-    [[nodiscard]] explicit operator bool() const
-    {
-        return value != 0;
-    }
-};
-
-[[nodiscard]] inline bool operator==(EntityId lhs, EntityId rhs)
-{
-    return lhs.value == rhs.value;
-}
 
 class EntityRegistry
 {
@@ -41,7 +27,9 @@ public:
     [[nodiscard]] std::vector<Record>& records();
     [[nodiscard]] BaseEntity* find(EntityId id);
     [[nodiscard]] const BaseEntity* find(EntityId id) const;
-    [[nodiscard]] BaseEntity* findFirst(EntityKind kind);
+    [[nodiscard]] EntityId findFirstId(EntityKind kind) const;
+    [[nodiscard]] EntityId findByInstanceId(
+        std::string_view instanceId) const;
 
 private:
     std::vector<Record> m_records;

@@ -19,7 +19,7 @@ sf::Vector2f EntityMovementResolver::move(
     sf::Vector2f velocity,
     float dt) const
 {
-    const sf::Vector2f initialPosition = entity.getPosition();
+    const sf::Vector2f initialPosition = entity.transform().position;
     if (dt <= 0.0f)
     {
         return {};
@@ -37,7 +37,7 @@ sf::Vector2f EntityMovementResolver::move(
     const auto applyProjection =
         [this, &entity](sf::Vector2f motion, bool allowCorrection)
     {
-        const sf::Vector2f previous = entity.getPosition();
+        const sf::Vector2f previous = entity.transform().position;
         const CollisionProjection projection =
             m_collisionWorld.projectPosition(entity, previous + motion);
         if (!projection.valid ||
@@ -46,7 +46,7 @@ sf::Vector2f EntityMovementResolver::move(
             return false;
         }
 
-        entity.setPosition(projection.position);
+        entity.transform().position = projection.position;
         m_collisionWorld.positionAccepted(entity, previous);
         return true;
     };
@@ -63,5 +63,5 @@ sf::Vector2f EntityMovementResolver::move(
         applyProjection({step.x, 0.0f}, true);
         applyProjection({0.0f, step.y}, true);
     }
-    return entity.getPosition() - initialPosition;
+    return entity.transform().position - initialPosition;
 }

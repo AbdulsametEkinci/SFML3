@@ -17,8 +17,7 @@ struct AlternateAnimationAsset
 
 struct DirectionalAnimationAsset
 {
-    Animation::FacingDirection direction =
-        Animation::FacingDirection::Right;
+    FacingDirection direction = FacingDirection::Right;
     const AlternateAnimationAsset* animation = nullptr;
     bool flipHorizontally = false;
 };
@@ -69,6 +68,8 @@ class EntityAnimationSampler
 public:
     [[nodiscard]] SampledEntityFrame sample(
         const EntityVisual& visual,
-        const Animation::Playback& playback) const;
+        const Animation::Playback& playback,
+        const FacingComponent& facing,
+        const ActionComponent& action) const;
 };
 }

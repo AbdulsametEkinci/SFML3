@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Entity/EntityRegistry.hpp"
+#include "../World/EntityRegistry.hpp"
 #include "../Map/LdtkProjectSource.hpp"
 #include "../Map/MapRuntime.hpp"
 
@@ -32,8 +32,7 @@ struct AnimationClipVisual
 
 struct DirectionalAnimationClipVisual
 {
-    Animation::FacingDirection direction =
-        Animation::FacingDirection::Right;
+    FacingDirection direction = FacingDirection::Right;
     AnimationClipVisual clip;
     bool flipHorizontally = false;
 };

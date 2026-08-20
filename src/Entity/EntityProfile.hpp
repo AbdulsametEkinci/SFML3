@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Collider.hpp"
-#include "AnimationPlayback.hpp"
+#include "ActionComponent.hpp"
 #include "EntityKind.hpp"
 
 #include <optional>
@@ -40,4 +40,4 @@ struct MovementComponentDefinition
 
 [[nodiscard]] sf::Vector2f attackDirectionVector(
     const AttackProfile& attack,
-    const Animation::Playback& playback);
+    const ActionComponent& action);

@@ -25,9 +25,9 @@ void WorldUiRenderer::draw(
         }
 
         const EntityUiProfile& profile =
-            entityUiProfile(actor.entity->getKind());
+            entityUiProfile(actor.entity->identity().kind);
         const std::optional<BuildingComponent>& building =
-            actor.entity->getBuilding();
+            actor.entity->building();
         const bool isUnconstructedBuilding =
             building && !building->isConstructed();
         if (profile.placementCursor && isUnconstructedBuilding)
@@ -42,7 +42,7 @@ void WorldUiRenderer::draw(
                     *cursor.texture,
                     *cursor.skin,
                     {
-                        actor.entity->getPosition(),
+                        actor.entity->transform().position,
                         building->footprint(),
                         building->placementCursorHeight(),
                     });
@@ -66,7 +66,7 @@ void WorldUiRenderer::draw(
                     element.skin,
                     translated(
                         element.layoutFromEntityPivot,
-                        actor.entity->getPosition()),
+                        actor.entity->transform().position),
                     element.centerRepeatCount,
                 });
         }
@@ -78,7 +78,7 @@ void WorldUiRenderer::draw(
             {
                 continue;
             }
-            if (!actor.entity->getHealth())
+            if (!actor.entity->health())
             {
                 continue;
             }
@@ -102,11 +102,11 @@ void WorldUiRenderer::draw(
                     element.fillSkin,
                     translated(
                         element.layoutFromEntityPivot,
-                        actor.entity->getPosition()),
+                        actor.entity->transform().position),
                     element.baseCenterRepeatCount,
                     element.fillOffset,
                     element.maximumFillWidth *
-                        actor.entity->getHealth()->normalized(),
+                        actor.entity->health()->normalized(),
                 });
         }
     }

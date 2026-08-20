@@ -87,11 +87,12 @@ void appendMaskedReplays(
             Rendering::PlannedEntityRenderItem& basePart = items[index];
             if (!basePart.owner || basePart.owner == rider.owner ||
                 !basePart.rampMaskEligible || basePart.rampMask ||
-                basePart.owner->getCurrentLevel() != ramp.lowerLevel ||
+                basePart.owner->level().current != ramp.lowerLevel ||
                 basePart.level != ramp.lowerLevel ||
-                basePart.owner->getPosition().y <= ramp.renderPivot.y ||
-                basePart.owner->getPosition().y <=
-                    rider.owner->getPosition().y)
+                basePart.owner->transform().position.y <=
+                    ramp.renderPivot.y ||
+                basePart.owner->transform().position.y <=
+                    rider.owner->transform().position.y)
             {
                 continue;
             }
@@ -134,7 +135,7 @@ void appendMaskedReplays(
             // sort pivot becomes the entity's original P1 pivot.
             Rendering::PlannedEntityRenderItem replay = basePart;
             replay.level = ramp.lowerLevel + 1;
-            replay.sortY = basePart.owner->getPosition().y;
+            replay.sortY = basePart.owner->transform().position.y;
             replay.parts = std::move(maskedParts);
             replay.activeRamp = nullptr;
             replay.rampMask = &ramp;

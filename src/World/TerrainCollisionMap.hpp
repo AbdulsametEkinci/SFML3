@@ -17,6 +17,8 @@ struct TerrainCollisionGrid
     [[nodiscard]] bool isWalkable(int x, int y) const;
 };
 
+// Spatial world data derived once from authored terrain. Physics policies
+// query it, but it contains no collision-response algorithm.
 class TerrainCollisionMap
 {
 public:

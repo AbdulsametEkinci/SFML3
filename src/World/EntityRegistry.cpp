@@ -52,14 +52,27 @@ const BaseEntity* EntityRegistry::find(EntityId id) const
     return found != m_records.end() ? found->entity.get() : nullptr;
 }
 
-BaseEntity* EntityRegistry::findFirst(EntityKind kind)
+EntityId EntityRegistry::findFirstId(EntityKind kind) const
 {
     const auto found = std::find_if(
         m_records.begin(),
         m_records.end(),
         [kind](const Record& record)
         {
-            return record.entity && record.entity->getKind() == kind;
+            return record.entity && record.entity->identity().kind == kind;
         });
-    return found != m_records.end() ? found->entity.get() : nullptr;
+    return found != m_records.end() ? found->id : EntityId{};
+}
+
+EntityId EntityRegistry::findByInstanceId(
+    std::string_view instanceId) const
+{
+    const auto found = std::find_if(
+        m_records.begin(),
+        m_records.end(),
+        [instanceId](const Record& record)
+        {
+            return record.instanceId == instanceId;
+        });
+    return found != m_records.end() ? found->id : EntityId{};
 }

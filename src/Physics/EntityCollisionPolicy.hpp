@@ -1,7 +1,7 @@
 #pragma once
 
 #include "RampTraversalSystem.hpp"
-#include "../Entity/EntityRegistry.hpp"
+#include "../World/EntityRegistry.hpp"
 
 #include <vector>
 

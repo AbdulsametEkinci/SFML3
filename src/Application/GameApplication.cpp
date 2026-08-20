@@ -1,0 +1,179 @@
+#include "GameApplication.hpp"
+
+#include <SFML/Graphics/Color.hpp>
+#include <SFML/Window/ContextSettings.hpp>
+#include <SFML/Window/VideoMode.hpp>
+#include <SFML/Window/WindowEnums.hpp>
+
+#include <algorithm>
+#include <iostream>
+#include <optional>
+
+namespace
+{
+constexpr unsigned int windowWidth = 1280;
+constexpr unsigned int windowHeight = 720;
+}
+
+namespace Application
+{
+int GameApplication::run()
+{
+    if (!initialize())
+    {
+        return 1;
+    }
+
+    while (m_window.isOpen())
+    {
+        processEvents();
+        if (!m_window.isOpen())
+        {
+            break;
+        }
+
+        const float dt = std::min(m_clock.restart().asSeconds(), 0.05f);
+        update(dt);
+        render();
+    }
+    return 0;
+}
+
+bool GameApplication::initialize()
+{
+    if (!m_game.initialize())
+    {
+        return false;
+    }
+
+    sf::ContextSettings contextSettings;
+    contextSettings.stencilBits = 8;
+    m_window.create(
+        sf::VideoMode({windowWidth, windowHeight}),
+        "SFML3 Level Render",
+        sf::Style::Default,
+        sf::State::Windowed,
+        contextSettings);
+
+    m_camera.setWorldBounds(
+        {
+            {0.0f, 0.0f},
+            {
+                static_cast<float>(m_game.scenePixelWidth()),
+                static_cast<float>(m_game.scenePixelHeight()),
+            },
+        });
+    m_camera.snapTo(m_game.cameraFocusPosition());
+    m_camera.fitToWindow(m_window.getSize());
+    m_window.setView(m_camera.view());
+
+    if (!m_screenUi.initialize(m_window))
+    {
+        std::cerr << "[GameApplication] Screen UI could not be initialized; "
+                     "the native cursor will remain active\n";
+    }
+    synchronizeScene(m_controller.state());
+    m_clock.restart();
+    return true;
+}
+
+void GameApplication::processEvents()
+{
+    while (const std::optional event = m_window.pollEvent())
+    {
+        if (event->is<sf::Event::Closed>())
+        {
+            apply(ApplicationAction::Quit);
+            continue;
+        }
+
+        if (handleUiResult(m_screenUi.handleEvent(*event, m_window)))
+        {
+            continue;
+        }
+
+        if (m_controller.state() == ApplicationState::Gameplay &&
+            m_input.handleEvent(*event) ==
+                Input::InputEventResult::QuitRequested)
+        {
+            apply(ApplicationAction::Quit);
+        }
+    }
+}
+
+bool GameApplication::handleUiResult(UI::ScreenUiEventResult result)
+{
+    switch (result)
+    {
+    case UI::ScreenUiEventResult::PlayRequested:
+        apply(ApplicationAction::Play);
+        return true;
+    case UI::ScreenUiEventResult::ReturnToMainMenuRequested:
+        apply(ApplicationAction::ReturnToMainMenu);
+        return true;
+    case UI::ScreenUiEventResult::QuitRequested:
+        apply(ApplicationAction::Quit);
+        return true;
+    case UI::ScreenUiEventResult::Consumed:
+        return true;
+    case UI::ScreenUiEventResult::Ignored:
+        return false;
+    }
+    return false;
+}
+
+void GameApplication::apply(ApplicationAction action)
+{
+    const ApplicationTransition transition =
+        m_controller.dispatch(action);
+    if (transition.quitRequested)
+    {
+        m_window.close();
+        return;
+    }
+    if (transition.stateChanged)
+    {
+        synchronizeScene(transition.state);
+        m_input.reset();
+        m_clock.restart();
+    }
+}
+
+void GameApplication::synchronizeScene(ApplicationState state)
+{
+    if (state == ApplicationState::Gameplay)
+    {
+        m_screenUi.setScene(UI::ScreenUiScene::Gameplay);
+        m_camera.snapTo(m_game.cameraFocusPosition());
+        return;
+    }
+    m_screenUi.setScene(UI::ScreenUiScene::MainMenu);
+}
+
+void GameApplication::update(float dt)
+{
+    if (m_controller.state() == ApplicationState::Gameplay)
+    {
+        m_game.update(dt, m_input.captureSnapshot());
+
+        // Presentation follows gameplay, matching a Unity LateUpdate camera.
+        m_camera.update(m_game.cameraFocusPosition(), dt);
+        m_camera.fitToWindow(m_window.getSize());
+    }
+    m_screenUi.update(m_window);
+}
+
+void GameApplication::render()
+{
+    m_window.clear(sf::Color(64, 70, 91));
+    if (m_controller.state() == ApplicationState::Gameplay)
+    {
+        m_window.setView(m_camera.view());
+        m_game.render(m_window);
+    }
+
+    m_window.setView(m_screenUi.view());
+    m_screenUi.draw(m_window);
+    m_window.display();
+}
+}

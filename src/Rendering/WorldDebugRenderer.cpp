@@ -2,7 +2,6 @@
 
 #include "ShorelineFoamBuilder.hpp"
 #include "../Entity/EntityProfile.hpp"
-#include "../Prefab/EntityPrefabCatalog.hpp"
 
 #include <SFML/Graphics/CircleShape.hpp>
 #include <SFML/Graphics/ConvexShape.hpp>
@@ -57,30 +56,34 @@ void drawAttackArea(
     sf::RenderTarget& target,
     const BaseEntity& entity)
 {
-    if (entity.getAnimationPlayback().actionState() !=
-        Animation::ActionState::Attacking)
+    if (entity.action().state() != ActionState::Attacking)
     {
         return;
     }
 
-    const std::optional<AttackProfile>& attack =
-        Prefabs::entityPrefab(entity.getKind()).attack;
-    if (!attack || attack->area.radii.x <= 0.0f ||
-        attack->area.radii.y <= 0.0f)
+    const std::optional<AttackComponent>& attackComponent =
+        entity.attack();
+    if (!attackComponent)
+    {
+        return;
+    }
+    const AttackProfile& attack = attackComponent->profile;
+    if (attack.area.radii.x <= 0.0f ||
+        attack.area.radii.y <= 0.0f)
     {
         return;
     }
 
     const sf::Vector2f center =
-        entity.getPosition() + attack->area.localCenter;
-    if (attack->area.shape == AttackAreaShape::Ellipse)
+        entity.transform().position + attack.area.localCenter;
+    if (attack.area.shape == AttackAreaShape::Ellipse)
     {
-        sf::CircleShape ellipse(attack->area.radii.x, 48);
+        sf::CircleShape ellipse(attack.area.radii.x, 48);
         ellipse.setOrigin(
-            {attack->area.radii.x, attack->area.radii.x});
+            {attack.area.radii.x, attack.area.radii.x});
         ellipse.setPosition(center);
         ellipse.setScale(
-            {1.0f, attack->area.radii.y / attack->area.radii.x});
+            {1.0f, attack.area.radii.y / attack.area.radii.x});
         ellipse.setFillColor(
             sf::Color{
                 attackRangeColor.r,
@@ -96,11 +99,11 @@ void drawAttackArea(
         constexpr std::size_t arcSegments = 32;
         constexpr float pi = 3.14159265358979323846f;
         const sf::Vector2f direction = attackDirectionVector(
-            *attack,
-            entity.getAnimationPlayback());
+            attack,
+            entity.action());
         const float centerAngle = std::atan2(direction.y, direction.x);
         const float halfSectorAngle =
-            std::max(attack->area.sweepDegrees, 0.0f) *
+            std::max(attack.area.sweepDegrees, 0.0f) *
             pi / 360.0f;
         const float startAngle = centerAngle - halfSectorAngle;
         const float sectorSweep = halfSectorAngle * 2.0f;
@@ -115,8 +118,8 @@ void drawAttackArea(
             sector.setPoint(
                 index + 1,
                 center + sf::Vector2f{
-                             std::cos(angle) * attack->area.radii.x,
-                             std::sin(angle) * attack->area.radii.y,
+                             std::cos(angle) * attack.area.radii.x,
+                             std::sin(angle) * attack.area.radii.y,
                          });
         }
         sector.setFillColor(
@@ -136,21 +139,22 @@ void drawEntityCollider(
     sf::RenderTarget& target,
     const BaseEntity& entity)
 {
-    if (entity.getCollider())
+    if (entity.collision().ellipse)
     {
-        const EllipseCollider& collider = *entity.getCollider();
+        const EllipseCollider& collider = *entity.collision().ellipse;
         const sf::FloatRect bounds =
-            collider.boundsAt(entity.getPosition());
+            collider.boundsAt(entity.transform().position);
         const float diameter = std::max(bounds.size.x, bounds.size.y);
         if (diameter > 0.0f)
         {
-            const sf::Color color = entity.getActiveRampId()
+            const sf::Color color =
+                                        entity.rampTraversal().activeRampId
                                         ? activeColliderColor
                                         : colliderColor;
             sf::CircleShape ellipse(diameter * 0.5f, 40);
             ellipse.setOrigin({diameter * 0.5f, diameter * 0.5f});
             ellipse.setPosition(
-                collider.centerAt(entity.getPosition()));
+                collider.centerAt(entity.transform().position));
             ellipse.setScale(
                 {bounds.size.x / diameter, bounds.size.y / diameter});
             ellipse.setFillColor(
@@ -160,18 +164,18 @@ void drawEntityCollider(
             target.draw(ellipse);
             drawPoint(
                 target,
-                collider.centerAt(entity.getPosition()),
+                collider.centerAt(entity.transform().position),
                 color);
         }
     }
 
-    if (entity.getTileMaskCollider())
+    if (entity.collision().tileMask)
     {
         for (const RectangleCollider& cell :
-             entity.getTileMaskCollider()->cells)
+             entity.collision().tileMask->cells)
         {
             const sf::FloatRect bounds =
-                cell.boundsAt(entity.getPosition());
+                cell.boundsAt(entity.transform().position);
             sf::RectangleShape rectangle(bounds.size);
             rectangle.setPosition(bounds.position);
             rectangle.setFillColor(
@@ -186,17 +190,17 @@ void drawEntityCollider(
         }
         drawPoint(
             target,
-            entity.getPosition(),
+            entity.transform().position,
             tileMaskColliderColor);
     }
 
-    if (entity.getInteractionArea())
+    if (entity.interaction())
     {
         for (const RectangleCollider& cell :
-             entity.getInteractionArea()->cells)
+             entity.interaction()->cells)
         {
             const sf::FloatRect bounds =
-                cell.boundsAt(entity.getPosition());
+                cell.boundsAt(entity.transform().position);
             sf::RectangleShape rectangle(bounds.size);
             rectangle.setPosition(bounds.position);
             rectangle.setFillColor(

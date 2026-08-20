@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Entity/EntityRegistry.hpp"
+#include "../World/EntityRegistry.hpp"
 
 #include <vector>
 

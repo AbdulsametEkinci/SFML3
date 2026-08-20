@@ -27,10 +27,12 @@ int RampCollisionPolicy::collisionLevelForEntity(
 {
     if (!activeRamp)
     {
-        return entity.getCurrentLevel();
+        return entity.level().current;
     }
 
-    return collisionLevelForPosition(entity.getPosition(), *activeRamp);
+    return collisionLevelForPosition(
+        entity.transform().position,
+        *activeRamp);
 }
 
 bool RampCollisionPolicy::allowsPosition(
@@ -46,14 +48,15 @@ bool RampCollisionPolicy::pushOutOfSides(
     const RampGeometry& ramp,
     sf::Vector2f& position) const
 {
-    if (!entity.getCollider())
+    if (!entity.collision().ellipse)
     {
         return false;
     }
 
     bool corrected = false;
-    sf::Vector2f center = entity.getCollider()->centerAt(position);
-    const sf::Vector2f radii = entity.getCollider()->size * 0.5f;
+    sf::Vector2f center = entity.collision().ellipse->centerAt(position);
+    const sf::Vector2f radii =
+        entity.collision().ellipse->size * 0.5f;
     const sf::Vector2f corridorCenter =
         (RampGeometryQueries::midpoint(ramp.upperSide) +
          RampGeometryQueries::midpoint(ramp.lowerSide)) *
@@ -80,13 +83,13 @@ bool RampCollisionPolicy::isInsideObstacleOverrideArea(
     sf::Vector2f position,
     const RampGeometry& ramp) const
 {
-    if (!entity.getCollider())
+    if (!entity.collision().ellipse)
     {
         return false;
     }
 
     const sf::Vector2f center =
-        entity.getCollider()->centerAt(position);
+        entity.collision().ellipse->centerAt(position);
     return RampGeometryQueries::containsOverridePoint(ramp, center);
 }
 
@@ -101,19 +104,23 @@ bool RampCollisionPolicy::pushOutOfGroundBarriers(
     const BaseEntity& entity,
     sf::Vector2f& position) const
 {
-    if (!entity.getCollider() || entity.getActiveRampId())
+    if (!entity.collision().ellipse ||
+        entity.rampTraversal().activeRampId)
     {
         return false;
     }
 
     bool corrected = false;
-    sf::Vector2f center = entity.getCollider()->centerAt(position);
+    sf::Vector2f center =
+        entity.collision().ellipse->centerAt(position);
     const sf::Vector2f previousCenter =
-        entity.getCollider()->centerAt(entity.getPosition());
-    const sf::Vector2f radii = entity.getCollider()->size * 0.5f;
+        entity.collision().ellipse->centerAt(
+            entity.transform().position);
+    const sf::Vector2f radii =
+        entity.collision().ellipse->size * 0.5f;
     for (const RampGeometry& ramp : m_ramps)
     {
-        if (entity.getCurrentLevel() != ramp.lowerLevel)
+        if (entity.level().current != ramp.lowerLevel)
         {
             continue;
         }

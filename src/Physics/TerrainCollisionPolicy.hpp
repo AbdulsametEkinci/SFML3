@@ -1,6 +1,6 @@
 #pragma once
 
-#include "TerrainCollisionMap.hpp"
+#include "../World/TerrainCollisionMap.hpp"
 #include "../Entity/BaseEntity.hpp"
 
 class TerrainCollisionPolicy

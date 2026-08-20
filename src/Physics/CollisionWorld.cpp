@@ -19,7 +19,7 @@ bool CollisionWorld::canOccupy(
     const BaseEntity& entity,
     sf::Vector2f position) const
 {
-    if (!entity.getCollider())
+    if (!entity.collision().ellipse)
     {
         return true;
     }
@@ -51,12 +51,12 @@ bool CollisionWorld::canOccupy(
     return m_terrainCollision.allowsAtLevel(
                entity,
                position,
-               entity.getCurrentLevel()) &&
+               entity.level().current) &&
            !m_rampTraversal.hitsGroundBarrier(entity, position) &&
            !m_entityCollision.overlapsAtLevel(
                entity,
                position,
-               entity.getCurrentLevel());
+               entity.level().current);
 }
 
 CollisionProjection CollisionWorld::projectPosition(
@@ -64,7 +64,7 @@ CollisionProjection CollisionWorld::projectPosition(
     sf::Vector2f desiredPosition) const
 {
     CollisionProjection result{desiredPosition, false, true};
-    if (!entity.getCollider())
+    if (!entity.collision().ellipse)
     {
         return result;
     }
@@ -106,7 +106,7 @@ CollisionProjection CollisionWorld::projectPosition(
         {
             corrected |= m_terrainCollision.pushOutAtLevel(
                 entity,
-                entity.getCurrentLevel(),
+                entity.level().current,
                 nullptr,
                 result.position);
             corrected |= m_rampTraversal.pushOutOfGroundBarriers(
@@ -114,7 +114,7 @@ CollisionProjection CollisionWorld::projectPosition(
                 result.position);
             corrected |= m_entityCollision.pushOutAtLevel(
                 entity,
-                entity.getCurrentLevel(),
+                entity.level().current,
                 false,
                 nullptr,
                 result.position);

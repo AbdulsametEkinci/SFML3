@@ -2,7 +2,6 @@
 #include "InteractionAreaQueries.hpp"
 
 #include "../Entity/EntityProfile.hpp"
-#include "../Prefab/EntityPrefabCatalog.hpp"
 #include "../Physics/CollisionGeometryQueries.hpp"
 #include "../Physics/CollisionWorld.hpp"
 
@@ -186,45 +185,47 @@ void AttackResolver::resolve(BaseEntity& attacker) const
     // The first combat rule is intentionally narrow: only the Lancer can
     // displace the Hero. Additional target filters belong here, not in the
     // input or animation systems.
-    if (attacker.getKind() != EntityKind::Lancer)
+    if (attacker.identity().kind != EntityKind::Lancer)
     {
         return;
     }
 
-    const std::optional<AttackProfile>& attack =
-        Prefabs::entityPrefab(attacker.getKind()).attack;
-    if (!attack || attack->knockbackDuration <= 0.0f)
+    const std::optional<AttackComponent>& attackComponent =
+        attacker.attack();
+    if (!attackComponent ||
+        attackComponent->profile.knockbackDuration <= 0.0f)
     {
         return;
     }
+    const AttackProfile& attack = attackComponent->profile;
 
     const sf::Vector2f attackCenter =
-        attacker.getPosition() + attack->area.localCenter;
+        attacker.transform().position + attack.area.localCenter;
     const sf::Vector2f attackDirection =
         attackDirectionVector(
-            *attack,
-            attacker.getAnimationPlayback());
+            attack,
+            attacker.action());
     const int attackerLevel =
         m_collisionWorld.collisionLevelForEntity(attacker);
     for (const EntityRegistry::Record& record : m_entities.records())
     {
         BaseEntity* target = record.entity.get();
         if (!target || target == &attacker ||
-            target->getKind() != EntityKind::Hero ||
+            target->identity().kind != EntityKind::Hero ||
             m_collisionWorld.collisionLevelForEntity(*target) !=
                 attackerLevel ||
-            !target->getInteractionArea())
+            !target->interaction())
         {
             continue;
         }
 
         const InteractionArea& targetArea =
-            *target->getInteractionArea();
+            *target->interaction();
         if (!interactionAreaIntersectsAttack(
                 targetArea,
-                target->getPosition(),
+                target->transform().position,
                 attackCenter,
-                *attack,
+                attack,
                 attackDirection))
         {
             continue;
@@ -233,7 +234,7 @@ void AttackResolver::resolve(BaseEntity& attacker) const
         const std::optional<sf::FloatRect> targetBounds =
             InteractionAreaQueries::boundsAt(
                 targetArea,
-                target->getPosition());
+                target->transform().position);
         if (!targetBounds)
         {
             continue;
@@ -242,13 +243,21 @@ void AttackResolver::resolve(BaseEntity& attacker) const
                 targetBounds->position + targetBounds->size * 0.5f,
                 targetBounds->size * 0.5f,
                 attackCenter,
-                *attack,
+                attack,
                 attackDirection);
         if (correction)
         {
-            target->beginKnockback(
-                *correction,
-                attack->knockbackDuration);
+            constexpr float minimumDistanceSquared = 0.0001f;
+            const float distanceSquared =
+                correction->x * correction->x +
+                correction->y * correction->y;
+            if (attack.knockbackDuration > 0.0f &&
+                distanceSquared > minimumDistanceSquared)
+            {
+                target->knockback().emplace(
+                    *correction,
+                    attack.knockbackDuration);
+            }
         }
     }
 }

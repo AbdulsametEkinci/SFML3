@@ -169,34 +169,36 @@ EntityVisualLayout buildEntityVisualLayout(
 
 SampledEntityFrame EntityAnimationSampler::sample(
     const EntityVisual& visual,
-    const Animation::Playback& playback) const
+    const Animation::Playback& playback,
+    const FacingComponent& facing,
+    const ActionComponent& action) const
 {
     const AnimationClipVisual* clip = &visual.animation.idle;
     float elapsed = playback.stateElapsed();
     bool flipHorizontally =
-        playback.facing() == Animation::HorizontalFacing::Left;
-    if (playback.actionState() == Animation::ActionState::Attacking)
+        facing.horizontal() == HorizontalFacing::Left;
+    if (action.state() == ActionState::Attacking)
     {
         const auto directional = std::find_if(
             visual.animation.directionalAttacks.begin(),
             visual.animation.directionalAttacks.end(),
-            [&playback](const DirectionalAnimationClipVisual& candidate)
+            [&action](const DirectionalAnimationClipVisual& candidate)
             {
-                return candidate.direction == playback.actionDirection();
+                return candidate.direction == action.direction();
             });
         if (directional != visual.animation.directionalAttacks.end())
         {
             clip = &directional->clip;
             flipHorizontally = directional->flipHorizontally;
-            elapsed = playback.actionElapsed();
+            elapsed = action.elapsed();
         }
         else if (visual.animation.attacking)
         {
             clip = &*visual.animation.attacking;
             flipHorizontally =
-                playback.actionFacing() ==
-                Animation::HorizontalFacing::Left;
-            elapsed = playback.actionElapsed();
+                action.facing() ==
+                HorizontalFacing::Left;
+            elapsed = action.elapsed();
         }
     }
     else if (playback.motionState() == Animation::MotionState::Moving &&
