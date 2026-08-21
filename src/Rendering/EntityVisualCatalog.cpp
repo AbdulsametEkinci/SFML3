@@ -14,135 +14,80 @@ constexpr int pawnIdleAxeTilesetUid = 110010;
 constexpr int pawnIdleKnifeTilesetUid = 110011;
 constexpr int pawnIdleHammerTilesetUid = 110012;
 constexpr int pawnIdlePickaxeTilesetUid = 110013;
-constexpr float asepriteFrameDuration = 0.1f;
 
 const Rendering::AlternateAnimationAsset warriorRun{
     warriorRunTilesetUid,
     "Warrior_Run",
-    "Assets/Units/Blue_Units/Warrior/Warrior_Run.png",
-    {1152, 192},
-    192,
-    6,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::WarriorRun,
 };
 const Rendering::AlternateAnimationAsset warriorAttack{
     warriorAttackTilesetUid,
     "Warrior_Attack1",
-    "Assets/Units/Blue_Units/Warrior/Warrior_Attack1.png",
-    {768, 192},
-    192,
-    4,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::WarriorAttack1,
 };
 const Rendering::AlternateAnimationAsset lancerRun{
     lancerRunTilesetUid,
     "Lancer_Run",
-    "Assets/Units/Blue_Units/Lancer/Lancer_Run.png",
-    {1920, 320},
-    320,
-    6,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::LancerRun,
 };
 const Rendering::AlternateAnimationAsset lancerDownAttack{
     lancerDownAttackTilesetUid,
     "Lancer_Down_Attack",
-    "Assets/Units/Blue_Units/Lancer/Lancer_Down_Attack.png",
-    {960, 320},
-    320,
-    3,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::LancerDownAttack,
 };
 const Rendering::AlternateAnimationAsset lancerDownRightAttack{
     lancerDownRightAttackTilesetUid,
     "Lancer_DownRight_Attack",
-    "Assets/Units/Blue_Units/Lancer/Lancer_DownRight_Attack.png",
-    {960, 320},
-    320,
-    3,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::LancerDownRightAttack,
 };
 const Rendering::AlternateAnimationAsset lancerRightAttack{
     lancerRightAttackTilesetUid,
     "Lancer_Right_Attack",
-    "Assets/Units/Blue_Units/Lancer/Lancer_Right_Attack.png",
-    {960, 320},
-    320,
-    3,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::LancerRightAttack,
 };
 const Rendering::AlternateAnimationAsset lancerUpRightAttack{
     lancerUpRightAttackTilesetUid,
     "Lancer_UpRight_Attack",
-    "Assets/Units/Blue_Units/Lancer/Lancer_UpRight_Attack.png",
-    {960, 320},
-    320,
-    3,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::LancerUpRightAttack,
 };
 const Rendering::AlternateAnimationAsset lancerUpAttack{
     lancerUpAttackTilesetUid,
     "Lancer_Up_Attack",
-    "Assets/Units/Blue_Units/Lancer/Lancer_Up_Attack.png",
-    {960, 320},
-    320,
-    3,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::LancerUpAttack,
 };
 const Rendering::AlternateAnimationAsset pawnIdleAxe{
     pawnIdleAxeTilesetUid,
     "Pawn_Idle_Axe",
-    "Assets/Units/Blue Units/Pawn/Pawn_Idle Axe.png",
-    {1536, 192},
-    192,
-    8,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::PawnIdleAxe,
 };
 const Rendering::AlternateAnimationAsset pawnIdleKnife{
     pawnIdleKnifeTilesetUid,
     "Pawn_Idle_Knife",
-    "Assets/Units/Blue Units/Pawn/Pawn_Idle Knife.png",
-    {1536, 192},
-    192,
-    8,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::PawnIdleKnife,
 };
 const Rendering::AlternateAnimationAsset pawnIdleHammer{
     pawnIdleHammerTilesetUid,
     "Pawn_Idle_Hammer",
-    "Assets/Units/Blue Units/Pawn/Pawn_Idle Hammer.png",
-    {1536, 192},
-    192,
-    8,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::PawnIdleHammer,
 };
 const Rendering::AlternateAnimationAsset pawnIdlePickaxe{
     pawnIdlePickaxeTilesetUid,
     "Pawn_Idle_Pickaxe",
-    "Assets/Units/Blue Units/Pawn/Pawn_Idle Pickaxe.png",
-    {1536, 192},
-    192,
-    8,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::PawnIdlePickaxe,
 };
 
 const Rendering::EntityAnimationDefinition staticAnimation{};
 const Rendering::EntityAnimationDefinition heroAnimation{
-    192,
-    8,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::WarriorIdle,
     &warriorRun,
     &warriorAttack,
 };
 const Rendering::EntityAnimationDefinition warriorAnimation{
-    192,
-    8,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::WarriorIdle,
     &warriorRun,
 };
 const Rendering::EntityAnimationDefinition lancerAnimation{
-    320,
-    12,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::LancerIdle,
     &lancerRun,
     nullptr,
     {
@@ -157,24 +102,31 @@ const Rendering::EntityAnimationDefinition lancerAnimation{
     },
 };
 const Rendering::EntityAnimationDefinition sheepAnimation{
-    128,
-    6,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::SheepIdle,
 };
-const Rendering::EntityAnimationDefinition treeAnimation{
-    192,
-    8,
-    asepriteFrameDuration,
+const Rendering::EntityAnimationDefinition tree1Animation{
+    Rendering::AsepriteAnimationId::Tree1,
 };
-const Rendering::EntityAnimationDefinition bushAnimation{
-    128,
-    8,
-    asepriteFrameDuration,
+const Rendering::EntityAnimationDefinition tree2Animation{
+    Rendering::AsepriteAnimationId::Tree2,
+};
+const Rendering::EntityAnimationDefinition tree4Animation{
+    Rendering::AsepriteAnimationId::Tree4,
+};
+const Rendering::EntityAnimationDefinition bush1Animation{
+    Rendering::AsepriteAnimationId::Bush1,
+};
+const Rendering::EntityAnimationDefinition bush2Animation{
+    Rendering::AsepriteAnimationId::Bush2,
+};
+const Rendering::EntityAnimationDefinition bush3Animation{
+    Rendering::AsepriteAnimationId::Bush3,
+};
+const Rendering::EntityAnimationDefinition bush4Animation{
+    Rendering::AsepriteAnimationId::Bush4,
 };
 const Rendering::EntityAnimationDefinition pawnAnimation{
-    192,
-    8,
-    asepriteFrameDuration,
+    Rendering::AsepriteAnimationId::PawnIdle,
     nullptr,
     nullptr,
     {},
@@ -262,16 +214,36 @@ const Rendering::EntityVisualDefinition sheepVisual{
     sheepAnimation,
     defaultPartition,
 };
-const Rendering::EntityVisualDefinition treeVisual{
-    treeAnimation,
+const Rendering::EntityVisualDefinition tree1Visual{
+    tree1Animation,
+    defaultPartition,
+};
+const Rendering::EntityVisualDefinition tree2Visual{
+    tree2Animation,
+    defaultPartition,
+};
+const Rendering::EntityVisualDefinition tree4Visual{
+    tree4Animation,
     defaultPartition,
 };
 const Rendering::EntityVisualDefinition tree7Visual{
-    treeAnimation,
+    tree2Animation,
     tree7Partition,
 };
-const Rendering::EntityVisualDefinition bushVisual{
-    bushAnimation,
+const Rendering::EntityVisualDefinition bush1Visual{
+    bush1Animation,
+    defaultPartition,
+};
+const Rendering::EntityVisualDefinition bush2Visual{
+    bush2Animation,
+    defaultPartition,
+};
+const Rendering::EntityVisualDefinition bush3Visual{
+    bush3Animation,
+    defaultPartition,
+};
+const Rendering::EntityVisualDefinition bush4Visual{
+    bush4Animation,
     defaultPartition,
 };
 const Rendering::EntityVisualDefinition castleVisual{
@@ -307,16 +279,21 @@ const EntityVisualDefinition& entityVisualDefinition(EntityKind kind)
     case EntityKind::Sheep:
         return sheepVisual;
     case EntityKind::Tree:
+        return tree1Visual;
     case EntityKind::Tree2:
+        return tree2Visual;
     case EntityKind::Tree4:
-        return treeVisual;
+        return tree4Visual;
     case EntityKind::Tree7:
         return tree7Visual;
     case EntityKind::Bushe1:
+        return bush1Visual;
     case EntityKind::Bushe2:
+        return bush2Visual;
     case EntityKind::Bushe3:
+        return bush3Visual;
     case EntityKind::Bushe4:
-        return bushVisual;
+        return bush4Visual;
     case EntityKind::Castle:
         return castleVisual;
     case EntityKind::Barrack:

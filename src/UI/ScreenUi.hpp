@@ -40,8 +40,10 @@ public:
     [[nodiscard]] ScreenUiEventResult handleEvent(
         const sf::Event& event,
         const sf::RenderWindow& window);
-    void update(const sf::RenderWindow& window, float dt);
-    void draw(sf::RenderTarget& target) const;
+    void update(const sf::RenderWindow& window);
+    void draw(
+        sf::RenderTarget& target,
+        float presentationTime) const;
     [[nodiscard]] const sf::View& view() const;
 
 private:

@@ -136,6 +136,7 @@
     <ClCompile Include="src\Physics\RampTraversalStateMachine.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Presentation\WorldSnapshotBuilder.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\AsepriteAnimationValidation.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityAnimationCatalog.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityVisualCatalog.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
@@ -248,6 +249,7 @@
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Presentation\WorldSnapshot.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\WorldSnapshotBuilder.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\AsepriteAnimationValidation.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityAnimationCatalog.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityVisualCatalog.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityRenderPlanner.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>

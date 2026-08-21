@@ -349,6 +349,42 @@ sf::IntRect animationSourceRect(
     return baseSourceRect;
 }
 
+AnimationClipVisual asepriteAnimationClip(
+    AsepriteAnimationId id,
+    int tilesetUid)
+{
+    const AsepriteAnimationMetadata* metadata =
+        asepriteAnimationMetadata(id);
+    if (!metadata)
+    {
+        return {tilesetUid};
+    }
+
+    AnimationClipVisual clip{
+        tilesetUid,
+        metadata->frameCount > 1 ? metadata->frameWidth : 0,
+        metadata->frameCount,
+    };
+    const bool uniformTiming =
+        !metadata->frameDurations.empty() &&
+        std::all_of(
+            metadata->frameDurations.begin() + 1,
+            metadata->frameDurations.end(),
+            [first = metadata->frameDurations.front()](float duration)
+            {
+                return duration == first;
+            });
+    if (uniformTiming)
+    {
+        clip.secondsPerFrame = metadata->frameDurations.front();
+    }
+    else
+    {
+        clip.frameDurations = metadata->frameDurations;
+    }
+    return clip;
+}
+
 const EntityVisual* RenderScene::findEntity(EntityId entityId) const
 {
     const auto found = std::find_if(
@@ -619,14 +655,19 @@ bool RenderSceneBuilder::build(
                     return;
                 }
 
+                const AsepriteAnimationMetadata* metadata =
+                    asepriteAnimationMetadata(animation->animationId);
+                if (!metadata)
+                {
+                    return;
+                }
+
                 outScene.tilesets.push_back(
                     {
                         animation->tilesetUid,
                         animation->identifier,
-                        source.resolveAssetPath(
-                            animation->relativePath)
-                            .string(),
-                        animation->pixelSize,
+                        source.resolveAssetPath(metadata->exportPath).string(),
+                        metadata->exportSize,
                     });
             };
             ensureAnimationAsset(animationDefinition.moving);
@@ -670,7 +711,6 @@ bool RenderSceneBuilder::build(
                     buildEntityAnimationVisual(
                         kind,
                         tilesetUid,
-                        textureSize,
                         outScene.tilesets),
                 });
         }

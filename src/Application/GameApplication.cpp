@@ -198,6 +198,7 @@ void GameApplication::update(float dt)
     bool worldPointerInteractive = false;
     if (m_controller.state() == ApplicationState::Gameplay)
     {
+        m_presentationTime += dt;
         m_game.worldPointerMoved(
             worldPosition(sf::Mouse::getPosition(m_window)));
         m_game.update(dt, m_input.captureSnapshot());
@@ -209,7 +210,7 @@ void GameApplication::update(float dt)
             worldPosition(sf::Mouse::getPosition(m_window)));
     }
     m_screenUi.setWorldPointerInteractive(worldPointerInteractive);
-    m_screenUi.update(m_window, dt);
+    m_screenUi.update(m_window);
 }
 
 void GameApplication::render()
@@ -218,11 +219,11 @@ void GameApplication::render()
     if (m_controller.state() == ApplicationState::Gameplay)
     {
         m_window.setView(m_camera.view());
-        m_game.render(m_window);
+        m_game.render(m_window, m_presentationTime);
     }
 
     m_window.setView(m_screenUi.view());
-    m_screenUi.draw(m_window);
+    m_screenUi.draw(m_window, m_presentationTime);
     m_window.display();
 }
 }

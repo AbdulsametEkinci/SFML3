@@ -42,7 +42,7 @@ bool ScreenUi::initialize(sf::RenderWindow& window)
 
     window.setMouseCursorVisible(false);
     m_initialized = true;
-    update(window, 0.0f);
+    update(window);
     return true;
 }
 
@@ -125,7 +125,7 @@ ScreenUiEventResult ScreenUi::handleEvent(
     return ScreenUiEventResult::Ignored;
 }
 
-void ScreenUi::update(const sf::RenderWindow& window, float dt)
+void ScreenUi::update(const sf::RenderWindow& window)
 {
     if (!m_initialized)
     {
@@ -133,10 +133,6 @@ void ScreenUi::update(const sf::RenderWindow& window, float dt)
     }
 
     fitToWindow(window.getSize());
-    if (m_scene == ScreenUiScene::Gameplay)
-    {
-        m_resourceHud.update(dt);
-    }
     const sf::Vector2f viewTopLeft =
         m_view.getCenter() - m_view.getSize() * 0.5f;
     m_resourceHud.setViewTopLeft(viewTopLeft);
@@ -190,7 +186,9 @@ void ScreenUi::update(const sf::RenderWindow& window, float dt)
     m_mouseCursor.setPosition(pointer);
 }
 
-void ScreenUi::draw(sf::RenderTarget& target) const
+void ScreenUi::draw(
+    sf::RenderTarget& target,
+    float presentationTime) const
 {
     if (!m_initialized)
     {
@@ -203,7 +201,10 @@ void ScreenUi::draw(sf::RenderTarget& target) const
     }
     else
     {
-        m_resourceHud.draw(target, m_assets);
+        m_resourceHud.draw(
+            target,
+            m_assets,
+            presentationTime);
 
         const SpriteAssetView close =
             m_assets.sprite(m_gameplayCloseVisual.skin);

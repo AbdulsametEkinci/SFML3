@@ -23,7 +23,7 @@ SpriteWidget sprite(
 ResourceCounterProfile counter(
     SkinId iconSkin,
     std::size_t row,
-    std::optional<Rendering::AnimationClipVisual> animation = std::nullopt)
+    std::optional<Rendering::AsepriteAnimationId> animation = std::nullopt)
 {
     const float centerY =
         scaledPatchSize * (static_cast<float>(row) + 0.5f);
@@ -75,7 +75,7 @@ ResourceCounterProfile counter(
 
 const ResourceHudProfile& resourceHudProfile()
 {
-    // Reproduces the resources.ldtk reference at half scale. Runtime UI owns
+    // Reproduces the resources.ldtk reference at authored UI scale. Runtime UI owns
     // the composition; LDtk remains an authoring reference only.
     static const ResourceHudProfile profile{
         {64.0f, 32.0f},
@@ -85,13 +85,7 @@ const ResourceHudProfile& resourceHudProfile()
             counter(
                 SkinId::GoldResourceHighlight,
                 2,
-                Rendering::AnimationClipVisual{
-                    -1,
-                    128,
-                    6,
-                    0.0f,
-                    {0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.5f},
-                }),
+                Rendering::AsepriteAnimationId::GoldHighlight),
         },
     };
     return profile;

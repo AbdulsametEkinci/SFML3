@@ -39,6 +39,7 @@ private:
     UI::ScreenUi m_screenUi;
     sf::RenderWindow m_window;
     sf::Clock m_clock;
+    float m_presentationTime = 0.0f;
     std::filesystem::path m_mapPath;
 };
 }

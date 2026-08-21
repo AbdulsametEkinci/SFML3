@@ -9,11 +9,7 @@ struct AlternateAnimationAsset
 {
     int tilesetUid = -1;
     const char* identifier = "";
-    const char* relativePath = "";
-    sf::Vector2i pixelSize;
-    int frameStride = 0;
-    int frameCount = 1;
-    float secondsPerFrame = 0.0f;
+    AsepriteAnimationId animationId = AsepriteAnimationId::None;
 };
 
 struct DirectionalAnimationAsset
@@ -31,9 +27,7 @@ struct PawnJobAnimationAsset
 
 struct EntityAnimationDefinition
 {
-    int idleFrameStride = 0;
-    int idleFrameCount = 1;
-    float idleSecondsPerFrame = 0.0f;
+    AsepriteAnimationId idleAnimation = AsepriteAnimationId::None;
     const AlternateAnimationAsset* moving = nullptr;
     const AlternateAnimationAsset* attacking = nullptr;
     std::vector<DirectionalAnimationAsset> directionalAttacks;
@@ -61,7 +55,6 @@ entityAnimationDefinition(EntityKind kind);
 [[nodiscard]] EntityAnimationVisual buildEntityAnimationVisual(
     EntityKind kind,
     int defaultTilesetUid,
-    sf::Vector2i defaultTextureSize,
     const std::vector<TilesetAsset>& tilesets);
 
 [[nodiscard]] EntityVisualLayout buildEntityVisualLayout(

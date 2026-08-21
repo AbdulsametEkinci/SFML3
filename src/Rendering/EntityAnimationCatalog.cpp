@@ -26,12 +26,9 @@ Rendering::AnimationClipVisual buildAlternateClip(
     const Rendering::AlternateAnimationAsset& animation,
     const std::vector<Rendering::TilesetAsset>& tilesets)
 {
-    return {
-        resolveTilesetUid(animation, tilesets),
-        animation.frameStride,
-        animation.frameCount,
-        animation.secondsPerFrame,
-    };
+    return Rendering::asepriteAnimationClip(
+        animation.animationId,
+        resolveTilesetUid(animation, tilesets));
 }
 }
 
@@ -45,27 +42,14 @@ const EntityAnimationDefinition& entityAnimationDefinition(EntityKind kind)
 EntityAnimationVisual buildEntityAnimationVisual(
     EntityKind kind,
     int defaultTilesetUid,
-    sf::Vector2i defaultTextureSize,
     const std::vector<TilesetAsset>& tilesets)
 {
     const EntityAnimationDefinition& definition =
         entityAnimationDefinition(kind);
-    const int availableFrames =
-        definition.idleFrameStride > 0 && defaultTextureSize.x > 0
-            ? defaultTextureSize.x / definition.idleFrameStride
-            : 1;
-    const int idleFrameCount = std::clamp(
-        definition.idleFrameCount,
-        1,
-        std::max(availableFrames, 1));
-
     EntityAnimationVisual result;
-    result.idle = {
-        defaultTilesetUid,
-        idleFrameCount > 1 ? definition.idleFrameStride : 0,
-        idleFrameCount,
-        definition.idleSecondsPerFrame,
-    };
+    result.idle = asepriteAnimationClip(
+        definition.idleAnimation,
+        defaultTilesetUid);
     if (definition.moving)
     {
         result.moving = buildAlternateClip(
@@ -128,8 +112,12 @@ EntityVisualLayout buildEntityVisualLayout(
 
     const EntityAnimationDefinition& definition =
         entityAnimationDefinition(kind);
-    const int frameWidth = definition.idleFrameStride;
-    const int frameHeight = defaultTextureSize.y;
+    const AsepriteAnimationMetadata* metadata =
+        asepriteAnimationMetadata(definition.idleAnimation);
+    const int frameWidth = metadata ? metadata->frameWidth : 0;
+    const int frameHeight = metadata
+                                ? metadata->frameHeight
+                                : defaultTextureSize.y;
     if (frameWidth <= 0 || frameHeight <= 0 ||
         authoredSourceRect.size.x <= 0 ||
         authoredSourceRect.size.y <= 0)

@@ -20,7 +20,9 @@ public:
     [[nodiscard]] bool initialize(const std::filesystem::path& mapPath);
 
     void update(float dt, const Input::InputSnapshot& input);
-    void render(sf::RenderTarget& target) const;
+    void render(
+        sf::RenderTarget& target,
+        float presentationTime) const;
     [[nodiscard]] bool worldPointerPressed(sf::Vector2f position);
     [[nodiscard]] bool worldPointerReleased(sf::Vector2f position);
     void worldPointerMoved(sf::Vector2f position);
@@ -41,7 +43,6 @@ private:
     UI::WorldUiRenderer m_worldUiRenderer;
     UI::WorldUiInteraction m_worldUiInteraction;
     Presentation::WorldSnapshot m_snapshot;
-    float m_animationTime = 0.0f;
     bool m_showDebug = false;
     bool m_loaded = false;
 };

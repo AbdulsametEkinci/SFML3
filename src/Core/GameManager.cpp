@@ -10,7 +10,6 @@
 bool GameManager::initialize(const std::filesystem::path& mapPath)
 {
     m_loaded = false;
-    m_animationTime = 0.0f;
     m_snapshot = {};
     m_worldUiInteraction.cancel();
     LdtkProjectSource projectSource;
@@ -69,17 +68,18 @@ void GameManager::update(float dt, const Input::InputSnapshot& input)
         std::cout << "[GameManager] Debug="
                   << (m_showDebug ? "on" : "off") << "\n";
     }
-    m_animationTime += dt;
     m_session.update(dt, input);
     rebuildSnapshot();
 }
 
-void GameManager::render(sf::RenderTarget& target) const
+void GameManager::render(
+    sf::RenderTarget& target,
+    float presentationTime) const
 {
     if (m_loaded)
     {
         const World::GameWorld& world = m_session.world();
-        m_renderer.draw(target, m_snapshot.render, m_animationTime);
+        m_renderer.draw(target, m_snapshot.render, presentationTime);
         m_worldUiRenderer.draw(target, m_snapshot.worldUi);
         if (m_showDebug)
         {

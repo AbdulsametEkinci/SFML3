@@ -2,7 +2,6 @@
 
 #include "Layout.hpp"
 
-#include <algorithm>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -32,9 +31,13 @@ TextWidget atOrigin(
 bool ResourceHud::initialize(UiAssets& assets)
 {
     m_initialized = false;
+    m_iconAnimations = {};
     const ResourceHudProfile& profile = resourceHudProfile();
-    for (const ResourceCounterProfile& counter : profile.counters)
+    for (std::size_t index = 0;
+         index < profile.counters.size();
+         ++index)
     {
+        const ResourceCounterProfile& counter = profile.counters[index];
         if (!assets.loadSprite(counter.paper.skin) ||
             !assets.loadSprite(counter.icon.skin))
         {
@@ -48,6 +51,11 @@ bool ResourceHud::initialize(UiAssets& assets)
                 std::cerr << "[ResourceHud] Banner skin is missing\n";
                 return false;
             }
+        }
+        if (counter.iconAnimation)
+        {
+            m_iconAnimations[index] =
+                Rendering::asepriteAnimationClip(*counter.iconAnimation);
         }
     }
 
@@ -63,14 +71,6 @@ bool ResourceHud::initialize(UiAssets& assets)
     return true;
 }
 
-void ResourceHud::update(float dt)
-{
-    if (m_initialized)
-    {
-        m_animationElapsed += std::max(dt, 0.0f);
-    }
-}
-
 void ResourceHud::setViewTopLeft(sf::Vector2f viewTopLeft)
 {
     m_origin = viewTopLeft + resourceHudProfile().screenOffset;
@@ -83,7 +83,8 @@ void ResourceHud::setModel(ResourceHudModel model)
 
 void ResourceHud::draw(
     sf::RenderTarget& target,
-    const UiAssets& assets) const
+    const UiAssets& assets,
+    float presentationTime) const
 {
     if (!m_initialized)
     {
@@ -123,13 +124,13 @@ void ResourceHud::draw(
         if (icon)
         {
             SpriteSkin sampledSkin = *icon.skin;
-            if (counter.iconAnimation)
+            if (m_iconAnimations[i])
             {
                 sampledSkin.sourceRect =
                     Rendering::animationSourceRect(
                         sampledSkin.sourceRect,
-                        *counter.iconAnimation,
-                        m_animationElapsed);
+                        *m_iconAnimations[i],
+                        presentationTime);
             }
             m_spriteRenderer.draw(
                 target,

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Rendering/RenderScene.hpp"
+#include "../Rendering/AsepriteAnimationValidation.hpp"
 #include "SpriteWidget.hpp"
 #include "Text.hpp"
 
@@ -15,7 +15,7 @@ struct ResourceCounterProfile
 {
     SpriteWidget paper;
     SpriteWidget icon;
-    std::optional<Rendering::AnimationClipVisual> iconAnimation;
+    std::optional<Rendering::AsepriteAnimationId> iconAnimation;
     std::array<SpriteWidget, 2> valueBackground;
     TextWidget valueText;
 };
