@@ -670,6 +670,13 @@ bool parseEntitySpawns(
             const std::string identifier = entity.get("__identifier").asString();
             const EntityKind kind =
                 LdtkEntitySemantics::kindFromIdentifier(identifier);
+            // LDtk can also contain visual reference entities used to author
+            // runtime UI layouts. Only identifiers with explicit gameplay
+            // semantics become world entities.
+            if (kind == EntityKind::Unknown)
+            {
+                continue;
+            }
             if (kind == EntityKind::Hero)
             {
                 ++heroCount;

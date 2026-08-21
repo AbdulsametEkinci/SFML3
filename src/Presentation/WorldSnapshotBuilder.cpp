@@ -7,7 +7,9 @@ namespace Presentation
 {
 WorldSnapshot WorldSnapshotBuilder::build(
     const World::GameWorld& world,
-    EntityId cameraTarget) const
+    EntityId cameraTarget,
+    EntityId selectedEntity,
+    bool pawnToolPaletteOpen) const
 {
     WorldSnapshot result;
     const EntityRegistry& registry = world.entities();
@@ -47,6 +49,9 @@ WorldSnapshot WorldSnapshotBuilder::build(
                     entity.action().elapsed(),
                     entity.action().facing(),
                     entity.action().direction(),
+                    entity.pawn()
+                        ? std::optional<PawnJob>{entity.pawn()->job}
+                        : std::nullopt,
                 },
                 opacity,
             });
@@ -67,6 +72,13 @@ WorldSnapshot WorldSnapshotBuilder::build(
                 building->placementCursorHeight(),
             };
         }
+        if (entity.pawn())
+        {
+            uiState.pawnJob = entity.pawn()->job;
+        }
+        uiState.selected = record.id == selectedEntity;
+        uiState.showPawnTools =
+            uiState.selected && pawnToolPaletteOpen;
         result.worldUi.entities.push_back(std::move(uiState));
 
         DebugEntityState debugState;

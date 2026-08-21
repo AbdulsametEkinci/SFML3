@@ -13,6 +13,7 @@ struct EntityArchetypeDefinition
     EntityKind kind = EntityKind::Unknown;
     std::optional<HealthComponentDefinition> health;
     std::optional<BuildingComponentDefinition> building;
+    bool pawn = false;
 };
 
 [[nodiscard]] const EntityArchetypeDefinition&

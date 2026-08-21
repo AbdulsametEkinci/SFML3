@@ -18,7 +18,8 @@ enum class EntityKind
     Castle,
     Barrack,
     RampRight,
-    RampLeft
+    RampLeft,
+    Pawn,
 };
 
 [[nodiscard]] inline bool isRampKind(EntityKind kind)

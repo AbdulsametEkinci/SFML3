@@ -10,6 +10,8 @@ class WorldSnapshotBuilder
 public:
     [[nodiscard]] WorldSnapshot build(
         const World::GameWorld& world,
-        EntityId cameraTarget) const;
+        EntityId cameraTarget,
+        EntityId selectedEntity,
+        bool pawnToolPaletteOpen) const;
 };
 }

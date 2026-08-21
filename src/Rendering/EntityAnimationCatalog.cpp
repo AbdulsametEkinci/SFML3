@@ -95,6 +95,21 @@ EntityAnimationVisual buildEntityAnimationVisual(
                 directional.flipHorizontally,
             });
     }
+    result.pawnIdleVariants.reserve(
+        definition.pawnIdleVariants.size());
+    for (const PawnJobAnimationAsset& variant :
+         definition.pawnIdleVariants)
+    {
+        if (!variant.animation)
+        {
+            continue;
+        }
+        result.pawnIdleVariants.push_back(
+            {
+                variant.job,
+                buildAlternateClip(*variant.animation, tilesets),
+            });
+    }
     return result;
 }
 
@@ -175,6 +190,20 @@ SampledEntityFrame EntityAnimationSampler::sample(
     float elapsed = state.motionElapsed;
     bool flipHorizontally =
         state.horizontalFacing == HorizontalFacing::Left;
+    if (state.pawnJob)
+    {
+        const auto variant = std::find_if(
+            visual.animation.pawnIdleVariants.begin(),
+            visual.animation.pawnIdleVariants.end(),
+            [&state](const PawnJobAnimationClipVisual& candidate)
+            {
+                return candidate.job == *state.pawnJob;
+            });
+        if (variant != visual.animation.pawnIdleVariants.end())
+        {
+            clip = &variant->clip;
+        }
+    }
     if (state.action == ActionState::Attacking)
     {
         const auto directional = std::find_if(

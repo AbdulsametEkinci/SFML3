@@ -3,6 +3,7 @@
 #include "HorizontalThreeSlice.hpp"
 #include "PlacementCursor.hpp"
 #include "ProgressBar.hpp"
+#include "SpriteWidget.hpp"
 #include "UiAssets.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
 
@@ -26,5 +27,6 @@ private:
     HorizontalThreeSliceRenderer m_threeSliceRenderer;
     ProgressBarRenderer m_progressBarRenderer;
     PlacementCursorRenderer m_placementCursorRenderer;
+    SpriteWidgetRenderer m_spriteRenderer;
 };
 }

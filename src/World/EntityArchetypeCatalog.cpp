@@ -5,7 +5,7 @@
 
 namespace
 {
-const std::array<World::EntityArchetypeDefinition, 17> archetypes{{
+const std::array<World::EntityArchetypeDefinition, 18> archetypes{{
     {EntityKind::Unknown},
     {
         EntityKind::Hero,
@@ -47,6 +47,7 @@ const std::array<World::EntityArchetypeDefinition, 17> archetypes{{
     },
     {EntityKind::RampRight},
     {EntityKind::RampLeft},
+    {EntityKind::Pawn, std::nullopt, std::nullopt, true},
 }};
 }
 

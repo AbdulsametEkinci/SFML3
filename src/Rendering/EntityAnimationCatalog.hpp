@@ -23,6 +23,12 @@ struct DirectionalAnimationAsset
     bool flipHorizontally = false;
 };
 
+struct PawnJobAnimationAsset
+{
+    PawnJob job = PawnJob::Unassigned;
+    const AlternateAnimationAsset* animation = nullptr;
+};
+
 struct EntityAnimationDefinition
 {
     int idleFrameStride = 0;
@@ -31,6 +37,7 @@ struct EntityAnimationDefinition
     const AlternateAnimationAsset* moving = nullptr;
     const AlternateAnimationAsset* attacking = nullptr;
     std::vector<DirectionalAnimationAsset> directionalAttacks;
+    std::vector<PawnJobAnimationAsset> pawnIdleVariants;
 };
 
 struct EntityVisualLayout

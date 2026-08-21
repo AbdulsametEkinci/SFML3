@@ -12,6 +12,7 @@ bool GameManager::initialize(const std::filesystem::path& mapPath)
     m_loaded = false;
     m_animationTime = 0.0f;
     m_snapshot = {};
+    m_worldUiInteraction.cancel();
     LdtkProjectSource projectSource;
     if (!LdtkProjectLoader{}.loadFromFile(
             mapPath.string(),
@@ -116,5 +117,61 @@ void GameManager::rebuildSnapshot()
 {
     m_snapshot = Presentation::WorldSnapshotBuilder{}.build(
         m_session.world(),
-        m_session.controlledEntity(Gameplay::ControlSlot::Primary));
+        m_session.controlledEntity(Gameplay::ControlSlot::Primary),
+        m_session.selection().selectedEntity,
+        m_session.selection().pawnToolPaletteOpen);
+}
+
+bool GameManager::worldPointerPressed(sf::Vector2f position)
+{
+    return m_loaded &&
+           m_worldUiInteraction.pointerPressed(
+               position,
+               m_snapshot.worldUi);
+}
+
+bool GameManager::worldPointerReleased(sf::Vector2f position)
+{
+    if (!m_loaded)
+    {
+        return false;
+    }
+
+    const UI::WorldUiReleaseResult result =
+        m_worldUiInteraction.pointerReleased(
+            position,
+            m_snapshot.worldUi);
+    if (!result.action)
+    {
+        return result.consumed;
+    }
+
+    if (result.action->kind == UI::WorldUiActionKind::SelectEntity)
+    {
+        m_session.enqueue(
+            Gameplay::SelectEntityIntent{result.action->entity});
+    }
+    else if (result.action->kind ==
+             UI::WorldUiActionKind::AssignPawnJob)
+    {
+        m_session.enqueue(
+            Gameplay::AssignPawnJobIntent{
+                result.action->entity,
+                result.action->pawnJob,
+            });
+    }
+    return true;
+}
+
+bool GameManager::isWorldUiInteractive(sf::Vector2f position) const
+{
+    return m_loaded &&
+           m_worldUiInteraction.isInteractiveAt(
+               position,
+               m_snapshot.worldUi);
+}
+
+void GameManager::cancelWorldPointer()
+{
+    m_worldUiInteraction.cancel();
 }

@@ -52,6 +52,42 @@ const UI::EntityUiProfile barrackWorldUi{
         UI::SkinId::Cursor04,
     },
 };
+
+const UI::EntityUiProfile pawnWorldUi{
+    {},
+    {},
+    std::nullopt,
+    UI::PawnToolPaletteProfile{
+        // The LDtk Pawn reference is 192x192 with its pivot at (96,128).
+        {{-96.0f, -128.0f}, {192.0f, 192.0f}},
+        {{
+            {
+                UI::SkinId::Tool01,
+                PawnJob::Builder,
+                {-64.0f, -96.0f},
+                {{-64.0f, -96.0f}, {32.0f, 32.0f}},
+            },
+            {
+                UI::SkinId::Tool02,
+                PawnJob::Lumberjack,
+                {-32.0f, -96.0f},
+                {{-32.0f, -96.0f}, {32.0f, 32.0f}},
+            },
+            {
+                UI::SkinId::Tool03,
+                PawnJob::Butcher,
+                {0.0f, -96.0f},
+                {{0.0f, -96.0f}, {32.0f, 32.0f}},
+            },
+            {
+                UI::SkinId::Tool04,
+                PawnJob::Miner,
+                {32.0f, -96.0f},
+                {{32.0f, -96.0f}, {32.0f, 32.0f}},
+            },
+        }},
+    },
+};
 }
 
 namespace UI
@@ -66,6 +102,8 @@ const EntityUiProfile& entityUiProfile(EntityKind kind)
         return castleWorldUi;
     case EntityKind::Barrack:
         return barrackWorldUi;
+    case EntityKind::Pawn:
+        return pawnWorldUi;
     default:
         return noWorldUi;
     }

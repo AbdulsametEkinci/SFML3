@@ -24,10 +24,13 @@ private:
     [[nodiscard]] bool initialize();
     void processEvents();
     [[nodiscard]] bool handleUiResult(UI::ScreenUiEventResult result);
+    [[nodiscard]] bool handleWorldUiEvent(const sf::Event& event);
     void apply(ApplicationAction action);
     void synchronizeScene(ApplicationState state);
     void update(float dt);
     void render();
+    [[nodiscard]] sf::Vector2f worldPosition(
+        sf::Vector2i pixelPosition) const;
 
     ApplicationController m_controller;
     Input::SfmlInputAdapter m_input;

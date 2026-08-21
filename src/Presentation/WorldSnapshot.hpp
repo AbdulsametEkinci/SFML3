@@ -6,6 +6,7 @@
 #include "../Entity/BuildingComponent.hpp"
 #include "../Entity/CollisionComponent.hpp"
 #include "../Entity/InteractionArea.hpp"
+#include "../Entity/PawnComponent.hpp"
 #include "../World/EntityId.hpp"
 #include "../World/RampId.hpp"
 
@@ -26,6 +27,7 @@ struct RenderAnimationState
     float actionElapsed = 0.0f;
     HorizontalFacing actionFacing = HorizontalFacing::Right;
     FacingDirection actionDirection = FacingDirection::Right;
+    std::optional<PawnJob> pawnJob;
 };
 
 struct RenderEntityState
@@ -58,6 +60,9 @@ struct WorldUiEntityState
     sf::Vector2f position;
     std::optional<float> normalizedHealth;
     std::optional<WorldUiBuildingState> building;
+    std::optional<PawnJob> pawnJob;
+    bool selected = false;
+    bool showPawnTools = false;
 };
 
 struct WorldUiViewModel

@@ -12,6 +12,7 @@
 #include "KnockbackComponent.hpp"
 #include "LevelComponent.hpp"
 #include "MotionComponent.hpp"
+#include "PawnComponent.hpp"
 #include "RampTraversalComponent.hpp"
 #include "TransformComponent.hpp"
 
@@ -47,6 +48,8 @@ public:
     [[nodiscard]] const ActionComponent& action() const;
     [[nodiscard]] std::optional<KnockbackComponent>& knockback();
     [[nodiscard]] const std::optional<KnockbackComponent>& knockback() const;
+    [[nodiscard]] std::optional<PawnComponent>& pawn();
+    [[nodiscard]] const std::optional<PawnComponent>& pawn() const;
     [[nodiscard]] RampTraversalComponent& rampTraversal();
     [[nodiscard]] const RampTraversalComponent& rampTraversal() const;
     [[nodiscard]] FacingComponent& facing();
@@ -66,6 +69,7 @@ private:
     std::optional<AttackComponent> m_attack;
     ActionComponent m_action;
     std::optional<KnockbackComponent> m_knockback;
+    std::optional<PawnComponent> m_pawn;
     RampTraversalComponent m_rampTraversal;
     FacingComponent m_facing;
     Animation::Playback m_animation;

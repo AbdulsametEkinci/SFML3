@@ -11,6 +11,7 @@ bool ScreenUi::initialize(sf::RenderWindow& window)
     m_initialized = false;
 
     if (!m_assets.loadMouseCursor(SkinId::Cursor01) ||
+        !m_assets.loadMouseCursor(SkinId::Cursor02) ||
         !m_assets.loadSprite(SkinId::Icon09))
     {
         std::cerr << "[ScreenUi] Required asset is missing\n";
@@ -44,6 +45,12 @@ bool ScreenUi::initialize(sf::RenderWindow& window)
 void ScreenUi::setScene(ScreenUiScene scene)
 {
     m_scene = scene;
+    m_worldPointerInteractive = false;
+}
+
+void ScreenUi::setWorldPointerInteractive(bool interactive)
+{
+    m_worldPointerInteractive = interactive;
 }
 
 ScreenUiEventResult ScreenUi::handleEvent(
@@ -150,6 +157,26 @@ void ScreenUi::update(const sf::RenderWindow& window)
     else
     {
         m_gameplayCloseButton.updatePointer(pointer);
+    }
+
+    const bool interactive =
+        m_scene == ScreenUiScene::MainMenu
+            ? m_mainMenu.isPointerInteractive()
+            : m_gameplayCloseButton.isHovered() ||
+                  m_gameplayCloseButton.isPressed() ||
+                  m_worldPointerInteractive;
+    const SkinId cursorSkin = interactive
+                                  ? SkinId::Cursor02
+                                  : SkinId::Cursor01;
+    if (cursorSkin != m_activeCursorSkin)
+    {
+        const MouseCursorAssetView cursor =
+            m_assets.mouseCursor(cursorSkin);
+        if (cursor)
+        {
+            m_mouseCursor.configure(*cursor.texture, *cursor.skin);
+            m_activeCursorSkin = cursorSkin;
+        }
     }
     m_mouseCursor.setPosition(pointer);
 }

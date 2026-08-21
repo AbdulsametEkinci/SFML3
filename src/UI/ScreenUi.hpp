@@ -34,6 +34,7 @@ class ScreenUi
 public:
     [[nodiscard]] bool initialize(sf::RenderWindow& window);
     void setScene(ScreenUiScene scene);
+    void setWorldPointerInteractive(bool interactive);
 
     [[nodiscard]] ScreenUiEventResult handleEvent(
         const sf::Event& event,
@@ -55,9 +56,11 @@ private:
     SpriteWidgetRenderer m_spriteRenderer;
     ButtonColorPalette m_buttonColors;
     MouseCursor m_mouseCursor;
+    SkinId m_activeCursorSkin = SkinId::Cursor01;
     sf::View m_view{
         sf::FloatRect({0.0f, 0.0f}, {1280.0f, 720.0f})};
     ScreenUiScene m_scene = ScreenUiScene::MainMenu;
+    bool m_worldPointerInteractive = false;
     bool m_initialized = false;
 };
 }

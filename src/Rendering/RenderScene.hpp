@@ -2,6 +2,7 @@
 
 #include "../Entity/EntityKind.hpp"
 #include "../Entity/FacingComponent.hpp"
+#include "../Entity/PawnComponent.hpp"
 #include "../World/EntityId.hpp"
 #include "../World/WorldGeometry.hpp"
 
@@ -38,12 +39,19 @@ struct DirectionalAnimationClipVisual
     bool flipHorizontally = false;
 };
 
+struct PawnJobAnimationClipVisual
+{
+    PawnJob job = PawnJob::Unassigned;
+    AnimationClipVisual clip;
+};
+
 struct EntityAnimationVisual
 {
     AnimationClipVisual idle;
     std::optional<AnimationClipVisual> moving;
     std::optional<AnimationClipVisual> attacking;
     std::vector<DirectionalAnimationClipVisual> directionalAttacks;
+    std::vector<PawnJobAnimationClipVisual> pawnIdleVariants;
 };
 
 struct TerrainTileVisual

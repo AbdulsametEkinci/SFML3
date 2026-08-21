@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../World/EntityId.hpp"
+#include "../Entity/PawnComponent.hpp"
 
 #include <SFML/System/Vector2.hpp>
 
@@ -36,10 +37,23 @@ struct LevelOverrideIntent
     int level = 0;
 };
 
+struct SelectEntityIntent
+{
+    EntityId entity;
+};
+
+struct AssignPawnJobIntent
+{
+    EntityId pawn;
+    PawnJob job = PawnJob::Unassigned;
+};
+
 using Intent = std::variant<
     MoveIntent,
     AttackIntent,
     BuildIntent,
-    LevelOverrideIntent>;
+    LevelOverrideIntent,
+    SelectEntityIntent,
+    AssignPawnJobIntent>;
 using IntentBuffer = std::vector<Intent>;
 }

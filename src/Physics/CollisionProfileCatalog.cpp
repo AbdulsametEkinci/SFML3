@@ -11,6 +11,9 @@ const Physics::CollisionProfile unitCollision{
 const Physics::CollisionProfile lancerCollision{
     {{32.0f, 16.0f}, {}},
 };
+const Physics::CollisionProfile pawnCollision{
+    {{32.0f, 16.0f}, {}},
+};
 const Physics::CollisionProfile treeCollision{
     {{64.0f, 40.0f}, {}},
 };
@@ -47,6 +50,8 @@ const CollisionProfile* collisionProfile(EntityKind kind)
         return &unitCollision;
     case EntityKind::Lancer:
         return &lancerCollision;
+    case EntityKind::Pawn:
+        return &pawnCollision;
     case EntityKind::Tree:
     case EntityKind::Tree7:
         return &treeCollision;

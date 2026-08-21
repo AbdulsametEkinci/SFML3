@@ -117,6 +117,11 @@ bool WorldRenderer::initialize(RenderScene scene)
         {
             requiredTilesets.insert(directional.clip.tilesetUid);
         }
+        for (const PawnJobAnimationClipVisual& variant :
+             entity.animation.pawnIdleVariants)
+        {
+            requiredTilesets.insert(variant.clip.tilesetUid);
+        }
     }
     for (const OnRampTileGroup& group : m_scene.onRampTileGroups)
     {

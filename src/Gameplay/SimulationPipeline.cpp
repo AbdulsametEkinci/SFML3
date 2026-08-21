@@ -6,6 +6,8 @@
 #include "EntityStateSystem.hpp"
 #include "ExternalMotionSystem.hpp"
 #include "MovementSystem.hpp"
+#include "PawnJobSystem.hpp"
+#include "SelectionSystem.hpp"
 #include "../Physics/CollisionWorld.hpp"
 
 namespace Gameplay
@@ -19,6 +21,8 @@ void SimulationPipeline::update(
     World::GameWorld& world,
     const ControlAssignments& controls,
     const Input::InputSnapshot& input,
+    const IntentBuffer& externalIntents,
+    SelectionState& selection,
     float dt)
 {
     if (dt <= 0.0f)
@@ -27,8 +31,8 @@ void SimulationPipeline::update(
     }
 
     EntityRegistry& entities = world.entities();
-    IntentBuffer intents;
-    intents.reserve(entities.records().size() + 6);
+    IntentBuffer intents = externalIntents;
+    intents.reserve(intents.size() + entities.records().size() + 6);
     m_playerIntents.collect(input, controls, intents);
     m_aiIntents.collect(world, controls, dt, intents);
 
@@ -38,6 +42,8 @@ void SimulationPipeline::update(
         CollisionBodyAdapter::fromRegistry(entities));
 
     // This order is gameplay policy. Keep it visible here.
+    SelectionSystem{}.apply(intents, entities, selection);
+    PawnJobSystem{}.apply(intents, entities, selection);
     const ActionSystem actions(collisionWorld, entities, world.map());
     actions.applyLevelOverrides(intents);
     actions.startAttacks(intents);

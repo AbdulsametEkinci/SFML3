@@ -10,6 +10,8 @@ bool GameSession::initialize(
 {
     m_loaded = false;
     m_controls.clear();
+    m_selection = {};
+    m_pendingIntents.clear();
     if (!m_world.initialize(
             std::move(map),
             std::move(terrainCollision)))
@@ -43,7 +45,22 @@ void GameSession::update(
         return;
     }
 
-    m_simulation.update(m_world, m_controls, input, dt);
+    m_simulation.update(
+        m_world,
+        m_controls,
+        input,
+        m_pendingIntents,
+        m_selection,
+        dt);
+    m_pendingIntents.clear();
+}
+
+void GameSession::enqueue(Intent intent)
+{
+    if (m_loaded)
+    {
+        m_pendingIntents.push_back(std::move(intent));
+    }
 }
 
 World::GameWorld& GameSession::world()
@@ -59,5 +76,10 @@ const World::GameWorld& GameSession::world() const
 EntityId GameSession::controlledEntity(ControlSlot slot) const
 {
     return m_controls.entity(slot);
+}
+
+const SelectionState& GameSession::selection() const
+{
+    return m_selection;
 }
 }

@@ -2,6 +2,7 @@
 
 #include "ControlAssignments.hpp"
 #include "SimulationPipeline.hpp"
+#include "SelectionState.hpp"
 #include "../Input/InputSnapshot.hpp"
 #include "../World/GameWorld.hpp"
 
@@ -17,15 +18,19 @@ public:
         TerrainCollisionMap terrainCollision);
 
     void update(float dt, const Input::InputSnapshot& input);
+    void enqueue(Intent intent);
 
     [[nodiscard]] World::GameWorld& world();
     [[nodiscard]] const World::GameWorld& world() const;
     [[nodiscard]] EntityId controlledEntity(ControlSlot slot) const;
+    [[nodiscard]] const SelectionState& selection() const;
 
 private:
     World::GameWorld m_world;
     ControlAssignments m_controls;
     SimulationPipeline m_simulation;
+    SelectionState m_selection;
+    IntentBuffer m_pendingIntents;
     bool m_loaded = false;
 };
 }

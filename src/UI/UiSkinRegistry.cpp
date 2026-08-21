@@ -95,6 +95,30 @@ UiSkinRegistry::UiSkinRegistry()
             "Assets/UI Elements/UI Elements/Icons/Icon_12.png",
             {{0, 0}, {64, 64}},
         });
+    m_sprites.emplace(
+        SkinId::Tool01,
+        SpriteSkin{
+            "Assets/Resources/Tools/Tool_01.png",
+            {{16, 16}, {32, 32}},
+        });
+    m_sprites.emplace(
+        SkinId::Tool02,
+        SpriteSkin{
+            "Assets/Resources/Tools/Tool_02.png",
+            {{16, 16}, {32, 32}},
+        });
+    m_sprites.emplace(
+        SkinId::Tool03,
+        SpriteSkin{
+            "Assets/Resources/Tools/Tool_03.png",
+            {{16, 16}, {32, 32}},
+        });
+    m_sprites.emplace(
+        SkinId::Tool04,
+        SpriteSkin{
+            "Assets/Resources/Tools/Tool_04.png",
+            {{16, 16}, {32, 32}},
+        });
 
     // Cursor_01 contains transparent atlas padding. The arrow tip begins at
     // (22, 17), so that authored point is the logical mouse hotspot.
@@ -104,6 +128,13 @@ UiSkinRegistry::UiSkinRegistry()
             "Assets/UI Elements/UI Elements/Cursors/Cursor_01.png",
             {{0, 0}, {64, 64}},
             {22.0f, 17.0f},
+        });
+    m_mouseCursors.emplace(
+        SkinId::Cursor02,
+        MouseCursorSkin{
+            "Assets/UI Elements/UI Elements/Cursors/Cursor_02.png",
+            {{0, 0}, {64, 64}},
+            {25.0f, 17.0f},
         });
 
     m_placementCursors.emplace(

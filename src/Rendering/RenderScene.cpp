@@ -485,6 +485,14 @@ bool RenderSceneBuilder::build(
         for (const SimpleJson::Value& entity :
              layer.get("entityInstances").asArray())
         {
+            const EntityKind kind =
+                LdtkEntitySemantics::kindFromIdentifier(
+                    entity.get("__identifier").asStringOr(""));
+            if (kind == EntityKind::Unknown)
+            {
+                continue;
+            }
+
             const sf::IntRect sourceRect = readEntitySourceRect(entity);
             if (sourceRect.size.x <= 0 || sourceRect.size.y <= 0)
             {
@@ -494,9 +502,6 @@ bool RenderSceneBuilder::build(
             const int definitionUid = entity.get("defUid").asInt(-1);
             const auto fallback = entityTilesets.find(definitionUid);
             const SimpleJson::Value& tile = entity.get("__tile");
-            const EntityKind kind =
-                LdtkEntitySemantics::kindFromIdentifier(
-                    entity.get("__identifier").asStringOr(""));
             const EntityId entityId = findEntityId(
                 authored,
                 entity.get("iid").asStringOr(""));
@@ -555,6 +560,11 @@ bool RenderSceneBuilder::build(
                  animationDefinition.directionalAttacks)
             {
                 ensureAnimationAsset(directional.animation);
+            }
+            for (const PawnJobAnimationAsset& variant :
+                 animationDefinition.pawnIdleVariants)
+            {
+                ensureAnimationAsset(variant.animation);
             }
 
             const sf::Vector2f authoredDisplaySize{

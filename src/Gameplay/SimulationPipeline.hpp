@@ -3,6 +3,7 @@
 #include "AiIntentSystem.hpp"
 #include "ControlAssignments.hpp"
 #include "PlayerIntentSystem.hpp"
+#include "SelectionState.hpp"
 #include "../Input/InputSnapshot.hpp"
 #include "../World/GameWorld.hpp"
 
@@ -17,6 +18,8 @@ public:
         World::GameWorld& world,
         const ControlAssignments& controls,
         const Input::InputSnapshot& input,
+        const IntentBuffer& externalIntents,
+        SelectionState& selection,
         float dt);
 
 private:

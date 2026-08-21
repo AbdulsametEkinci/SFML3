@@ -108,9 +108,11 @@
     <ClCompile Include="src\Gameplay\InteractionAreaQueries.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\MovementSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\MovementProfileCatalog.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\PawnJobSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\PlayerIntentSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\RouteFollowerSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\SimulationPipeline.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\SelectionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Entity\ActionComponent.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\AnimationPlayback.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\AttackComponent.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
@@ -163,6 +165,7 @@
     <ClCompile Include="src\UI\UiSkinRegistry.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\UiTextureCache.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\WorldUiRenderer.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\WorldUiInteraction.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\Utility\SimpleJson.cpp"><Filter>Source Files\Utility</Filter></ClCompile>
     <ClCompile Include="src\World\EntityRegistry.cpp"><Filter>Source Files\World</Filter></ClCompile>
     <ClCompile Include="src\World\EntityArchetypeCatalog.cpp"><Filter>Source Files\World</Filter></ClCompile>
@@ -193,9 +196,12 @@
     <ClInclude Include="src\Gameplay\InteractionAreaQueries.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\MovementSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\MovementProfileCatalog.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\PawnJobSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\PlayerIntentSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\RouteFollowerSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\SimulationPipeline.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\SelectionState.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\SelectionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Entity\ActionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AnimationPlayback.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AttackComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
@@ -212,6 +218,7 @@
     <ClInclude Include="src\Entity\KnockbackComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\LevelComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\MotionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\PawnComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\RampTraversalComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\TransformComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkPathResolver.hpp"><Filter>Header Files\Map</Filter></ClInclude>
@@ -260,6 +267,7 @@
     <ClInclude Include="src\UI\UiSkinRegistry.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\UiTextureCache.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\WorldUiRenderer.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\WorldUiInteraction.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\Button.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\MouseCursor.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\ScreenUi.hpp"><Filter>Header Files\UI</Filter></ClInclude>

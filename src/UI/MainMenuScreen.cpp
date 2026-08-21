@@ -94,6 +94,13 @@ void MainMenuScreen::updatePointer(sf::Vector2f point)
     }
 }
 
+bool MainMenuScreen::isPointerInteractive() const
+{
+    return m_playButton.isHovered() || m_playButton.isPressed() ||
+           m_closeButton.isHovered() || m_closeButton.isPressed() ||
+           m_musicButton.isHovered() || m_musicButton.isPressed();
+}
+
 bool MainMenuScreen::pointerPressed(sf::Vector2f point)
 {
     if (!m_initialized)

@@ -2,6 +2,7 @@
 
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Window/ContextSettings.hpp>
+#include <SFML/Window/Mouse.hpp>
 #include <SFML/Window/VideoMode.hpp>
 #include <SFML/Window/WindowEnums.hpp>
 
@@ -99,12 +100,37 @@ void GameApplication::processEvents()
         }
 
         if (m_controller.state() == ApplicationState::Gameplay &&
+            handleWorldUiEvent(*event))
+        {
+            continue;
+        }
+
+        if (m_controller.state() == ApplicationState::Gameplay &&
             m_input.handleEvent(*event) ==
                 Input::InputEventResult::QuitRequested)
         {
             apply(ApplicationAction::Quit);
         }
     }
+}
+
+bool GameApplication::handleWorldUiEvent(const sf::Event& event)
+{
+    if (const auto* pressed =
+            event.getIf<sf::Event::MouseButtonPressed>())
+    {
+        return pressed->button == sf::Mouse::Button::Left &&
+               m_game.worldPointerPressed(
+                   worldPosition(pressed->position));
+    }
+    if (const auto* released =
+            event.getIf<sf::Event::MouseButtonReleased>())
+    {
+        return released->button == sf::Mouse::Button::Left &&
+               m_game.worldPointerReleased(
+                   worldPosition(released->position));
+    }
+    return false;
 }
 
 bool GameApplication::handleUiResult(UI::ScreenUiEventResult result)
@@ -139,10 +165,17 @@ void GameApplication::apply(ApplicationAction action)
     }
     if (transition.stateChanged)
     {
+        m_game.cancelWorldPointer();
         synchronizeScene(transition.state);
         m_input.reset();
         m_clock.restart();
     }
+}
+
+sf::Vector2f GameApplication::worldPosition(
+    sf::Vector2i pixelPosition) const
+{
+    return m_window.mapPixelToCoords(pixelPosition, m_camera.view());
 }
 
 void GameApplication::synchronizeScene(ApplicationState state)
@@ -158,6 +191,7 @@ void GameApplication::synchronizeScene(ApplicationState state)
 
 void GameApplication::update(float dt)
 {
+    bool worldPointerInteractive = false;
     if (m_controller.state() == ApplicationState::Gameplay)
     {
         m_game.update(dt, m_input.captureSnapshot());
@@ -165,7 +199,10 @@ void GameApplication::update(float dt)
         // Presentation follows gameplay, matching a Unity LateUpdate camera.
         m_camera.update(m_game.cameraTarget().position, dt);
         m_camera.fitToWindow(m_window.getSize());
+        worldPointerInteractive = m_game.isWorldUiInteractive(
+            worldPosition(sf::Mouse::getPosition(m_window)));
     }
+    m_screenUi.setWorldPointerInteractive(worldPointerInteractive);
     m_screenUi.update(m_window);
 }
 

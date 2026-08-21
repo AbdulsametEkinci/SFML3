@@ -34,6 +34,7 @@ public:
         UiAssets& assets);
 
     void updatePointer(sf::Vector2f point);
+    [[nodiscard]] bool isPointerInteractive() const;
     [[nodiscard]] bool pointerPressed(sf::Vector2f point);
     [[nodiscard]] MainMenuEventResult pointerReleased(sf::Vector2f point);
 

@@ -56,6 +56,14 @@ const std::optional<KnockbackComponent>& BaseEntity::knockback() const
 {
     return m_knockback;
 }
+std::optional<PawnComponent>& BaseEntity::pawn()
+{
+    return m_pawn;
+}
+const std::optional<PawnComponent>& BaseEntity::pawn() const
+{
+    return m_pawn;
+}
 RampTraversalComponent& BaseEntity::rampTraversal()
 {
     return m_rampTraversal;

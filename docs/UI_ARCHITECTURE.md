@@ -45,7 +45,8 @@ the two stores themselves.
 `ScreenUi` owns the logical 1280x720 UI view and routes pointer input to the
 active screen. `WorldUiRenderer` consumes `WorldUiViewModel`, an immutable
 per-frame projection, and draws world-space UI without reading the gameplay
-registry.
+registry. `WorldUiInteraction` hit-tests the same immutable projection in
+world coordinates and emits typed UI actions; it never mutates an entity.
 
 ## Dependency rules
 
@@ -84,9 +85,33 @@ SFML event
 
 Domain state
   -> read-only UiViewModel snapshot
-  -> ScreenUi / WorldUiPresenter
+  -> ScreenUi / WorldUiRenderer / WorldUiInteraction
   -> render descriptions
 ```
+
+World-space pointer input follows the camera view explicitly:
+
+```text
+SFML mouse pixel
+  -> screen UI gets first chance to consume it
+  -> mapPixelToCoords(pixel, WorldCamera::view)
+  -> WorldUiInteraction + WorldUiViewModel
+  -> typed world-UI action
+  -> gameplay intent queue
+  -> simulation system
+```
+
+Selection and tool assignment therefore remain gameplay/session state while
+sprite bounds and clickable UI rectangles remain UI profile data.
+Pawn selection and tool-palette visibility are separate session values: a
+successful job assignment closes the palette without discarding the selected
+Pawn.
+
+The Pawn and Tool instances in LDtk are authoring references for this profile.
+Only Pawn has runtime entity semantics; Tool instances describe the palette's
+source rectangles, anchors, and hit areas and are excluded from world spawning
+and rendering. `ScreenUi` owns both software cursor skins and selects
+`Cursor02` whenever either screen UI or world UI reports a clickable hover.
 
 Suggested contracts:
 

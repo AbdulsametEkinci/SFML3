@@ -10,6 +10,10 @@ constexpr int lancerDownRightAttackTilesetUid = 110006;
 constexpr int lancerRightAttackTilesetUid = 110007;
 constexpr int lancerUpRightAttackTilesetUid = 110008;
 constexpr int lancerUpAttackTilesetUid = 110009;
+constexpr int pawnIdleAxeTilesetUid = 110010;
+constexpr int pawnIdleKnifeTilesetUid = 110011;
+constexpr int pawnIdleHammerTilesetUid = 110012;
+constexpr int pawnIdlePickaxeTilesetUid = 110013;
 constexpr float asepriteFrameDuration = 0.1f;
 
 const Rendering::AlternateAnimationAsset warriorRun{
@@ -84,6 +88,42 @@ const Rendering::AlternateAnimationAsset lancerUpAttack{
     3,
     asepriteFrameDuration,
 };
+const Rendering::AlternateAnimationAsset pawnIdleAxe{
+    pawnIdleAxeTilesetUid,
+    "Pawn_Idle_Axe",
+    "Assets/Units/Blue Units/Pawn/Pawn_Idle Axe.png",
+    {1536, 192},
+    192,
+    8,
+    asepriteFrameDuration,
+};
+const Rendering::AlternateAnimationAsset pawnIdleKnife{
+    pawnIdleKnifeTilesetUid,
+    "Pawn_Idle_Knife",
+    "Assets/Units/Blue Units/Pawn/Pawn_Idle Knife.png",
+    {1536, 192},
+    192,
+    8,
+    asepriteFrameDuration,
+};
+const Rendering::AlternateAnimationAsset pawnIdleHammer{
+    pawnIdleHammerTilesetUid,
+    "Pawn_Idle_Hammer",
+    "Assets/Units/Blue Units/Pawn/Pawn_Idle Hammer.png",
+    {1536, 192},
+    192,
+    8,
+    asepriteFrameDuration,
+};
+const Rendering::AlternateAnimationAsset pawnIdlePickaxe{
+    pawnIdlePickaxeTilesetUid,
+    "Pawn_Idle_Pickaxe",
+    "Assets/Units/Blue Units/Pawn/Pawn_Idle Pickaxe.png",
+    {1536, 192},
+    192,
+    8,
+    asepriteFrameDuration,
+};
 
 const Rendering::EntityAnimationDefinition staticAnimation{};
 const Rendering::EntityAnimationDefinition heroAnimation{
@@ -130,6 +170,20 @@ const Rendering::EntityAnimationDefinition bushAnimation{
     128,
     8,
     asepriteFrameDuration,
+};
+const Rendering::EntityAnimationDefinition pawnAnimation{
+    192,
+    8,
+    asepriteFrameDuration,
+    nullptr,
+    nullptr,
+    {},
+    {
+        {PawnJob::Builder, &pawnIdleHammer},
+        {PawnJob::Lumberjack, &pawnIdleAxe},
+        {PawnJob::Butcher, &pawnIdleKnife},
+        {PawnJob::Miner, &pawnIdlePickaxe},
+    },
 };
 
 const Rendering::SpritePartitionProfile defaultPartition{
@@ -230,6 +284,10 @@ const Rendering::EntityVisualDefinition castleVisual{
     staticAnimation,
     castlePartition,
 };
+const Rendering::EntityVisualDefinition pawnVisual{
+    pawnAnimation,
+    defaultPartition,
+};
 }
 
 namespace Rendering
@@ -259,6 +317,8 @@ const EntityVisualDefinition& entityVisualDefinition(EntityKind kind)
         return bushVisual;
     case EntityKind::Castle:
         return castleVisual;
+    case EntityKind::Pawn:
+        return pawnVisual;
     default:
         return unknownVisual;
     }

@@ -20,9 +20,14 @@ enum class SkinId
     SwordRed,
     BannerSlot,
     Cursor01,
+    Cursor02,
     Icon09,
     Icon12,
-    Cursor04
+    Cursor04,
+    Tool01,
+    Tool02,
+    Tool03,
+    Tool04,
 };
 
 struct HorizontalThreeSliceSkin

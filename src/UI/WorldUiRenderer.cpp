@@ -10,7 +10,11 @@ bool WorldUiRenderer::initialize()
            m_assets.loadSprite(SkinId::BigBarFill) &&
            m_assets.loadThreeSlice(SkinId::SmallBarBase) &&
            m_assets.loadSprite(SkinId::SmallBarFill) &&
-           m_assets.loadPlacementCursor(SkinId::Cursor04);
+           m_assets.loadPlacementCursor(SkinId::Cursor04) &&
+           m_assets.loadSprite(SkinId::Tool01) &&
+           m_assets.loadSprite(SkinId::Tool02) &&
+           m_assets.loadSprite(SkinId::Tool03) &&
+           m_assets.loadSprite(SkinId::Tool04);
 }
 
 void WorldUiRenderer::draw(
@@ -26,6 +30,32 @@ void WorldUiRenderer::draw(
             actor.building;
         const bool isUnconstructedBuilding =
             building && !building->constructed;
+        if (actor.showPawnTools && profile.pawnToolPalette)
+        {
+            for (const PawnToolSlotProfile& slot :
+                 profile.pawnToolPalette->slots)
+            {
+                const SpriteAssetView asset = m_assets.sprite(slot.skin);
+                if (!asset)
+                {
+                    continue;
+                }
+                m_spriteRenderer.draw(
+                    target,
+                    *asset.texture,
+                    *asset.skin,
+                    {
+                        slot.skin,
+                        {
+                            actor.position +
+                                slot.spriteOffsetFromEntityPivot,
+                            {0.0f, 0.0f},
+                            1.0f,
+                        },
+                        sf::Color::White,
+                    });
+            }
+        }
         if (profile.placementCursor && isUnconstructedBuilding)
         {
             const PlacementCursorAssetView cursor =

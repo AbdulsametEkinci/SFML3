@@ -7,6 +7,7 @@
 #include "../Rendering/WorldDebugRenderer.hpp"
 #include "../Rendering/WorldRenderer.hpp"
 #include "../UI/WorldUiRenderer.hpp"
+#include "../UI/WorldUiInteraction.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/System/Vector2.hpp>
@@ -20,6 +21,10 @@ public:
 
     void update(float dt, const Input::InputSnapshot& input);
     void render(sf::RenderTarget& target) const;
+    [[nodiscard]] bool worldPointerPressed(sf::Vector2f position);
+    [[nodiscard]] bool worldPointerReleased(sf::Vector2f position);
+    [[nodiscard]] bool isWorldUiInteractive(sf::Vector2f position) const;
+    void cancelWorldPointer();
 
     [[nodiscard]] int scenePixelWidth() const;
     [[nodiscard]] int scenePixelHeight() const;
@@ -32,6 +37,7 @@ private:
     Rendering::WorldRenderer m_renderer;
     Rendering::WorldDebugRenderer m_debugRenderer;
     UI::WorldUiRenderer m_worldUiRenderer;
+    UI::WorldUiInteraction m_worldUiInteraction;
     Presentation::WorldSnapshot m_snapshot;
     float m_animationTime = 0.0f;
     bool m_showDebug = false;

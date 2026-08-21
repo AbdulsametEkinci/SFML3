@@ -31,6 +31,10 @@ void applyCatalogDefaults(BaseEntity& entity, EntityKind kind)
     {
         entity.building().emplace(*archetype.building);
     }
+    if (archetype.pawn)
+    {
+        entity.pawn().emplace();
+    }
 }
 
 void applyDefaultCollider(BaseEntity& entity, EntityKind kind)
