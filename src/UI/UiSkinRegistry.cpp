@@ -72,6 +72,37 @@ UiSkinRegistry::UiSkinRegistry()
             {{64, 64}, {64, 64}},
         });
     m_sprites.emplace(
+        SkinId::BannerSlotMidRight,
+        SpriteSkin{
+            "Assets/UI Elements/UI Elements/Banners/Banner_Slots.png",
+            {{128, 64}, {64, 64}},
+        });
+    m_sprites.emplace(
+        SkinId::RegularPaperMid,
+        SpriteSkin{
+            "Assets/UI Elements/UI Elements/Papers/RegularPaper.png",
+            {{128, 128}, {64, 64}},
+        });
+    m_sprites.emplace(
+        SkinId::WoodResource,
+        SpriteSkin{
+            "Assets/Resources/Wood/Wood Resource/Wood Resource.png",
+            {{0, 0}, {64, 64}},
+        });
+    m_sprites.emplace(
+        SkinId::MeatResource,
+        SpriteSkin{
+            "Assets/Resources/Meat/Meat Resource/Meat Resource.png",
+            {{0, 0}, {64, 64}},
+        });
+    m_sprites.emplace(
+        SkinId::GoldResourceHighlight,
+        SpriteSkin{
+            "Assets/Resources/Gold/Gold Resource/"
+            "Gold_Resource_Highlight.png",
+            {{32, 32}, {64, 64}},
+        });
+    m_sprites.emplace(
         SkinId::BigBarFill,
         SpriteSkin{
             "Assets/UI Elements/UI Elements/Bars/BigBar_Fill.png",

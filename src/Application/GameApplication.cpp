@@ -209,7 +209,7 @@ void GameApplication::update(float dt)
             worldPosition(sf::Mouse::getPosition(m_window)));
     }
     m_screenUi.setWorldPointerInteractive(worldPointerInteractive);
-    m_screenUi.update(m_window);
+    m_screenUi.update(m_window, dt);
 }
 
 void GameApplication::render()

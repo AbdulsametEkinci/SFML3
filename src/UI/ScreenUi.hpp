@@ -4,6 +4,7 @@
 #include "ButtonVisual.hpp"
 #include "MainMenuScreen.hpp"
 #include "MouseCursor.hpp"
+#include "ResourceHud.hpp"
 #include "SpriteWidget.hpp"
 #include "UiAssets.hpp"
 
@@ -39,7 +40,7 @@ public:
     [[nodiscard]] ScreenUiEventResult handleEvent(
         const sf::Event& event,
         const sf::RenderWindow& window);
-    void update(const sf::RenderWindow& window);
+    void update(const sf::RenderWindow& window, float dt);
     void draw(sf::RenderTarget& target) const;
     [[nodiscard]] const sf::View& view() const;
 
@@ -51,6 +52,7 @@ private:
 
     UiAssets m_assets;
     MainMenuScreen m_mainMenu;
+    ResourceHud m_resourceHud;
     Button m_gameplayCloseButton;
     SpriteWidget m_gameplayCloseVisual;
     SpriteWidgetRenderer m_spriteRenderer;

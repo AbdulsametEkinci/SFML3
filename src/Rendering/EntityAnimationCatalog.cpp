@@ -3,7 +3,6 @@
 #include "EntityVisualCatalog.hpp"
 
 #include <algorithm>
-#include <cmath>
 
 namespace
 {
@@ -234,19 +233,9 @@ SampledEntityFrame EntityAnimationSampler::sample(
         clip = &*visual.animation.moving;
     }
 
-    int frameIndex = 0;
-    if (clip->frameCount > 1 && clip->secondsPerFrame > 0.0f)
-    {
-        frameIndex = static_cast<int>(std::floor(
-            elapsed / clip->secondsPerFrame));
-        frameIndex %= clip->frameCount;
-    }
-
-    sf::IntRect sourceRect = visual.sourceRect;
-    sourceRect.position.x += frameIndex * clip->frameStride;
     return {
         clip->tilesetUid,
-        sourceRect,
+        animationSourceRect(visual.sourceRect, *clip, elapsed),
         flipHorizontally,
     };
 }

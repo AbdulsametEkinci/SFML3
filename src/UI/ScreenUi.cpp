@@ -35,10 +35,14 @@ bool ScreenUi::initialize(sf::RenderWindow& window)
     {
         return false;
     }
+    if (!m_resourceHud.initialize(m_assets))
+    {
+        return false;
+    }
 
     window.setMouseCursorVisible(false);
     m_initialized = true;
-    update(window);
+    update(window, 0.0f);
     return true;
 }
 
@@ -121,7 +125,7 @@ ScreenUiEventResult ScreenUi::handleEvent(
     return ScreenUiEventResult::Ignored;
 }
 
-void ScreenUi::update(const sf::RenderWindow& window)
+void ScreenUi::update(const sf::RenderWindow& window, float dt)
 {
     if (!m_initialized)
     {
@@ -129,8 +133,13 @@ void ScreenUi::update(const sf::RenderWindow& window)
     }
 
     fitToWindow(window.getSize());
+    if (m_scene == ScreenUiScene::Gameplay)
+    {
+        m_resourceHud.update(dt);
+    }
     const sf::Vector2f viewTopLeft =
         m_view.getCenter() - m_view.getSize() * 0.5f;
+    m_resourceHud.setViewTopLeft(viewTopLeft);
     constexpr float padding = 8.0f;
     m_gameplayCloseVisual.layout.anchor = {
         viewTopLeft.x + m_view.getSize().x - padding,
@@ -194,6 +203,8 @@ void ScreenUi::draw(sf::RenderTarget& target) const
     }
     else
     {
+        m_resourceHud.draw(target, m_assets);
+
         const SpriteAssetView close =
             m_assets.sprite(m_gameplayCloseVisual.skin);
         if (close)

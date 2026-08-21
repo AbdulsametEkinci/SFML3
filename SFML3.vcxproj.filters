@@ -160,6 +160,8 @@
     <ClCompile Include="src\UI\NineSlice.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\PlacementCursor.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\ProgressBar.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\ResourceHud.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\ResourceHudProfile.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\ScreenUi.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\SpriteWidget.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\Text.cpp"><Filter>Source Files\UI</Filter></ClCompile>
@@ -270,6 +272,8 @@
     <ClInclude Include="src\UI\NineSlice.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\PlacementCursor.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\ProgressBar.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\ResourceHud.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\ResourceHudProfile.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\UiSkinRegistry.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\UiTextureCache.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\WorldUiRenderer.hpp"><Filter>Header Files\UI</Filter></ClInclude>

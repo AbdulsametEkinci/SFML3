@@ -30,7 +30,16 @@ struct AnimationClipVisual
     int frameStride = 0;
     int frameCount = 1;
     float secondsPerFrame = 0.0f;
+    std::vector<float> frameDurations;
 };
+
+[[nodiscard]] int animationFrameIndex(
+    const AnimationClipVisual& clip,
+    float elapsed);
+[[nodiscard]] sf::IntRect animationSourceRect(
+    sf::IntRect baseSourceRect,
+    const AnimationClipVisual& clip,
+    float elapsed);
 
 struct DirectionalAnimationClipVisual
 {

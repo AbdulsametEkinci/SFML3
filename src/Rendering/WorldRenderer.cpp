@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <cmath>
 #include <iostream>
 #include <set>
 #include <utility>
@@ -18,26 +17,6 @@ constexpr std::size_t maximumRampMasks = 8;
 
 using RampMaskBits =
     std::map<const Rendering::RenderRampGeometry*, unsigned int>;
-
-sf::IntRect animatedTileSourceRect(
-    const Rendering::TerrainTileVisual& tile,
-    float animationTime)
-{
-    sf::IntRect result = tile.sourceRect;
-    if (!tile.animation || tile.animation->frameCount <= 1 ||
-        tile.animation->frameStride <= 0 ||
-        tile.animation->secondsPerFrame <= 0.0f)
-    {
-        return result;
-    }
-
-    int frameIndex = static_cast<int>(std::floor(
-        std::max(animationTime, 0.0f) /
-        tile.animation->secondsPerFrame));
-    frameIndex %= tile.animation->frameCount;
-    result.position.x += frameIndex * tile.animation->frameStride;
-    return result;
-}
 
 RampMaskBits prepareRampMasks(
     sf::RenderTarget& target,
@@ -223,9 +202,13 @@ void WorldRenderer::draw(
                 continue;
             }
 
-            sf::Sprite sprite(
-                *texture,
-                animatedTileSourceRect(*command.tile, animationTime));
+            const sf::IntRect sourceRect = command.tile->animation
+                                               ? animationSourceRect(
+                                                     command.tile->sourceRect,
+                                                     *command.tile->animation,
+                                                     animationTime)
+                                               : command.tile->sourceRect;
+            sf::Sprite sprite(*texture, sourceRect);
             sprite.setPosition(command.tile->position);
             target.draw(sprite);
         }

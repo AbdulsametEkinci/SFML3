@@ -214,6 +214,8 @@
     <ClCompile Include="src\UI\NineSlice.cpp" />
     <ClCompile Include="src\UI\PlacementCursor.cpp" />
     <ClCompile Include="src\UI\ProgressBar.cpp" />
+    <ClCompile Include="src\UI\ResourceHud.cpp" />
+    <ClCompile Include="src\UI\ResourceHudProfile.cpp" />
     <ClCompile Include="src\UI\ScreenUi.cpp" />
     <ClCompile Include="src\UI\SpriteWidget.cpp" />
     <ClCompile Include="src\UI\Text.cpp" />
@@ -324,6 +326,8 @@
     <ClInclude Include="src\UI\NineSlice.hpp" />
     <ClInclude Include="src\UI\PlacementCursor.hpp" />
     <ClInclude Include="src\UI\ProgressBar.hpp" />
+    <ClInclude Include="src\UI\ResourceHud.hpp" />
+    <ClInclude Include="src\UI\ResourceHudProfile.hpp" />
     <ClInclude Include="src\UI\UiSkinRegistry.hpp" />
     <ClInclude Include="src\UI\UiTextureCache.hpp" />
     <ClInclude Include="src\UI\WorldUiRenderer.hpp" />
