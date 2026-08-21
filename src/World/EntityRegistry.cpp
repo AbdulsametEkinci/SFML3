@@ -13,12 +13,30 @@ EntityId EntityRegistry::add(
     }
 
     m_records.push_back({id, std::move(entity)});
+    m_nextEntityId = std::max(m_nextEntityId, id.value + 1);
+    return id;
+}
+
+EntityId EntityRegistry::add(std::unique_ptr<BaseEntity> entity)
+{
+    if (!entity)
+    {
+        return {};
+    }
+
+    while (find(EntityId{m_nextEntityId}))
+    {
+        ++m_nextEntityId;
+    }
+    const EntityId id{m_nextEntityId++};
+    m_records.push_back({id, std::move(entity)});
     return id;
 }
 
 void EntityRegistry::clear()
 {
     m_records.clear();
+    m_nextEntityId = 1;
 }
 
 const std::vector<EntityRegistry::Record>& EntityRegistry::records() const

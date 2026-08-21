@@ -119,15 +119,25 @@ void GameManager::rebuildSnapshot()
         m_session.world(),
         m_session.controlledEntity(Gameplay::ControlSlot::Primary),
         m_session.selection().selectedEntity,
-        m_session.selection().pawnToolPaletteOpen);
+        m_session.selection().pawnToolPaletteOpen,
+        m_session.buildingPlacement());
 }
 
 bool GameManager::worldPointerPressed(sf::Vector2f position)
 {
-    return m_loaded &&
-           m_worldUiInteraction.pointerPressed(
-               position,
-               m_snapshot.worldUi);
+    if (!m_loaded)
+    {
+        return false;
+    }
+    if (m_session.buildingPlacement().isPositioning())
+    {
+        m_session.enqueue(
+            Gameplay::ConfirmBuildingPlacementIntent{position});
+        return true;
+    }
+    return m_worldUiInteraction.pointerPressed(
+        position,
+        m_snapshot.worldUi);
 }
 
 bool GameManager::worldPointerReleased(sf::Vector2f position)
@@ -159,19 +169,58 @@ bool GameManager::worldPointerReleased(sf::Vector2f position)
                 result.action->entity,
                 result.action->pawnJob,
             });
+        if (result.action->pawnJob == PawnJob::Builder)
+        {
+            m_session.enqueue(
+                Gameplay::OpenBuildingCatalogIntent{
+                    result.action->entity,
+                });
+        }
     }
+    else if (result.action->kind ==
+             UI::WorldUiActionKind::ChooseBuilding)
+    {
+        m_session.enqueue(
+            Gameplay::ChooseBuildingIntent{
+                result.action->entity,
+                result.action->buildingArchetype,
+            });
+    }
+    return true;
+}
+
+void GameManager::worldPointerMoved(sf::Vector2f position)
+{
+    if (m_loaded)
+    {
+        m_session.enqueue(
+            Gameplay::MoveBuildingPlacementIntent{position});
+    }
+}
+
+bool GameManager::cancelBuildingPlacement()
+{
+    if (!m_loaded ||
+        m_session.buildingPlacement().phase ==
+            Gameplay::BuildingPlacementPhase::Inactive)
+    {
+        return false;
+    }
+    m_session.enqueue(Gameplay::CancelBuildingPlacementIntent{});
     return true;
 }
 
 bool GameManager::isWorldUiInteractive(sf::Vector2f position) const
 {
     return m_loaded &&
-           m_worldUiInteraction.isInteractiveAt(
-               position,
-               m_snapshot.worldUi);
+           (m_session.buildingPlacement().isPositioning() ||
+            m_worldUiInteraction.isInteractiveAt(
+                position,
+                m_snapshot.worldUi));
 }
 
 void GameManager::cancelWorldPointer()
 {
     m_worldUiInteraction.cancel();
+    m_session.cancelBuildingPlacement();
 }

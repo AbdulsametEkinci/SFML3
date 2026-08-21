@@ -2,6 +2,7 @@
 
 #include "../Entity/EntityFactory.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <utility>
@@ -50,5 +51,37 @@ EntityRegistry& GameWorld::entities()
 const EntityRegistry& GameWorld::entities() const
 {
     return m_entities;
+}
+
+const EntityPrefabGeometry* GameWorld::prefabGeometry(
+    EntityKind kind) const
+{
+    const auto found = std::find_if(
+        m_map.entityPrefabGeometries.begin(),
+        m_map.entityPrefabGeometries.end(),
+        [kind](const EntityPrefabGeometry& geometry)
+        {
+            return geometry.kind == kind;
+        });
+    return found != m_map.entityPrefabGeometries.end()
+               ? &*found
+               : nullptr;
+}
+
+EntityId GameWorld::spawn(
+    EntityKind kind,
+    sf::Vector2f position,
+    int level)
+{
+    EntitySpawn spawn;
+    spawn.kind = kind;
+    spawn.position = position;
+    spawn.currentLevel = level;
+    if (const EntityPrefabGeometry* geometry = prefabGeometry(kind))
+    {
+        spawn.collisionCells = geometry->collisionCells;
+        spawn.interactionCells = geometry->interactionCells;
+    }
+    return m_entities.add(EntityFactory::createEntity(spawn));
 }
 }

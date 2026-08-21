@@ -68,6 +68,10 @@ inline EntityKind kindFromIdentifier(std::string_view identifier)
     {
         return EntityKind::Pawn;
     }
+    if (identifier == "House1")
+    {
+        return EntityKind::House;
+    }
     if (identifier == "Ramp")
     {
         return EntityKind::RampRight;

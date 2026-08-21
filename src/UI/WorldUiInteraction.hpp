@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Entity/PawnComponent.hpp"
+#include "../Entity/BuildingArchetype.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
 
 #include <SFML/System/Vector2.hpp>
@@ -13,6 +14,7 @@ enum class WorldUiActionKind
 {
     SelectEntity,
     AssignPawnJob,
+    ChooseBuilding,
 };
 
 struct WorldUiAction
@@ -20,6 +22,7 @@ struct WorldUiAction
     WorldUiActionKind kind = WorldUiActionKind::SelectEntity;
     EntityId entity;
     PawnJob pawnJob = PawnJob::Unassigned;
+    BuildingArchetype buildingArchetype = BuildingArchetype::House;
 };
 
 struct WorldUiReleaseResult

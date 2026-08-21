@@ -5,7 +5,7 @@
 
 namespace
 {
-const std::array<World::EntityArchetypeDefinition, 18> archetypes{{
+const std::array<World::EntityArchetypeDefinition, 19> archetypes{{
     {EntityKind::Unknown},
     {
         EntityKind::Hero,
@@ -31,7 +31,7 @@ const std::array<World::EntityArchetypeDefinition, 18> archetypes{{
             {{-160.0f, 0.0f}, {320.0f, 64.0f}},
             64.0f,
             0.3f,
-            false,
+            true,
         },
     },
     {
@@ -42,12 +42,22 @@ const std::array<World::EntityArchetypeDefinition, 18> archetypes{{
             {{-96.0f, 0.0f}, {192.0f, 64.0f}},
             64.0f,
             0.3f,
-            false,
+            true,
         },
     },
     {EntityKind::RampRight},
     {EntityKind::RampLeft},
     {EntityKind::Pawn, std::nullopt, std::nullopt, true},
+    {
+        EntityKind::House,
+        HealthComponentDefinition{100.0f},
+        BuildingComponentDefinition{
+            {{-64.0f, 0.0f}, {128.0f, 64.0f}},
+            64.0f,
+            0.3f,
+            true,
+        },
+    },
 }};
 }
 

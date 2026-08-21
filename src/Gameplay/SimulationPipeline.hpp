@@ -2,6 +2,7 @@
 
 #include "AiIntentSystem.hpp"
 #include "ControlAssignments.hpp"
+#include "BuildingPlacementState.hpp"
 #include "PlayerIntentSystem.hpp"
 #include "SelectionState.hpp"
 #include "../Input/InputSnapshot.hpp"
@@ -20,6 +21,7 @@ public:
         const Input::InputSnapshot& input,
         const IntentBuffer& externalIntents,
         SelectionState& selection,
+        BuildingPlacementState& buildingPlacement,
         float dt);
 
 private:

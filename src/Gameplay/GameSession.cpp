@@ -11,6 +11,7 @@ bool GameSession::initialize(
     m_loaded = false;
     m_controls.clear();
     m_selection = {};
+    m_buildingPlacement = {};
     m_pendingIntents.clear();
     if (!m_world.initialize(
             std::move(map),
@@ -51,6 +52,7 @@ void GameSession::update(
         input,
         m_pendingIntents,
         m_selection,
+        m_buildingPlacement,
         dt);
     m_pendingIntents.clear();
 }
@@ -81,5 +83,15 @@ EntityId GameSession::controlledEntity(ControlSlot slot) const
 const SelectionState& GameSession::selection() const
 {
     return m_selection;
+}
+
+const BuildingPlacementState& GameSession::buildingPlacement() const
+{
+    return m_buildingPlacement;
+}
+
+void GameSession::cancelBuildingPlacement()
+{
+    m_buildingPlacement.reset();
 }
 }

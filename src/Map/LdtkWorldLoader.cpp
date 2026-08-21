@@ -160,12 +160,31 @@ std::map<int, TilesetTagInfo> readTaggedTilesets(
     return result;
 }
 
-std::vector<EntityAreaCell> readEntityAreaCells(
-    const SimpleJson::Value& entity,
+void mergeTaggedTilesets(
+    std::map<int, TilesetTagInfo>& target,
+    std::map<int, TilesetTagInfo> source)
+{
+    for (auto& [tilesetUid, sourceInfo] : source)
+    {
+        const auto found = target.find(tilesetUid);
+        if (found == target.end())
+        {
+            target.emplace(tilesetUid, std::move(sourceInfo));
+            continue;
+        }
+        found->second.tileIds.insert(
+            sourceInfo.tileIds.begin(),
+            sourceInfo.tileIds.end());
+    }
+}
+
+std::vector<EntityAreaCell> readAreaCells(
+    const SimpleJson::Value& tile,
+    sf::Vector2f displaySize,
+    sf::Vector2f pivot,
     const std::map<int, TilesetTagInfo>& taggedTilesets)
 {
     std::vector<EntityAreaCell> result;
-    const SimpleJson::Value& tile = entity.get("__tile");
     if (!tile.isObject())
     {
         return result;
@@ -187,15 +206,10 @@ std::vector<EntityAreaCell> readEntityAreaCells(
         return result;
     }
 
-    const sf::Vector2f displaySize{
-        static_cast<float>(entity.get("width").asInt(sourceWidth)),
-        static_cast<float>(entity.get("height").asInt(sourceHeight)),
-    };
     const sf::Vector2f scale{
         displaySize.x / static_cast<float>(sourceWidth),
         displaySize.y / static_cast<float>(sourceHeight),
     };
-    const sf::Vector2f pivot = arrayVector2f(entity.get("__pivot"));
     const sf::Vector2f pivotPixels{
         std::round(pivot.x * displaySize.x),
         std::round(pivot.y * displaySize.y),
@@ -237,6 +251,71 @@ std::vector<EntityAreaCell> readEntityAreaCells(
             });
     }
     return result;
+}
+
+std::vector<EntityAreaCell> readEntityAreaCells(
+    const SimpleJson::Value& entity,
+    const std::map<int, TilesetTagInfo>& taggedTilesets)
+{
+    const SimpleJson::Value& tile = entity.get("__tile");
+    return readAreaCells(
+        tile,
+        {
+            static_cast<float>(
+                entity.get("width").asInt(tile.get("w").asInt(0))),
+            static_cast<float>(
+                entity.get("height").asInt(tile.get("h").asInt(0))),
+        },
+        arrayVector2f(entity.get("__pivot")),
+        taggedTilesets);
+}
+
+std::vector<EntityAreaCell> readEntityDefinitionAreaCells(
+    const SimpleJson::Value& definition,
+    const std::map<int, TilesetTagInfo>& taggedTilesets)
+{
+    const SimpleJson::Value& tile = definition.get("tileRect");
+    return readAreaCells(
+        tile,
+        {
+            static_cast<float>(
+                definition.get("width").asInt(tile.get("w").asInt(0))),
+            static_cast<float>(
+                definition.get("height").asInt(tile.get("h").asInt(0))),
+        },
+        {
+            static_cast<float>(definition.get("pivotX").asDouble(0.0)),
+            static_cast<float>(definition.get("pivotY").asDouble(0.0)),
+        },
+        taggedTilesets);
+}
+
+void readEntityPrefabGeometries(
+    const SimpleJson::Value& root,
+    const std::map<int, TilesetTagInfo>& collisionTilesets,
+    const std::map<int, TilesetTagInfo>& interactionTilesets,
+    MapRuntime& outMap)
+{
+    for (const SimpleJson::Value& definition :
+         root.get("defs").get("entities").asArray())
+    {
+        const EntityKind kind = LdtkEntitySemantics::kindFromIdentifier(
+            definition.get("identifier").asStringOr(""));
+        if (!isBuildingKind(kind))
+        {
+            continue;
+        }
+
+        EntityPrefabGeometry geometry;
+        geometry.kind = kind;
+        geometry.collisionCells = readEntityDefinitionAreaCells(
+            definition,
+            collisionTilesets);
+        geometry.interactionCells = readEntityDefinitionAreaCells(
+            definition,
+            interactionTilesets);
+        outMap.entityPrefabGeometries.push_back(std::move(geometry));
+    }
 }
 
 std::vector<sf::Vector2f> readEntityPointField(
@@ -624,7 +703,8 @@ void assignOnRampProtectedCells(
 
 bool parseEntitySpawns(
     const SimpleJson::Value& root,
-    MapRuntime& outMap,
+    const std::map<int, TilesetTagInfo>& collisionTilesets,
+    const std::map<int, TilesetTagInfo>& interactionTilesets,
     std::vector<AuthoredEntityDto>& outEntities,
     std::vector<AuthoredRampDto>& outRamps)
 {
@@ -634,10 +714,6 @@ bool parseEntitySpawns(
     }
 
     int heroCount = 0;
-    const std::map<int, TilesetTagInfo> collisionTilesets =
-        readTaggedTilesets(root, "Collision");
-    const std::map<int, TilesetTagInfo> interactionTilesets =
-        readTaggedTilesets(root, "Hero_Interaction_Range");
     const SimpleJson::Value& levelJson = root.get("levels").asArray().front();
     const sf::Vector2f levelOrigin{
         static_cast<float>(levelJson.get("worldX").asInt(0)),
@@ -790,9 +866,23 @@ bool LdtkWorldLoader::build(
 
     printLevelDebug(outMap);
 
+    const std::map<int, TilesetTagInfo> collisionTilesets =
+        readTaggedTilesets(root, "Collision");
+    std::map<int, TilesetTagInfo> interactionTilesets =
+        readTaggedTilesets(root, "Hero_Interaction_Range");
+    mergeTaggedTilesets(
+        interactionTilesets,
+        readTaggedTilesets(root, "Interaction_Range"));
+    readEntityPrefabGeometries(
+        root,
+        collisionTilesets,
+        interactionTilesets,
+        outMap);
+
     if (!parseEntitySpawns(
             root,
-            outMap,
+            collisionTilesets,
+            interactionTilesets,
             outWorld.entities,
             outWorld.ramps))
     {

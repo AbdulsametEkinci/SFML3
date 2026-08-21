@@ -76,6 +76,15 @@ struct EntitySpawn
     std::vector<sf::Vector2f> movementPoints;
 };
 
+// LDtk entity definitions act as prefab-authoring data. Their tagged tiles
+// are normalized once during loading, then reused by runtime-spawned entities.
+struct EntityPrefabGeometry
+{
+    EntityKind kind = EntityKind::Unknown;
+    std::vector<EntityAreaCell> collisionCells;
+    std::vector<EntityAreaCell> interactionCells;
+};
+
 struct MapRuntime
 {
     int width = 0;
@@ -84,5 +93,6 @@ struct MapRuntime
 
     std::vector<TerrainLevel> levels;
     std::vector<EntitySpawn> entitySpawns;
+    std::vector<EntityPrefabGeometry> entityPrefabGeometries;
     std::vector<RampTraversalGeometry> ramps;
 };

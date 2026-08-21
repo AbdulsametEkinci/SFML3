@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../World/EntityId.hpp"
+#include "../Entity/BuildingArchetype.hpp"
 #include "../Entity/PawnComponent.hpp"
 
 #include <SFML/System/Vector2.hpp>
@@ -48,12 +49,42 @@ struct AssignPawnJobIntent
     PawnJob job = PawnJob::Unassigned;
 };
 
+struct OpenBuildingCatalogIntent
+{
+    EntityId builder;
+};
+
+struct ChooseBuildingIntent
+{
+    EntityId builder;
+    BuildingArchetype archetype = BuildingArchetype::House;
+};
+
+struct MoveBuildingPlacementIntent
+{
+    sf::Vector2f worldPosition;
+};
+
+struct ConfirmBuildingPlacementIntent
+{
+    sf::Vector2f worldPosition;
+};
+
+struct CancelBuildingPlacementIntent
+{
+};
+
 using Intent = std::variant<
     MoveIntent,
     AttackIntent,
     BuildIntent,
     LevelOverrideIntent,
     SelectEntityIntent,
-    AssignPawnJobIntent>;
+    AssignPawnJobIntent,
+    OpenBuildingCatalogIntent,
+    ChooseBuildingIntent,
+    MoveBuildingPlacementIntent,
+    ConfirmBuildingPlacementIntent,
+    CancelBuildingPlacementIntent>;
 using IntentBuffer = std::vector<Intent>;
 }

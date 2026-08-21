@@ -33,6 +33,12 @@ const UI::EntityUiProfile castleWorldUi{
     },
     UI::WorldPlacementCursorElementProfile{
         UI::SkinId::Cursor04,
+        {{
+            {-160.0f, -32.0f},
+            {128.0f, -32.0f},
+            {-160.0f, 64.0f},
+            {128.0f, 64.0f},
+        }},
     },
 };
 
@@ -50,6 +56,26 @@ const UI::EntityUiProfile barrackWorldUi{
     },
     UI::WorldPlacementCursorElementProfile{
         UI::SkinId::Cursor04,
+        {{
+            {-96.0f, -32.0f},
+            {64.0f, -32.0f},
+            {-96.0f, 48.0f},
+            {64.0f, 48.0f},
+        }},
+    },
+};
+
+const UI::EntityUiProfile houseWorldUi{
+    {},
+    {},
+    UI::WorldPlacementCursorElementProfile{
+        UI::SkinId::Cursor04,
+        {{
+            {-64.0f, -16.0f},
+            {32.0f, -16.0f},
+            {-64.0f, 48.0f},
+            {32.0f, 48.0f},
+        }},
     },
 };
 
@@ -58,8 +84,8 @@ const UI::EntityUiProfile pawnWorldUi{
     {},
     std::nullopt,
     UI::PawnToolPaletteProfile{
-        // The LDtk Pawn reference is 192x192 with its pivot at (96,128).
-        {{-96.0f, -128.0f}, {192.0f, 192.0f}},
+        // The LDtk Pawn selection is 96x96 inside its 192x192 frame.
+        {{-48.0f, -80.0f}, {96.0f, 96.0f}},
         {{
             {
                 UI::SkinId::Tool01,
@@ -87,6 +113,25 @@ const UI::EntityUiProfile pawnWorldUi{
             },
         }},
     },
+    UI::PawnBuildingMenuProfile{
+        {{
+            {
+                BuildingArchetype::House,
+                "House",
+                {{-144.0f, -136.0f}, {88.0f, 32.0f}},
+            },
+            {
+                BuildingArchetype::Castle,
+                "Castle",
+                {{-44.0f, -136.0f}, {88.0f, 32.0f}},
+            },
+            {
+                BuildingArchetype::Barrack,
+                "Barrack",
+                {{56.0f, -136.0f}, {88.0f, 32.0f}},
+            },
+        }},
+    },
 };
 }
 
@@ -102,6 +147,8 @@ const EntityUiProfile& entityUiProfile(EntityKind kind)
         return castleWorldUi;
     case EntityKind::Barrack:
         return barrackWorldUi;
+    case EntityKind::House:
+        return houseWorldUi;
     case EntityKind::Pawn:
         return pawnWorldUi;
     default:

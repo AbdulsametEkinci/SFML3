@@ -20,6 +20,7 @@ enum class EntityKind
     RampRight,
     RampLeft,
     Pawn,
+    House,
 };
 
 [[nodiscard]] inline bool isRampKind(EntityKind kind)
@@ -30,4 +31,11 @@ enum class EntityKind
 [[nodiscard]] inline bool isLeftRampKind(EntityKind kind)
 {
     return kind == EntityKind::RampLeft;
+}
+
+[[nodiscard]] inline bool isBuildingKind(EntityKind kind)
+{
+    return kind == EntityKind::House ||
+           kind == EntityKind::Castle ||
+           kind == EntityKind::Barrack;
 }

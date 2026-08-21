@@ -4,10 +4,12 @@
 #include "PlacementCursor.hpp"
 #include "ProgressBar.hpp"
 #include "SpriteWidget.hpp"
+#include "Text.hpp"
 #include "UiAssets.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
+#include <SFML/Graphics/Font.hpp>
 
 #include <vector>
 
@@ -28,5 +30,7 @@ private:
     ProgressBarRenderer m_progressBarRenderer;
     PlacementCursorRenderer m_placementCursorRenderer;
     SpriteWidgetRenderer m_spriteRenderer;
+    TextRenderer m_textRenderer;
+    sf::Font m_font;
 };
 }

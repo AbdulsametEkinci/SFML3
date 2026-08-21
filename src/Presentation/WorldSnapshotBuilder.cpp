@@ -9,7 +9,8 @@ WorldSnapshot WorldSnapshotBuilder::build(
     const World::GameWorld& world,
     EntityId cameraTarget,
     EntityId selectedEntity,
-    bool pawnToolPaletteOpen) const
+    bool pawnToolPaletteOpen,
+    const Gameplay::BuildingPlacementState& buildingPlacement) const
 {
     WorldSnapshot result;
     const EntityRegistry& registry = world.entities();
@@ -79,6 +80,11 @@ WorldSnapshot WorldSnapshotBuilder::build(
         uiState.selected = record.id == selectedEntity;
         uiState.showPawnTools =
             uiState.selected && pawnToolPaletteOpen;
+        uiState.showBuildingMenu =
+            uiState.selected &&
+            buildingPlacement.phase ==
+                Gameplay::BuildingPlacementPhase::ChoosingBuilding &&
+            buildingPlacement.builder == record.id;
         result.worldUi.entities.push_back(std::move(uiState));
 
         DebugEntityState debugState;
@@ -99,6 +105,24 @@ WorldSnapshot WorldSnapshotBuilder::build(
             };
         }
         result.debug.entities.push_back(std::move(debugState));
+    }
+
+    if (buildingPlacement.isPositioning())
+    {
+        const EntityKind previewKind =
+            buildingEntityKind(*buildingPlacement.archetype);
+        RenderEntityState preview;
+        preview.kind = previewKind;
+        preview.position = buildingPlacement.worldPosition;
+        preview.level = buildingPlacement.level;
+        preview.opacity = 0.3f;
+        result.render.entities.push_back(std::move(preview));
+        result.worldUi.buildingPlacement =
+            BuildingPlacementPreviewState{
+                previewKind,
+                buildingPlacement.worldPosition,
+                buildingPlacement.placementValid,
+            };
     }
 
     const BaseEntity* target = registry.find(cameraTarget);

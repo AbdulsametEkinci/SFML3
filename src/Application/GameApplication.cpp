@@ -119,6 +119,10 @@ bool GameApplication::handleWorldUiEvent(const sf::Event& event)
     if (const auto* pressed =
             event.getIf<sf::Event::MouseButtonPressed>())
     {
+        if (pressed->button == sf::Mouse::Button::Right)
+        {
+            return m_game.cancelBuildingPlacement();
+        }
         return pressed->button == sf::Mouse::Button::Left &&
                m_game.worldPointerPressed(
                    worldPosition(pressed->position));
@@ -194,6 +198,8 @@ void GameApplication::update(float dt)
     bool worldPointerInteractive = false;
     if (m_controller.state() == ApplicationState::Gameplay)
     {
+        m_game.worldPointerMoved(
+            worldPosition(sf::Mouse::getPosition(m_window)));
         m_game.update(dt, m_input.captureSnapshot());
 
         // Presentation follows gameplay, matching a Unity LateUpdate camera.

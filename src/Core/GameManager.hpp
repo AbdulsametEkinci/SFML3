@@ -23,6 +23,8 @@ public:
     void render(sf::RenderTarget& target) const;
     [[nodiscard]] bool worldPointerPressed(sf::Vector2f position);
     [[nodiscard]] bool worldPointerReleased(sf::Vector2f position);
+    void worldPointerMoved(sf::Vector2f position);
+    [[nodiscard]] bool cancelBuildingPlacement();
     [[nodiscard]] bool isWorldUiInteractive(sf::Vector2f position) const;
     void cancelWorldPointer();
 

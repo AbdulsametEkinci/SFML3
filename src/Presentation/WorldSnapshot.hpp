@@ -63,11 +63,20 @@ struct WorldUiEntityState
     std::optional<PawnJob> pawnJob;
     bool selected = false;
     bool showPawnTools = false;
+    bool showBuildingMenu = false;
+};
+
+struct BuildingPlacementPreviewState
+{
+    EntityKind kind = EntityKind::Unknown;
+    sf::Vector2f position;
+    bool canBuild = true;
 };
 
 struct WorldUiViewModel
 {
     std::vector<WorldUiEntityState> entities;
+    std::optional<BuildingPlacementPreviewState> buildingPlacement;
 };
 
 struct DebugAttackState

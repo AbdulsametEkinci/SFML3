@@ -19,7 +19,8 @@ bool sameAction(
 {
     return lhs.kind == rhs.kind &&
            lhs.entity == rhs.entity &&
-           lhs.pawnJob == rhs.pawnJob;
+           lhs.pawnJob == rhs.pawnJob &&
+           lhs.buildingArchetype == rhs.buildingArchetype;
 }
 }
 
@@ -87,6 +88,7 @@ std::optional<WorldUiAction> WorldUiInteraction::targetAt(
             WorldUiActionKind::SelectEntity,
             {},
             PawnJob::Unassigned,
+            BuildingArchetype::House,
         };
     }
     return std::nullopt;
@@ -103,6 +105,31 @@ std::optional<WorldUiAction> WorldUiInteraction::interactiveTargetAt(
         {
             return entity.selected;
         });
+    if (selected != viewModel.entities.end() &&
+        selected->showBuildingMenu)
+    {
+        const EntityUiProfile& profile = entityUiProfile(selected->kind);
+        if (profile.pawnBuildingMenu)
+        {
+            for (const PawnBuildingChoiceProfile& choice :
+                 profile.pawnBuildingMenu->choices)
+            {
+                if (translatedRect(
+                        choice.clickableBoundsFromEntityPivot,
+                        selected->position)
+                        .contains(worldPosition))
+                {
+                    return WorldUiAction{
+                        WorldUiActionKind::ChooseBuilding,
+                        selected->id,
+                        PawnJob::Unassigned,
+                        choice.archetype,
+                    };
+                }
+            }
+        }
+    }
+
     if (selected != viewModel.entities.end() &&
         selected->showPawnTools)
     {
@@ -121,6 +148,7 @@ std::optional<WorldUiAction> WorldUiInteraction::interactiveTargetAt(
                         WorldUiActionKind::AssignPawnJob,
                         selected->id,
                         slot.job,
+                        BuildingArchetype::House,
                     };
                 }
             }
@@ -145,6 +173,7 @@ std::optional<WorldUiAction> WorldUiInteraction::interactiveTargetAt(
                 WorldUiActionKind::SelectEntity,
                 entity->id,
                 PawnJob::Unassigned,
+                BuildingArchetype::House,
             };
         }
     }

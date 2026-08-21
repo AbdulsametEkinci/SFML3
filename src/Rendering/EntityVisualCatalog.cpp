@@ -186,24 +186,30 @@ const Rendering::EntityAnimationDefinition pawnAnimation{
     },
 };
 
-const Rendering::SpritePartitionProfile defaultPartition{
-    {
+Rendering::SpritePartitionProfile twoLevelPartition(int p1Height)
+{
+    return {
         {
-            Rendering::SpriteSliceEdge::Bottom,
-            80,
-            0,
-            Rendering::SpriteSortAnchor::EntityPivot,
-            0,
+            {
+                Rendering::SpriteSliceEdge::Bottom,
+                p1Height,
+                0,
+                Rendering::SpriteSortAnchor::EntityPivot,
+                0,
+            },
+            {
+                Rendering::SpriteSliceEdge::Remaining,
+                0,
+                1,
+                Rendering::SpriteSortAnchor::SliceBottom,
+                1,
+            },
         },
-        {
-            Rendering::SpriteSliceEdge::Remaining,
-            0,
-            1,
-            Rendering::SpriteSortAnchor::SliceBottom,
-            1,
-        },
-    },
-};
+    };
+}
+
+const Rendering::SpritePartitionProfile defaultPartition =
+    twoLevelPartition(80);
 const Rendering::SpritePartitionProfile tree7Partition{
     {
         {
@@ -229,24 +235,12 @@ const Rendering::SpritePartitionProfile tree7Partition{
         },
     },
 };
-const Rendering::SpritePartitionProfile castlePartition{
-    {
-        {
-            Rendering::SpriteSliceEdge::Bottom,
-            128,
-            0,
-            Rendering::SpriteSortAnchor::EntityPivot,
-            0,
-        },
-        {
-            Rendering::SpriteSliceEdge::Remaining,
-            0,
-            1,
-            Rendering::SpriteSortAnchor::SliceBottom,
-            1,
-        },
-    },
-};
+const Rendering::SpritePartitionProfile castlePartition =
+    twoLevelPartition(128);
+const Rendering::SpritePartitionProfile barrackPartition =
+    twoLevelPartition(160);
+const Rendering::SpritePartitionProfile housePartition =
+    twoLevelPartition(144);
 
 const Rendering::EntityVisualDefinition unknownVisual{
     staticAnimation,
@@ -284,6 +278,14 @@ const Rendering::EntityVisualDefinition castleVisual{
     staticAnimation,
     castlePartition,
 };
+const Rendering::EntityVisualDefinition barrackVisual{
+    staticAnimation,
+    barrackPartition,
+};
+const Rendering::EntityVisualDefinition houseVisual{
+    staticAnimation,
+    housePartition,
+};
 const Rendering::EntityVisualDefinition pawnVisual{
     pawnAnimation,
     defaultPartition,
@@ -317,6 +319,10 @@ const EntityVisualDefinition& entityVisualDefinition(EntityKind kind)
         return bushVisual;
     case EntityKind::Castle:
         return castleVisual;
+    case EntityKind::Barrack:
+        return barrackVisual;
+    case EntityKind::House:
+        return houseVisual;
     case EntityKind::Pawn:
         return pawnVisual;
     default:

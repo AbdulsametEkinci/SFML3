@@ -11,7 +11,7 @@
 	"iid": "34b58440-48b0-11f1-a798-fbcc109f1945",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 2068,
+	"nextUid": 2070,
 	"identifierStyle": "Capitalize",
 	"toc": [],
 	"worldLayout": "Free",
@@ -6502,6 +6502,41 @@
 			"pivotX": 0.5,
 			"pivotY": 0.833,
 			"fieldDefs": []
+		},
+		{
+			"identifier": "House1",
+			"uid": 2069,
+			"tags": [],
+			"exportToToc": false,
+			"allowOutOfBounds": false,
+			"doc": null,
+			"width": 128,
+			"height": 192,
+			"resizableX": false,
+			"resizableY": false,
+			"minWidth": null,
+			"maxWidth": null,
+			"minHeight": null,
+			"maxHeight": null,
+			"keepAspectRatio": false,
+			"tileOpacity": 1,
+			"fillOpacity": 0.08,
+			"lineOpacity": 0,
+			"hollow": false,
+			"color": "#5A6988",
+			"renderMode": "Tile",
+			"showName": true,
+			"tilesetId": 2068,
+			"tileRenderMode": "FitInside",
+			"tileRect": { "tilesetUid": 2068, "x": 0, "y": 0, "w": 128, "h": 192 },
+			"uiTileRect": null,
+			"nineSliceBorders": [],
+			"maxCount": 0,
+			"limitScope": "PerLevel",
+			"limitBehavior": "MoveLastOne",
+			"pivotX": 0.5,
+			"pivotY": 0.755,
+			"fieldDefs": []
 		}
 	], "tilesets": [
 		{
@@ -6764,7 +6799,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 1820,
-			"enumTags": [ { "enumValueId": "Collision", "tileIds": [182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,201,218,221,238,241,258,261,278,282,283,284,285,286,287,288,291,292,293,294,295,296,297,309,310] }, {
+			"enumTags": [ { "enumValueId": "Collision", "tileIds": [182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,201,218,221,238,241,258,261,277,282,283,284,285,286,287,288,291,292,293,294,295,296,309,310] }, {
 				"enumValueId": "Interaction_Range",
 				"tileIds": [
 					181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,
@@ -7402,6 +7437,19 @@
 			"enumTags": [ { "enumValueId": "Collision", "tileIds": [121,122,123,124,125,126,127,128,129,130,133,142,145,154,157,166,169,170,171,172,173,174,175,176,177,178] }, {
 				"enumValueId": "Interaction_Range",
 				"tileIds": [
+					108,
+					109,
+					110,
+					111,
+					112,
+					113,
+					114,
+					115,
+					116,
+					117,
+					118,
+					119,
+					120,
 					121,
 					122,
 					123,
@@ -7412,6 +7460,8 @@
 					128,
 					129,
 					130,
+					131,
+					132,
 					133,
 					134,
 					135,
@@ -7422,6 +7472,8 @@
 					140,
 					141,
 					142,
+					143,
+					144,
 					145,
 					146,
 					147,
@@ -7432,6 +7484,8 @@
 					152,
 					153,
 					154,
+					155,
+					156,
 					157,
 					158,
 					159,
@@ -7442,6 +7496,8 @@
 					164,
 					165,
 					166,
+					167,
+					168,
 					169,
 					170,
 					171,
@@ -7451,7 +7507,20 @@
 					175,
 					176,
 					177,
-					178
+					178,
+					179,
+					180,
+					181,
+					182,
+					183,
+					184,
+					185,
+					186,
+					187,
+					188,
+					189,
+					190,
+					191
 				]
 			} ],
 			"customData": [],
@@ -7690,6 +7759,28 @@
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": { "opaqueTiles": "0000000000000000", "averageColors": "0000000000000000000076775677000000006445664400000000000000000000" }
+		},
+		{
+			"__cWid": 8,
+			"__cHei": 12,
+			"identifier": "House1",
+			"uid": 2068,
+			"relPath": "../source/repos/SFML3/Assets/Buildings/Blue Buildings/House1.png",
+			"embedAtlas": null,
+			"pxWid": 128,
+			"pxHei": 192,
+			"tileGridSize": 16,
+			"spacing": 0,
+			"padding": 0,
+			"tags": [],
+			"tagsSourceEnumUid": 1820,
+			"enumTags": [ { "enumValueId": "Collision", "tileIds": [57,58,59,60,61,62,65,70,73,78,81,82,83,84,85,86] }, { "enumValueId": "Interaction_Range", "tileIds": [41,42,43,44,45,46,49,50,51,52,53,54,57,58,59,60,61,62,65,66,67,68,69,70,73,74,75,76,77,78,81,82,83,84,85,86] } ],
+			"customData": [],
+			"savedSelections": [],
+			"cachedPixelData": {
+				"opaqueTiles": "000000000000000000000000001111000011110000111100011111100111111000111100001111000000000000000000",
+				"averageColors": "0000000000000000000000000000000000000000000088648864000000000000000018659965f765f7659965175500000123d765f578f777f777f578d76501230123e468f489f776f776f489e46801230123f478f677f975f975f677f47901233334f766f865faa8faa8f865f76633347654f754fba8fb96fb96fba8f75466540123d965fa97f678f678fa97d86501230123a754f765f567f567f765a75400000000454444334333433444334544012300000000000000000000000000000000"
+			}
 		}
 	], "enums": [
 		{ "identifier": "Map_Collision", "uid": 2, "values": [
@@ -8469,7 +8560,7 @@
 						},
 						{
 							"__identifier": "Castle",
-							"__grid": [193,84],
+							"__grid": [182,89],
 							"__pivot": [0.5,0.714],
 							"__tags": [],
 							"__tile": { "tilesetUid": 1892, "x": 0, "y": 32, "w": 320, "h": 224 },
@@ -8478,10 +8569,10 @@
 							"width": 320,
 							"height": 224,
 							"defUid": 1891,
-							"px": [1544,672],
+							"px": [1456,712],
 							"fieldInstances": [],
-							"__worldX": 1544,
-							"__worldY": 672
+							"__worldX": 1456,
+							"__worldY": 712
 						},
 						{
 							"__identifier": "Ramp",
@@ -8498,22 +8589,6 @@
 							"fieldInstances": [],
 							"__worldX": 192,
 							"__worldY": 448
-						},
-						{
-							"__identifier": "Tree7",
-							"__grid": [39,98],
-							"__pivot": [0.5,0.906],
-							"__tags": [],
-							"__tile": { "tilesetUid": 1911, "x": 40, "y": 0, "w": 112, "h": 256 },
-							"__smartColor": "#3E8948",
-							"iid": "ea74f7b0-96d0-11f1-9c5c-17517816d9d6",
-							"width": 112,
-							"height": 256,
-							"defUid": 1912,
-							"px": [312,784],
-							"fieldInstances": [],
-							"__worldX": 312,
-							"__worldY": 784
 						},
 						{
 							"__identifier": "Ramp",
@@ -8772,22 +8847,6 @@
 							"__worldY": 640
 						},
 						{
-							"__identifier": "Tree4",
-							"__grid": [43,95],
-							"__pivot": [0.5,0.889],
-							"__tags": [],
-							"__tile": { "tilesetUid": 1998, "x": 48, "y": 32, "w": 96, "h": 144 },
-							"__smartColor": "#2CE8F5",
-							"iid": "3efa56c0-96d0-11f1-8297-21d0144505b1",
-							"width": 96,
-							"height": 144,
-							"defUid": 1999,
-							"px": [344,760],
-							"fieldInstances": [],
-							"__worldX": 344,
-							"__worldY": 760
-						},
-						{
 							"__identifier": "Tree2",
 							"__grid": [91,45],
 							"__pivot": [0.5,0.875],
@@ -8850,6 +8909,54 @@
 							"fieldInstances": [],
 							"__worldX": 1080,
 							"__worldY": 328
+						},
+						{
+							"__identifier": "House1",
+							"__grid": [174,114],
+							"__pivot": [0.5,0.755],
+							"__tags": [],
+							"__tile": { "tilesetUid": 2068, "x": 0, "y": 0, "w": 128, "h": 192 },
+							"__smartColor": "#5A6988",
+							"iid": "55f65b80-96d0-11f1-8aaa-bb57f4442b07",
+							"width": 128,
+							"height": 192,
+							"defUid": 2069,
+							"px": [1392,912],
+							"fieldInstances": [],
+							"__worldX": 1392,
+							"__worldY": 912
+						},
+						{
+							"__identifier": "Barrack",
+							"__grid": [45,78],
+							"__pivot": [0.5,0.769],
+							"__tags": [],
+							"__tile": { "tilesetUid": 2035, "x": 0, "y": 48, "w": 192, "h": 208 },
+							"__smartColor": "#C0CBDC",
+							"iid": "09af1fe0-96d0-11f1-8aaa-07fbab99006a",
+							"width": 192,
+							"height": 208,
+							"defUid": 2036,
+							"px": [360,624],
+							"fieldInstances": [],
+							"__worldX": 360,
+							"__worldY": 624
+						},
+						{
+							"__identifier": "House1",
+							"__grid": [209,67],
+							"__pivot": [0.5,0.755],
+							"__tags": [],
+							"__tile": { "tilesetUid": 2068, "x": 0, "y": 0, "w": 128, "h": 192 },
+							"__smartColor": "#5A6988",
+							"iid": "58cd5600-96d0-11f1-8aaa-9994d2d6c595",
+							"width": 128,
+							"height": 192,
+							"defUid": 2069,
+							"px": [1676,542],
+							"fieldInstances": [],
+							"__worldX": 1676,
+							"__worldY": 542
 						}
 					]
 				},

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ControlAssignments.hpp"
+#include "BuildingPlacementState.hpp"
 #include "SimulationPipeline.hpp"
 #include "SelectionState.hpp"
 #include "../Input/InputSnapshot.hpp"
@@ -24,12 +25,15 @@ public:
     [[nodiscard]] const World::GameWorld& world() const;
     [[nodiscard]] EntityId controlledEntity(ControlSlot slot) const;
     [[nodiscard]] const SelectionState& selection() const;
+    [[nodiscard]] const BuildingPlacementState& buildingPlacement() const;
+    void cancelBuildingPlacement();
 
 private:
     World::GameWorld m_world;
     ControlAssignments m_controls;
     SimulationPipeline m_simulation;
     SelectionState m_selection;
+    BuildingPlacementState m_buildingPlacement;
     IntentBuffer m_pendingIntents;
     bool m_loaded = false;
 };

@@ -2,19 +2,27 @@
 
 #include "EntityUiProfile.hpp"
 
+#include <filesystem>
+
 namespace UI
 {
 bool WorldUiRenderer::initialize()
 {
-    return m_assets.loadThreeSlice(SkinId::BigBarBase) &&
-           m_assets.loadSprite(SkinId::BigBarFill) &&
-           m_assets.loadThreeSlice(SkinId::SmallBarBase) &&
-           m_assets.loadSprite(SkinId::SmallBarFill) &&
-           m_assets.loadPlacementCursor(SkinId::Cursor04) &&
-           m_assets.loadSprite(SkinId::Tool01) &&
-           m_assets.loadSprite(SkinId::Tool02) &&
-           m_assets.loadSprite(SkinId::Tool03) &&
-           m_assets.loadSprite(SkinId::Tool04);
+    if (!m_assets.loadThreeSlice(SkinId::BigBarBase) ||
+        !m_assets.loadSprite(SkinId::BigBarFill) ||
+        !m_assets.loadThreeSlice(SkinId::SmallBarBase) ||
+        !m_assets.loadSprite(SkinId::SmallBarFill) ||
+        !m_assets.loadPlacementCursor(SkinId::Cursor04) ||
+        !m_assets.loadSprite(SkinId::Tool01) ||
+        !m_assets.loadSprite(SkinId::Tool02) ||
+        !m_assets.loadSprite(SkinId::Tool03) ||
+        !m_assets.loadSprite(SkinId::Tool04))
+    {
+        return false;
+    }
+    return m_font.openFromFile(std::filesystem::path(
+        "Assets/UI Elements/Fonts/MedievalSharp/"
+        "MedievalSharp-Regular.ttf"));
 }
 
 void WorldUiRenderer::draw(
@@ -56,21 +64,36 @@ void WorldUiRenderer::draw(
                     });
             }
         }
-        if (profile.placementCursor && isUnconstructedBuilding)
+        if (actor.showBuildingMenu && profile.pawnBuildingMenu)
         {
-            const PlacementCursorAssetView cursor =
-                m_assets.placementCursor(
-                    profile.placementCursor->skin);
-            if (cursor)
+            for (const PawnBuildingChoiceProfile& choice :
+                 profile.pawnBuildingMenu->choices)
             {
-                m_placementCursorRenderer.draw(
+                const sf::FloatRect bounds{
+                    actor.position +
+                        choice.clickableBoundsFromEntityPivot.position,
+                    choice.clickableBoundsFromEntityPivot.size,
+                };
+                m_textRenderer.draw(
                     target,
-                    *cursor.texture,
-                    *cursor.skin,
+                    m_font,
                     {
-                        actor.position,
-                        building->footprint,
-                        building->placementCursorHeight,
+                        choice.label,
+                        {
+                            {
+                                bounds.position + bounds.size * 0.5f,
+                                {0.5f, 0.5f},
+                                1.0f,
+                            },
+                            bounds.size,
+                        },
+                        {
+                            22,
+                            sf::Color(244, 226, 178),
+                            sf::Color(31, 38, 58),
+                            2.0f,
+                        },
+                        {4.0f, 2.0f},
                     });
             }
         }
@@ -136,5 +159,40 @@ void WorldUiRenderer::draw(
                 });
         }
     }
+
+    if (!viewModel.buildingPlacement)
+    {
+        return;
+    }
+
+    const EntityUiProfile& previewProfile =
+        entityUiProfile(viewModel.buildingPlacement->kind);
+    if (!previewProfile.placementCursor)
+    {
+        return;
+    }
+    const PlacementCursorAssetView cursor =
+        m_assets.placementCursor(previewProfile.placementCursor->skin);
+    if (!cursor)
+    {
+        return;
+    }
+
+    PlacementCursorWidget widget;
+    for (std::size_t index = 0; index < widget.anchors.size(); ++index)
+    {
+        widget.anchors[index] =
+            viewModel.buildingPlacement->position +
+            previewProfile.placementCursor
+                ->anchorsFromEntityPivot[index];
+    }
+    widget.color = viewModel.buildingPlacement->canBuild
+                       ? sf::Color::White
+                       : sf::Color(235, 72, 72);
+    m_placementCursorRenderer.draw(
+        target,
+        *cursor.texture,
+        *cursor.skin,
+        widget);
 }
 }

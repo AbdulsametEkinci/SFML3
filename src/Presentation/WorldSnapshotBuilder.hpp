@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WorldSnapshot.hpp"
+#include "../Gameplay/BuildingPlacementState.hpp"
 #include "../World/GameWorld.hpp"
 
 namespace Presentation
@@ -12,6 +13,7 @@ public:
         const World::GameWorld& world,
         EntityId cameraTarget,
         EntityId selectedEntity,
-        bool pawnToolPaletteOpen) const;
+        bool pawnToolPaletteOpen,
+        const Gameplay::BuildingPlacementState& buildingPlacement) const;
 };
 }

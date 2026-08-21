@@ -114,6 +114,9 @@ struct RenderScene
     std::vector<OnRampTileGroup> onRampTileGroups;
 
     [[nodiscard]] const EntityVisual* findEntity(EntityId entityId) const;
+    [[nodiscard]] const EntityVisual* resolveEntityVisual(
+        EntityId entityId,
+        EntityKind fallbackKind) const;
     [[nodiscard]] const RenderRampGeometry* findRamp(
         RampId rampId) const;
     [[nodiscard]] const OnRampTileGroup* findOnRampTiles(

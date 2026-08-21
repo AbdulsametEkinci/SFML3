@@ -18,6 +18,7 @@ public:
     [[nodiscard]] EntityId add(
         EntityId id,
         std::unique_ptr<BaseEntity> entity);
+    [[nodiscard]] EntityId add(std::unique_ptr<BaseEntity> entity);
     void clear();
 
     [[nodiscard]] const std::vector<Record>& records() const;
@@ -27,4 +28,5 @@ public:
     [[nodiscard]] EntityId findFirstId(EntityKind kind) const;
 private:
     std::vector<Record> m_records;
+    std::uint32_t m_nextEntityId = 1;
 };

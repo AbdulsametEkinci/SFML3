@@ -19,6 +19,12 @@ public:
     [[nodiscard]] const TerrainCollisionMap& terrainCollision() const;
     [[nodiscard]] EntityRegistry& entities();
     [[nodiscard]] const EntityRegistry& entities() const;
+    [[nodiscard]] const EntityPrefabGeometry* prefabGeometry(
+        EntityKind kind) const;
+    [[nodiscard]] EntityId spawn(
+        EntityKind kind,
+        sf::Vector2f position,
+        int level);
 
 private:
     MapRuntime m_map;

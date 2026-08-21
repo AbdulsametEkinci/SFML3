@@ -3,6 +3,7 @@
 #include "Layout.hpp"
 #include "UiSkinRegistry.hpp"
 #include "../Entity/EntityKind.hpp"
+#include "../Entity/BuildingArchetype.hpp"
 #include "../Entity/PawnComponent.hpp"
 
 #include <SFML/System/Vector2.hpp>
@@ -34,6 +35,19 @@ struct WorldProgressBarElementProfile
 struct WorldPlacementCursorElementProfile
 {
     SkinId skin = SkinId::Cursor04;
+    std::array<sf::Vector2f, 4> anchorsFromEntityPivot;
+};
+
+struct PawnBuildingChoiceProfile
+{
+    BuildingArchetype archetype = BuildingArchetype::House;
+    const char* label = "";
+    sf::FloatRect clickableBoundsFromEntityPivot;
+};
+
+struct PawnBuildingMenuProfile
+{
+    std::array<PawnBuildingChoiceProfile, 3> choices;
 };
 
 struct PawnToolSlotProfile
@@ -56,6 +70,7 @@ struct EntityUiProfile
     std::vector<WorldProgressBarElementProfile> progressBarElements;
     std::optional<WorldPlacementCursorElementProfile> placementCursor;
     std::optional<PawnToolPaletteProfile> pawnToolPalette;
+    std::optional<PawnBuildingMenuProfile> pawnBuildingMenu;
 };
 
 [[nodiscard]] const EntityUiProfile& entityUiProfile(EntityKind kind);
