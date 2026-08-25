@@ -1,7 +1,5 @@
 #include "ResourceHudProfile.hpp"
 
-#include <utility>
-
 namespace UI
 {
 namespace
@@ -22,8 +20,7 @@ SpriteWidget sprite(
 
 ResourceCounterProfile counter(
     SkinId iconSkin,
-    std::size_t row,
-    std::optional<Rendering::AsepriteAnimationId> animation = std::nullopt)
+    std::size_t row)
 {
     const float centerY =
         scaledPatchSize * (static_cast<float>(row) + 0.5f);
@@ -43,7 +40,6 @@ ResourceCounterProfile counter(
     return {
         sprite(SkinId::RegularPaperMid, paperCenter),
         sprite(iconSkin, paperCenter),
-        std::move(animation),
         {
             sprite(SkinId::BannerSlot, bannerMidCenter),
             sprite(SkinId::BannerSlotMidRight, bannerRightCenter),
@@ -80,12 +76,9 @@ const ResourceHudProfile& resourceHudProfile()
     static const ResourceHudProfile profile{
         {64.0f, 32.0f},
         {
-            counter(SkinId::WoodResource, 0),
-            counter(SkinId::MeatResource, 1),
-            counter(
-                SkinId::GoldResourceHighlight,
-                2,
-                Rendering::AsepriteAnimationId::GoldHighlight),
+            counter(SkinId::WoodResourceIcon, 0),
+            counter(SkinId::MeatResourceIcon, 1),
+            counter(SkinId::GoldResourceIcon, 2),
         },
     };
     return profile;

@@ -6,11 +6,17 @@ sf::Vector2f attackDirectionVector(
     const AttackProfile& attack,
     const ActionComponent& action)
 {
-    if (attack.area.sectorCount == 2)
+    if (attack.area.orientation ==
+        AreaOrientationPolicy::HorizontalTwoWay)
     {
         return action.facing() == HorizontalFacing::Left
                    ? sf::Vector2f{-1.0f, 0.0f}
                    : sf::Vector2f{1.0f, 0.0f};
+    }
+
+    if (attack.area.orientation != AreaOrientationPolicy::EightWay)
+    {
+        return {1.0f, 0.0f};
     }
 
     constexpr float inverseSqrtTwo = 0.70710678118f;

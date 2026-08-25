@@ -18,8 +18,26 @@ const EntityVisual* RenderScene::findEntity(EntityId entityId) const
 
 const EntityVisual* RenderScene::resolveEntityVisual(
     EntityId entityId,
-    EntityKind fallbackKind) const
+    EntityKind fallbackKind,
+    std::optional<ResourceSourceState> resourceState) const
 {
+    if (resourceState == ResourceSourceState::Depleted)
+    {
+        const auto depleted = std::find_if(
+            resourceVisuals.begin(),
+            resourceVisuals.end(),
+            [fallbackKind](const ResourceEntityVisual& candidate)
+            {
+                return candidate.kind == fallbackKind &&
+                       candidate.state ==
+                           ResourceSourceState::Depleted;
+            });
+        if (depleted != resourceVisuals.end())
+        {
+            return &depleted->visual;
+        }
+    }
+
     if (const EntityVisual* exact = findEntity(entityId))
     {
         return exact;

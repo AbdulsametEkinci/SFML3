@@ -1,12 +1,14 @@
 #pragma once
 
+#include "AreaOrientationPolicy.hpp"
 #include "Collider.hpp"
 
 #include <vector>
 
-// Target-owned gameplay geometry. Unlike physical colliders, this area does
-// not block movement; actions such as attack and interact query it.
+// Non-physical gameplay geometry. The owner decides whether an instance is a
+// target Interaction_Range or a source Attack_Range; neither blocks movement.
 struct InteractionArea
 {
     std::vector<RectangleCollider> cells;
+    AreaOrientationPolicy orientation = AreaOrientationPolicy::Fixed;
 };

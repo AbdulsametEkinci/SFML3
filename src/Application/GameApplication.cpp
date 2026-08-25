@@ -13,8 +13,8 @@
 
 namespace
 {
-constexpr unsigned int windowWidth = 1280;
-constexpr unsigned int windowHeight = 720;
+constexpr unsigned int windowWidth = 1920;
+constexpr unsigned int windowHeight = 1080;
 }
 
 namespace Application
@@ -202,6 +202,10 @@ void GameApplication::update(float dt)
         m_game.worldPointerMoved(
             worldPosition(sf::Mouse::getPosition(m_window)));
         m_game.update(dt, m_input.captureSnapshot());
+        const Presentation::ResourceStockpileState& resources =
+            m_game.resourceStockpile();
+        m_screenUi.setResourceModel(
+            {resources.wood, resources.meat, resources.gold});
 
         // Presentation follows gameplay, matching a Unity LateUpdate camera.
         m_camera.update(m_game.cameraTarget().position, dt);
@@ -223,7 +227,7 @@ void GameApplication::render()
     }
 
     m_window.setView(m_screenUi.view());
-    m_screenUi.draw(m_window, m_presentationTime);
+    m_screenUi.draw(m_window);
     m_window.display();
 }
 }

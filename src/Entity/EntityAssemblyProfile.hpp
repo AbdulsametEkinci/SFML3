@@ -1,10 +1,12 @@
 #pragma once
 
 #include "AttackComponent.hpp"
+#include "AreaOrientationPolicy.hpp"
 #include "BuildingComponent.hpp"
 #include "Collider.hpp"
 #include "EntityKind.hpp"
 #include "HealthComponent.hpp"
+#include "ResourceSourceComponent.hpp"
 
 #include <optional>
 
@@ -18,6 +20,12 @@ struct EntityAssemblyProfile
     std::optional<AttackProfile> attack;
     std::optional<HealthComponentDefinition> health;
     std::optional<BuildingComponentDefinition> building;
+    std::optional<ResourceSourceDefinition> resourceSource;
     std::optional<EllipseCollider> defaultEllipse;
+    AreaOrientationPolicy interactionAreaOrientation =
+        AreaOrientationPolicy::Fixed;
+    AreaOrientationPolicy attackRangeOrientation =
+        AreaOrientationPolicy::Fixed;
     bool pawn = false;
+    bool worker = false;
 };

@@ -4,6 +4,7 @@ namespace
 {
 const Gameplay::MovementProfile heroMovement{220.0f};
 const Gameplay::MovementProfile unitMovement{140.0f};
+const Gameplay::MovementProfile pawnMovement{120.0f};
 }
 
 namespace Gameplay
@@ -18,6 +19,8 @@ const MovementProfile* movementProfile(EntityKind kind)
     case EntityKind::Lancer:
     case EntityKind::Sheep:
         return &unitMovement;
+    case EntityKind::Pawn:
+        return &pawnMovement;
     default:
         return nullptr;
     }

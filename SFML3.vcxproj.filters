@@ -112,6 +112,10 @@
     <ClCompile Include="src\Gameplay\MovementSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\MovementProfileCatalog.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\PawnJobSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\PawnWorkSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\ResourceHarvestSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\ResourceProfileCatalog.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\ResourceTargetQuery.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\PlayerIntentSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\RouteFollowerSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\SimulationPipeline.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
@@ -150,6 +154,7 @@
     <ClCompile Include="src\Rendering\RenderCommandExecutor.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\RenderScene.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\RenderSceneBuilder.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\ResourceVisualCatalog.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\ShorelineFoamBuilder.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\SpritePartition.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\WorldCamera.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
@@ -211,6 +216,11 @@
     <ClInclude Include="src\Gameplay\MovementSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\MovementProfileCatalog.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\PawnJobSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\PawnWorkSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\ResourceHarvestSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\ResourceProfileCatalog.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\ResourceStockpile.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\ResourceTargetQuery.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\PlayerIntentSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\RouteFollowerSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\SimulationPipeline.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
@@ -219,6 +229,7 @@
     <ClInclude Include="src\Entity\ActionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AnimationPlayback.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AttackComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\AreaOrientationPolicy.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BaseEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BuildingArchetype.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BuildingComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
@@ -236,6 +247,9 @@
     <ClInclude Include="src\Entity\MotionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\PawnComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\RampTraversalComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\ResourceKind.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\ResourceSourceComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\WorkerComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\TransformComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkPathResolver.hpp"><Filter>Header Files\Map</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkEntitySemantics.hpp"><Filter>Header Files\Map</Filter></ClInclude>
@@ -271,6 +285,7 @@
     <ClInclude Include="src\Rendering\RenderCommandExecutor.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\RenderScene.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\RenderSceneBuilder.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\ResourceVisualCatalog.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\ShorelineFoamBuilder.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\SpritePartition.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\WorldCamera.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>

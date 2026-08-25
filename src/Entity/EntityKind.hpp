@@ -7,10 +7,10 @@ enum class EntityKind
     Warrior,
     Lancer,
     Sheep,
-    Tree,
+    Tree1,
     Tree2,
+    Tree3,
     Tree4,
-    Tree7,
     Bushe1,
     Bushe2,
     Bushe3,
@@ -38,4 +38,13 @@ enum class EntityKind
     return kind == EntityKind::House ||
            kind == EntityKind::Castle ||
            kind == EntityKind::Barrack;
+}
+
+[[nodiscard]] inline bool isUnitKind(EntityKind kind)
+{
+    return kind == EntityKind::Hero ||
+           kind == EntityKind::Warrior ||
+           kind == EntityKind::Lancer ||
+           kind == EntityKind::Sheep ||
+           kind == EntityKind::Pawn;
 }

@@ -57,6 +57,11 @@ void ScreenUi::setWorldPointerInteractive(bool interactive)
     m_worldPointerInteractive = interactive;
 }
 
+void ScreenUi::setResourceModel(ResourceHudModel model)
+{
+    m_resourceHud.setModel(model);
+}
+
 ScreenUiEventResult ScreenUi::handleEvent(
     const sf::Event& event,
     const sf::RenderWindow& window)
@@ -186,9 +191,7 @@ void ScreenUi::update(const sf::RenderWindow& window)
     m_mouseCursor.setPosition(pointer);
 }
 
-void ScreenUi::draw(
-    sf::RenderTarget& target,
-    float presentationTime) const
+void ScreenUi::draw(sf::RenderTarget& target) const
 {
     if (!m_initialized)
     {
@@ -201,10 +204,7 @@ void ScreenUi::draw(
     }
     else
     {
-        m_resourceHud.draw(
-            target,
-            m_assets,
-            presentationTime);
+        m_resourceHud.draw(target, m_assets);
 
         const SpriteAssetView close =
             m_assets.sprite(m_gameplayCloseVisual.skin);

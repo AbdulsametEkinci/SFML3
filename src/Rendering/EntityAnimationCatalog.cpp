@@ -79,20 +79,31 @@ EntityAnimationVisual buildEntityAnimationVisual(
                 directional.flipHorizontally,
             });
     }
-    result.pawnIdleVariants.reserve(
-        definition.pawnIdleVariants.size());
-    for (const PawnJobAnimationAsset& variant :
-         definition.pawnIdleVariants)
+    result.pawnJobVariants.reserve(
+        definition.pawnJobVariants.size());
+    for (const PawnJobAnimationSetAsset& variant :
+         definition.pawnJobVariants)
     {
-        if (!variant.animation)
+        if (!variant.idle)
         {
             continue;
         }
-        result.pawnIdleVariants.push_back(
-            {
-                variant.job,
-                buildAlternateClip(*variant.animation, tilesets),
-            });
+        PawnJobAnimationSetVisual visual;
+        visual.job = variant.job;
+        visual.idle = buildAlternateClip(*variant.idle, tilesets);
+        if (variant.moving)
+        {
+            visual.moving = buildAlternateClip(
+                *variant.moving,
+                tilesets);
+        }
+        if (variant.interacting)
+        {
+            visual.interacting = buildAlternateClip(
+                *variant.interacting,
+                tilesets);
+        }
+        result.pawnJobVariants.push_back(visual);
     }
     return result;
 }
@@ -178,18 +189,32 @@ SampledEntityFrame EntityAnimationSampler::sample(
     float elapsed = state.motionElapsed;
     bool flipHorizontally =
         state.horizontalFacing == HorizontalFacing::Left;
+    bool usesPawnJobAnimation = false;
     if (state.pawnJob)
     {
         const auto variant = std::find_if(
-            visual.animation.pawnIdleVariants.begin(),
-            visual.animation.pawnIdleVariants.end(),
-            [&state](const PawnJobAnimationClipVisual& candidate)
+            visual.animation.pawnJobVariants.begin(),
+            visual.animation.pawnJobVariants.end(),
+            [&state](const PawnJobAnimationSetVisual& candidate)
             {
                 return candidate.job == *state.pawnJob;
             });
-        if (variant != visual.animation.pawnIdleVariants.end())
+        if (variant != visual.animation.pawnJobVariants.end())
         {
-            clip = &variant->clip;
+            usesPawnJobAnimation = true;
+            clip = &variant->idle;
+            if (state.workerPhase == WorkerPhase::Interacting &&
+                variant->interacting)
+            {
+                clip = &*variant->interacting;
+                elapsed = state.workerElapsed;
+            }
+            else if (state.workerPhase ==
+                         WorkerPhase::MovingToTarget &&
+                     variant->moving)
+            {
+                clip = &*variant->moving;
+            }
         }
     }
     if (state.action == ActionState::Attacking)
@@ -216,7 +241,8 @@ SampledEntityFrame EntityAnimationSampler::sample(
             elapsed = state.actionElapsed;
         }
     }
-    else if (state.motion == Animation::MotionState::Moving &&
+    else if (!usesPawnJobAnimation &&
+        state.motion == Animation::MotionState::Moving &&
         visual.animation.moving)
     {
         clip = &*visual.animation.moving;

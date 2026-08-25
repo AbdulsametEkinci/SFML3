@@ -1,7 +1,6 @@
 #include "ResourceHud.hpp"
 
 #include "Layout.hpp"
-#include "../Rendering/AnimationSampling.hpp"
 
 #include <filesystem>
 #include <iostream>
@@ -32,7 +31,6 @@ TextWidget atOrigin(
 bool ResourceHud::initialize(UiAssets& assets)
 {
     m_initialized = false;
-    m_iconAnimations = {};
     const ResourceHudProfile& profile = resourceHudProfile();
     for (std::size_t index = 0;
          index < profile.counters.size();
@@ -52,11 +50,6 @@ bool ResourceHud::initialize(UiAssets& assets)
                 std::cerr << "[ResourceHud] Banner skin is missing\n";
                 return false;
             }
-        }
-        if (counter.iconAnimation)
-        {
-            m_iconAnimations[index] =
-                Rendering::asepriteAnimationClip(*counter.iconAnimation);
         }
     }
 
@@ -84,8 +77,7 @@ void ResourceHud::setModel(ResourceHudModel model)
 
 void ResourceHud::draw(
     sf::RenderTarget& target,
-    const UiAssets& assets,
-    float presentationTime) const
+    const UiAssets& assets) const
 {
     if (!m_initialized)
     {
@@ -124,19 +116,10 @@ void ResourceHud::draw(
             assets.sprite(counter.icon.skin);
         if (icon)
         {
-            SpriteSkin sampledSkin = *icon.skin;
-            if (m_iconAnimations[i])
-            {
-                sampledSkin.sourceRect =
-                    Rendering::animationSourceRect(
-                        sampledSkin.sourceRect,
-                        *m_iconAnimations[i],
-                        presentationTime);
-            }
             m_spriteRenderer.draw(
                 target,
                 *icon.texture,
-                sampledSkin,
+                *icon.skin,
                 atOrigin(counter.icon, m_origin));
         }
 

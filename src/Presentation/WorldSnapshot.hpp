@@ -7,6 +7,8 @@
 #include "../Entity/CollisionComponent.hpp"
 #include "../Entity/InteractionArea.hpp"
 #include "../Entity/PawnComponent.hpp"
+#include "../Entity/ResourceSourceComponent.hpp"
+#include "../Entity/WorkerComponent.hpp"
 #include "../World/EntityId.hpp"
 #include "../World/RampId.hpp"
 
@@ -28,6 +30,8 @@ struct RenderAnimationState
     HorizontalFacing actionFacing = HorizontalFacing::Right;
     FacingDirection actionDirection = FacingDirection::Right;
     std::optional<PawnJob> pawnJob;
+    std::optional<WorkerPhase> workerPhase;
+    float workerElapsed = 0.0f;
 };
 
 struct RenderEntityState
@@ -38,6 +42,7 @@ struct RenderEntityState
     int level = 0;
     std::optional<RampId> activeRampId;
     RenderAnimationState animation;
+    std::optional<ResourceSourceState> resourceState;
     float opacity = 1.0f;
 };
 
@@ -60,6 +65,7 @@ struct WorldUiEntityState
     std::optional<float> normalizedHealth;
     std::optional<WorldUiBuildingState> building;
     std::optional<PawnJob> pawnJob;
+    std::optional<ResourceSourceState> resourceState;
     bool selected = false;
     bool showPawnTools = false;
     bool showBuildingMenu = false;
@@ -90,8 +96,10 @@ struct DebugEntityState
 {
     EntityId id;
     sf::Vector2f position;
+    HorizontalFacing horizontalFacing = HorizontalFacing::Right;
     CollisionComponent collision;
     std::optional<InteractionArea> interaction;
+    std::optional<InteractionArea> attackRange;
     std::optional<RampId> activeRampId;
     std::optional<DebugAttackState> attack;
 };
@@ -106,11 +114,19 @@ struct CameraTarget
     sf::Vector2f position;
 };
 
+struct ResourceStockpileState
+{
+    int wood = 0;
+    int meat = 0;
+    int gold = 0;
+};
+
 struct WorldSnapshot
 {
     RenderSnapshot render;
     WorldUiViewModel worldUi;
     WorldDebugSnapshot debug;
     CameraTarget camera;
+    ResourceStockpileState resources;
 };
 }

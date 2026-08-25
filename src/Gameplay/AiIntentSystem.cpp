@@ -15,7 +15,8 @@ void AiIntentSystem::configure(const World::GameWorld& world)
     {
         const EntityId entityId = spawn.id;
         const BaseEntity* entity = entities.find(entityId);
-        if (!entity || !entity->motion() ||
+        if (!entity || spawn.movementPoints.empty() ||
+            !entity->motion() ||
             entity->motion()->speed <= 0.0f)
         {
             continue;

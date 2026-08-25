@@ -11,7 +11,7 @@
 	"iid": "34b58440-48b0-11f1-a798-fbcc109f1945",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 2074,
+	"nextUid": 2075,
 	"identifierStyle": "Capitalize",
 	"toc": [],
 	"worldLayout": "Free",
@@ -5941,7 +5941,7 @@
 			"fieldDefs": []
 		},
 		{
-			"identifier": "Tree",
+			"identifier": "Tree1",
 			"uid": 1815,
 			"tags": [],
 			"exportToToc": false,
@@ -5976,7 +5976,7 @@
 			"fieldDefs": []
 		},
 		{
-			"identifier": "Tree2",
+			"identifier": "Tree3",
 			"uid": 1896,
 			"tags": [],
 			"exportToToc": false,
@@ -6259,7 +6259,7 @@
 			"fieldDefs": []
 		},
 		{
-			"identifier": "Tree7",
+			"identifier": "Tree2",
 			"uid": 1912,
 			"tags": [],
 			"exportToToc": false,
@@ -6709,7 +6709,7 @@
 			"tags": [],
 			"tagsSourceEnumUid": 8,
 			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [] }, {
-				"enumValueId": "Hero_Interaction_Range",
+				"enumValueId": "Interaction_Range",
 				"tileIds": [
 					1161,
 					1162,
@@ -6825,7 +6825,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 18,
-			"enumTags": [{ "enumValueId": "Tree_Elliptic_Collision", "tileIds": [] }],
+			"enumTags": [{ "enumValueId": "Interaction_Range", "tileIds": [4809,4810,4811,4812,4813,4814,5001,5002,5003,5004,5005,5006,5193,5194,5195,5196,5197,5198,5385,5386,5387,5388,5389,5390] }],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -6898,8 +6898,8 @@
 			"spacing": 0,
 			"padding": 0,
 			"tags": [],
-			"tagsSourceEnumUid": null,
-			"enumTags": [],
+			"tagsSourceEnumUid": 18,
+			"enumTags": [{ "enumValueId": "Interaction_Range", "tileIds": [3274,3275,3276,3277,3466,3467,3468,3469,3658,3659,3660,3661,3851,3852] }],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -6920,8 +6920,8 @@
 			"spacing": 0,
 			"padding": 0,
 			"tags": [],
-			"tagsSourceEnumUid": null,
-			"enumTags": [],
+			"tagsSourceEnumUid": 18,
+			"enumTags": [{ "enumValueId": "Interaction_Range", "tileIds": [4810,4811,4812,4813,5002,5003,5004,5005,5194,5195,5196,5197,5386,5387,5388,5389,5578,5579,5580,5581] }],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7109,8 +7109,8 @@
 			"spacing": 0,
 			"padding": 0,
 			"tags": [],
-			"tagsSourceEnumUid": null,
-			"enumTags": [],
+			"tagsSourceEnumUid": 18,
+			"enumTags": [{ "enumValueId": "Interaction_Range", "tileIds": [3083,3084,3085,3275,3276,3277,3467,3468,3469,3659,3660,3661] }],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7173,7 +7173,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 8,
-			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [] }, { "enumValueId": "Hero_Interaction_Range", "tileIds": [1688,1689,1690,1691,1928,1929,1930,1931,2168,2169,2170,2171,2408,2409,2410,2411,2648,2649,2650,2651,2888,2889,2890,2891] } ],
+			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [] }, { "enumValueId": "Interaction_Range", "tileIds": [1688,1689,1690,1691,1928,1929,1930,1931,2168,2169,2170,2171,2408,2409,2410,2411,2648,2649,2650,2651,2888,2889,2890,2891] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7195,7 +7195,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 8,
-			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [790,791,792,851,852,853,912,913,914,973,974,975,1034,1035,1036] }, { "enumValueId": "Hero_Interaction_Range", "tileIds": [] } ],
+			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [] }, { "enumValueId": "Interaction_Range", "tileIds": [] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7217,7 +7217,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 8,
-			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [552,553,554,555,556,557,558,559,612,613,614,615,616,617,618,619,672,673,674,675,676,677,678,679] }, { "enumValueId": "Hero_Interaction_Range", "tileIds": [] } ],
+			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [] }, { "enumValueId": "Interaction_Range", "tileIds": [] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7239,7 +7239,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 8,
-			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [101,126,149,174,197,222,245,246,247,248,249,270,271,272,273,293,318,319,320,321,341,366,389,414,437,462] }, { "enumValueId": "Hero_Interaction_Range", "tileIds": [] } ],
+			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [] }, { "enumValueId": "Interaction_Range", "tileIds": [] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7261,7 +7261,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 8,
-			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [788,789,790,848,849,850,908,909,910,968,969,970,1028,1029,1030,1088,1089,1090] }, { "enumValueId": "Hero_Interaction_Range", "tileIds": [] } ],
+			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [] }, { "enumValueId": "Interaction_Range", "tileIds": [] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7302,7 +7302,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 8,
-			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [189,190,191,249,250,251,309,310,311,369,370,371,429,430,431] }, { "enumValueId": "Hero_Interaction_Range", "tileIds": [] } ],
+			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [] }, { "enumValueId": "Interaction_Range", "tileIds": [] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7745,8 +7745,8 @@
 			"spacing": 0,
 			"padding": 0,
 			"tags": [],
-			"tagsSourceEnumUid": null,
-			"enumTags": [],
+			"tagsSourceEnumUid": 8,
+			"enumTags": [ { "enumValueId": "Attack_Range", "tileIds": [581,582,583,676,677,678,679] }, { "enumValueId": "Interaction_Range", "tileIds": [388,389,390,391,484,485,486,487,580,581,582,583,676,677,678,679] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7889,6 +7889,25 @@
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": { "opaqueTiles": "0000000001000000", "averageColors": "00000000000000004945dc67ed665a665655fc87b96615440000355411230000" }
+		},
+		{
+			"__cWid": 0,
+			"__cHei": 0,
+			"identifier": "Tileset4",
+			"uid": 2074,
+			"relPath": null,
+			"embedAtlas": null,
+			"pxWid": 0,
+			"pxHei": 0,
+			"tileGridSize": 16,
+			"spacing": 0,
+			"padding": 0,
+			"tags": [],
+			"tagsSourceEnumUid": null,
+			"enumTags": [],
+			"customData": [],
+			"savedSelections": [],
+			"cachedPixelData": null
 		}
 	], "enums": [
 		{ "identifier": "Map_Collision", "uid": 2, "values": [
@@ -7897,9 +7916,9 @@
 			{ "id": "Ramp_Entrance", "tileRect": null, "color": 15389866 },
 			{ "id": "Ramp_Exit", "tileRect": null, "color": 14984818 }
 		], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
-		{ "identifier": "Hero_Collision", "uid": 8, "values": [ { "id": "Attack_Range", "tileRect": null, "color": 12470831 }, { "id": "Hero_Interaction_Range", "tileRect": null, "color": 14120515 } ], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
+		{ "identifier": "Units", "uid": 8, "values": [ { "id": "Attack_Range", "tileRect": null, "color": 12470831 }, { "id": "Interaction_Range", "tileRect": null, "color": 14120515 } ], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
 		{ "identifier": "Sheep_Collision", "uid": 14, "values": [{ "id": "Sheep_Elliptic_Collision", "tileRect": null, "color": 12470831 }], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
-		{ "identifier": "Tree_Collision", "uid": 18, "values": [{ "id": "Tree_Elliptic_Collision", "tileRect": null, "color": 12470831 }], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
+		{ "identifier": "Tree_Collision", "uid": 18, "values": [{ "id": "Interaction_Range", "tileRect": null, "color": 12470831 }], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
 		{ "identifier": "Buildings", "uid": 1820, "values": [ { "id": "Collision", "tileRect": null, "color": 12470831 }, { "id": "Interaction_Range", "tileRect": null, "color": 14120515 } ], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] }
 	], "externalEnums": [], "levelFields": [] },
 	"levels": [
@@ -8486,7 +8505,7 @@
 							"__worldY": 256
 						},
 						{
-							"__identifier": "Tree7",
+							"__identifier": "Tree2",
 							"__grid": [193,52],
 							"__pivot": [0.5,0.906],
 							"__tags": [],
@@ -8733,22 +8752,6 @@
 							"__worldY": 384
 						},
 						{
-							"__identifier": "Tree7",
-							"__grid": [26,54],
-							"__pivot": [0.5,0.906],
-							"__tags": [],
-							"__tile": { "tilesetUid": 1911, "x": 40, "y": 0, "w": 112, "h": 256 },
-							"__smartColor": "#3E8948",
-							"iid": "9cb6cb20-96d0-11f1-b414-1565d522219f",
-							"width": 112,
-							"height": 256,
-							"defUid": 1912,
-							"px": [208,432],
-							"fieldInstances": [],
-							"__worldX": 208,
-							"__worldY": 432
-						},
-						{
 							"__identifier": "Warrior",
 							"__grid": [103,60],
 							"__pivot": [0.5,0.846],
@@ -8765,7 +8768,7 @@
 							"__worldY": 480
 						},
 						{
-							"__identifier": "Tree",
+							"__identifier": "Tree1",
 							"__grid": [68,59],
 							"__pivot": [0.5,0.9],
 							"__tags": [],
@@ -8781,7 +8784,7 @@
 							"__worldY": 476
 						},
 						{
-							"__identifier": "Tree",
+							"__identifier": "Tree1",
 							"__grid": [76,66],
 							"__pivot": [0.5,0.9],
 							"__tags": [],
@@ -8829,7 +8832,7 @@
 							"__worldY": 384
 						},
 						{
-							"__identifier": "Tree7",
+							"__identifier": "Tree2",
 							"__grid": [77,105],
 							"__pivot": [0.5,0.906],
 							"__tags": [],
@@ -8845,7 +8848,7 @@
 							"__worldY": 847
 						},
 						{
-							"__identifier": "Tree7",
+							"__identifier": "Tree2",
 							"__grid": [14,101],
 							"__pivot": [0.5,0.906],
 							"__tags": [],
@@ -8861,7 +8864,7 @@
 							"__worldY": 815
 						},
 						{
-							"__identifier": "Tree7",
+							"__identifier": "Tree2",
 							"__grid": [38,29],
 							"__pivot": [0.5,0.906],
 							"__tags": [],
@@ -8877,7 +8880,7 @@
 							"__worldY": 239
 						},
 						{
-							"__identifier": "Tree7",
+							"__identifier": "Tree2",
 							"__grid": [50,32],
 							"__pivot": [0.5,0.906],
 							"__tags": [],
@@ -8957,7 +8960,7 @@
 							"__worldY": 768
 						},
 						{
-							"__identifier": "Tree2",
+							"__identifier": "Tree3",
 							"__grid": [91,45],
 							"__pivot": [0.5,0.875],
 							"__tags": [],
@@ -8990,7 +8993,7 @@
 						},
 						{
 							"__identifier": "Pawn",
-							"__grid": [41,88],
+							"__grid": [39,94],
 							"__pivot": [0.5,0.833],
 							"__tags": [],
 							"__tile": { "tilesetUid": 2051, "x": 48, "y": 48, "w": 96, "h": 96 },
@@ -8999,10 +9002,58 @@
 							"width": 96,
 							"height": 96,
 							"defUid": 2052,
-							"px": [328,704],
+							"px": [312,752],
 							"fieldInstances": [],
-							"__worldX": 328,
-							"__worldY": 704
+							"__worldX": 312,
+							"__worldY": 752
+						},
+						{
+							"__identifier": "Tree4",
+							"__grid": [24,80],
+							"__pivot": [0.5,0.889],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1998, "x": 48, "y": 32, "w": 96, "h": 144 },
+							"__smartColor": "#2CE8F5",
+							"iid": "4b248c90-96d0-11f1-882f-ef20089cc407",
+							"width": 96,
+							"height": 144,
+							"defUid": 1999,
+							"px": [192,640],
+							"fieldInstances": [],
+							"__worldX": 192,
+							"__worldY": 640
+						},
+						{
+							"__identifier": "Tree3",
+							"__grid": [54,83],
+							"__pivot": [0.5,0.875],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1897, "x": 48, "y": 16, "w": 96, "h": 160 },
+							"__smartColor": "#D77643",
+							"iid": "66ba3af0-96d0-11f1-b690-6f94eb0b958f",
+							"width": 96,
+							"height": 160,
+							"defUid": 1896,
+							"px": [436,671],
+							"fieldInstances": [],
+							"__worldX": 436,
+							"__worldY": 671
+						},
+						{
+							"__identifier": "Tree1",
+							"__grid": [80,80],
+							"__pivot": [0.5,0.9],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1813, "x": 32, "y": 48, "w": 128, "h": 200 },
+							"__smartColor": "#D77643",
+							"iid": "6b890110-96d0-11f1-b690-89652ba5e607",
+							"width": 128,
+							"height": 200,
+							"defUid": 1815,
+							"px": [644,647],
+							"fieldInstances": [],
+							"__worldX": 644,
+							"__worldY": 647
 						}
 					]
 				},

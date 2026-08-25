@@ -19,6 +19,28 @@ const UI::EntityUiProfile heroWorldUi{
     },
 };
 
+UI::EntityUiProfile treeWorldUi(float anchorY)
+{
+    return {
+        {},
+        {
+            {
+                UI::SkinId::SmallBarBase,
+                UI::SkinId::SmallBarFill,
+                {{0.0f, anchorY}, {0.5f, 0.5f}, 0.8f},
+                2,
+                {59.0f, 0.0f},
+                138.0f,
+            },
+        },
+    };
+}
+
+const UI::EntityUiProfile tree1WorldUi = treeWorldUi(-212.0f);
+const UI::EntityUiProfile tree2WorldUi = treeWorldUi(-216.0f);
+const UI::EntityUiProfile tree3WorldUi = treeWorldUi(-156.0f);
+const UI::EntityUiProfile tree4WorldUi = treeWorldUi(-144.0f);
+
 const UI::EntityUiProfile castleWorldUi{
     {},
     {
@@ -125,6 +147,14 @@ const EntityUiProfile& entityUiProfile(EntityKind kind)
     {
     case EntityKind::Hero:
         return heroWorldUi;
+    case EntityKind::Tree1:
+        return tree1WorldUi;
+    case EntityKind::Tree2:
+        return tree2WorldUi;
+    case EntityKind::Tree3:
+        return tree3WorldUi;
+    case EntityKind::Tree4:
+        return tree4WorldUi;
     case EntityKind::Castle:
         return castleWorldUi;
     case EntityKind::Barrack:

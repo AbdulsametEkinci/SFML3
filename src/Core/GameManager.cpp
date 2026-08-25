@@ -136,11 +136,24 @@ const Presentation::CameraTarget& GameManager::cameraTarget() const
     return m_snapshot.camera;
 }
 
+const Presentation::ResourceStockpileState&
+GameManager::resourceStockpile() const
+{
+    return m_snapshot.resources;
+}
+
 void GameManager::rebuildSnapshot()
 {
     m_snapshot = Presentation::WorldSnapshotBuilder{}.build(
         m_session.world(),
         snapshotRequest());
+    const Gameplay::ResourceStockpile& resources =
+        m_session.resources();
+    m_snapshot.resources = {
+        resources.amount(ResourceKind::Wood),
+        resources.amount(ResourceKind::Meat),
+        resources.amount(ResourceKind::Gold),
+    };
 }
 
 Presentation::WorldSnapshotRequest GameManager::snapshotRequest() const

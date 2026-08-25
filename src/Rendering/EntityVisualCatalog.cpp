@@ -14,6 +14,8 @@ constexpr int pawnIdleAxeTilesetUid = 110010;
 constexpr int pawnIdleKnifeTilesetUid = 110011;
 constexpr int pawnIdleHammerTilesetUid = 110012;
 constexpr int pawnIdlePickaxeTilesetUid = 110013;
+constexpr int pawnRunAxeTilesetUid = 110014;
+constexpr int pawnInteractAxeTilesetUid = 110015;
 
 const Rendering::AlternateAnimationAsset warriorRun{
     warriorRunTilesetUid,
@@ -75,6 +77,16 @@ const Rendering::AlternateAnimationAsset pawnIdlePickaxe{
     "Pawn_Idle_Pickaxe",
     Rendering::AsepriteAnimationId::PawnIdlePickaxe,
 };
+const Rendering::AlternateAnimationAsset pawnRunAxe{
+    pawnRunAxeTilesetUid,
+    "Pawn_Run_Axe",
+    Rendering::AsepriteAnimationId::PawnRunAxe,
+};
+const Rendering::AlternateAnimationAsset pawnInteractAxe{
+    pawnInteractAxeTilesetUid,
+    "Pawn_Interact_Axe",
+    Rendering::AsepriteAnimationId::PawnInteractAxe,
+};
 
 const Rendering::EntityAnimationDefinition staticAnimation{};
 const Rendering::EntityAnimationDefinition heroAnimation{
@@ -110,6 +122,9 @@ const Rendering::EntityAnimationDefinition tree1Animation{
 const Rendering::EntityAnimationDefinition tree2Animation{
     Rendering::AsepriteAnimationId::Tree2,
 };
+const Rendering::EntityAnimationDefinition tree3Animation{
+    Rendering::AsepriteAnimationId::Tree3,
+};
 const Rendering::EntityAnimationDefinition tree4Animation{
     Rendering::AsepriteAnimationId::Tree4,
 };
@@ -132,7 +147,12 @@ const Rendering::EntityAnimationDefinition pawnAnimation{
     {},
     {
         {PawnJob::Builder, &pawnIdleHammer},
-        {PawnJob::Lumberjack, &pawnIdleAxe},
+        {
+            PawnJob::Lumberjack,
+            &pawnIdleAxe,
+            &pawnRunAxe,
+            &pawnInteractAxe,
+        },
         {PawnJob::Butcher, &pawnIdleKnife},
         {PawnJob::Miner, &pawnIdlePickaxe},
     },
@@ -162,7 +182,7 @@ Rendering::SpritePartitionProfile twoLevelPartition(int p1Height)
 
 const Rendering::SpritePartitionProfile defaultPartition =
     twoLevelPartition(80);
-const Rendering::SpritePartitionProfile tree7Partition{
+const Rendering::SpritePartitionProfile tree2Partition{
     {
         {
             Rendering::SpriteSliceEdge::Bottom,
@@ -220,15 +240,15 @@ const Rendering::EntityVisualDefinition tree1Visual{
 };
 const Rendering::EntityVisualDefinition tree2Visual{
     tree2Animation,
+    tree2Partition,
+};
+const Rendering::EntityVisualDefinition tree3Visual{
+    tree3Animation,
     defaultPartition,
 };
 const Rendering::EntityVisualDefinition tree4Visual{
     tree4Animation,
     defaultPartition,
-};
-const Rendering::EntityVisualDefinition tree7Visual{
-    tree2Animation,
-    tree7Partition,
 };
 const Rendering::EntityVisualDefinition bush1Visual{
     bush1Animation,
@@ -278,14 +298,14 @@ const EntityVisualDefinition& entityVisualDefinition(EntityKind kind)
         return lancerVisual;
     case EntityKind::Sheep:
         return sheepVisual;
-    case EntityKind::Tree:
+    case EntityKind::Tree1:
         return tree1Visual;
     case EntityKind::Tree2:
         return tree2Visual;
+    case EntityKind::Tree3:
+        return tree3Visual;
     case EntityKind::Tree4:
         return tree4Visual;
-    case EntityKind::Tree7:
-        return tree7Visual;
     case EntityKind::Bushe1:
         return bush1Visual;
     case EntityKind::Bushe2:

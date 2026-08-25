@@ -3,6 +3,7 @@
 #include "../Entity/EntityKind.hpp"
 #include "../Entity/FacingComponent.hpp"
 #include "../Entity/PawnComponent.hpp"
+#include "../Entity/ResourceSourceComponent.hpp"
 #include "../World/EntityId.hpp"
 #include "../World/WorldGeometry.hpp"
 
@@ -40,10 +41,12 @@ struct DirectionalAnimationClipVisual
     bool flipHorizontally = false;
 };
 
-struct PawnJobAnimationClipVisual
+struct PawnJobAnimationSetVisual
 {
     PawnJob job = PawnJob::Unassigned;
-    AnimationClipVisual clip;
+    AnimationClipVisual idle;
+    std::optional<AnimationClipVisual> moving;
+    std::optional<AnimationClipVisual> interacting;
 };
 
 struct EntityAnimationVisual
@@ -52,7 +55,7 @@ struct EntityAnimationVisual
     std::optional<AnimationClipVisual> moving;
     std::optional<AnimationClipVisual> attacking;
     std::vector<DirectionalAnimationClipVisual> directionalAttacks;
-    std::vector<PawnJobAnimationClipVisual> pawnIdleVariants;
+    std::vector<PawnJobAnimationSetVisual> pawnJobVariants;
 };
 
 struct TerrainTileVisual
@@ -77,6 +80,13 @@ struct EntityVisual
     sf::IntRect partitionRect;
     std::size_t stableOrder = 0;
     EntityAnimationVisual animation;
+};
+
+struct ResourceEntityVisual
+{
+    EntityKind kind = EntityKind::Unknown;
+    ResourceSourceState state = ResourceSourceState::Available;
+    EntityVisual visual;
 };
 
 // Presentation-only ramp data. Collision and traversal consume
@@ -115,13 +125,16 @@ struct RenderScene
     // instance of the same kind.
     std::vector<EntityVisual> entityPrototypes;
     std::vector<EntityVisual> entities;
+    std::vector<ResourceEntityVisual> resourceVisuals;
     std::vector<RenderRampGeometry> ramps;
     std::vector<OnRampTileGroup> onRampTileGroups;
 
     [[nodiscard]] const EntityVisual* findEntity(EntityId entityId) const;
     [[nodiscard]] const EntityVisual* resolveEntityVisual(
         EntityId entityId,
-        EntityKind fallbackKind) const;
+        EntityKind fallbackKind,
+        std::optional<ResourceSourceState> resourceState =
+            std::nullopt) const;
     [[nodiscard]] const RenderRampGeometry* findRamp(
         RampId rampId) const;
     [[nodiscard]] const OnRampTileGroup* findOnRampTiles(

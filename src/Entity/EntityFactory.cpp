@@ -4,21 +4,23 @@
 
 namespace
 {
-template <typename TSpawn>
-void applyInteractionArea(BaseEntity& entity, const TSpawn& spawn)
+std::optional<InteractionArea> makeInteractionArea(
+    const std::vector<EntityAreaCell>& cells,
+    AreaOrientationPolicy orientation)
 {
-    if (spawn.interactionCells.empty())
+    if (cells.empty())
     {
-        return;
+        return std::nullopt;
     }
 
     InteractionArea area;
-    area.cells.reserve(spawn.interactionCells.size());
-    for (const EntityAreaCell& cell : spawn.interactionCells)
+    area.orientation = orientation;
+    area.cells.reserve(cells.size());
+    for (const EntityAreaCell& cell : cells)
     {
         area.cells.push_back({cell.localPosition, cell.size});
     }
-    entity.interaction() = std::move(area);
+    return area;
 }
 
 void applyProfile(
@@ -44,6 +46,14 @@ void applyProfile(
     if (profile.pawn)
     {
         entity.pawn().emplace();
+    }
+    if (profile.resourceSource)
+    {
+        entity.resourceSource().emplace(*profile.resourceSource);
+    }
+    if (profile.worker)
+    {
+        entity.worker().emplace();
     }
 }
 }
@@ -77,6 +87,12 @@ std::unique_ptr<BaseEntity> EntityFactory::createEntity(
         entity->collision().ellipse = *profile.defaultEllipse;
     }
 
-    applyInteractionArea(*entity, spawn);
+    entity->interaction() = makeInteractionArea(
+        spawn.interactionCells,
+        profile.interactionAreaOrientation);
+    entity->attackRange() =
+        makeInteractionArea(
+            spawn.attackRangeCells,
+            profile.attackRangeOrientation);
     return entity;
 }

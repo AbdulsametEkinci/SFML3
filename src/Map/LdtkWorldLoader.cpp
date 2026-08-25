@@ -160,24 +160,6 @@ std::map<int, TilesetTagInfo> readTaggedTilesets(
     return result;
 }
 
-void mergeTaggedTilesets(
-    std::map<int, TilesetTagInfo>& target,
-    std::map<int, TilesetTagInfo> source)
-{
-    for (auto& [tilesetUid, sourceInfo] : source)
-    {
-        const auto found = target.find(tilesetUid);
-        if (found == target.end())
-        {
-            target.emplace(tilesetUid, std::move(sourceInfo));
-            continue;
-        }
-        found->second.tileIds.insert(
-            sourceInfo.tileIds.begin(),
-            sourceInfo.tileIds.end());
-    }
-}
-
 std::vector<EntityAreaCell> readAreaCells(
     const SimpleJson::Value& tile,
     sf::Vector2f displaySize,
@@ -294,6 +276,7 @@ void readEntityPrefabGeometries(
     const SimpleJson::Value& root,
     const std::map<int, TilesetTagInfo>& collisionTilesets,
     const std::map<int, TilesetTagInfo>& interactionTilesets,
+    const std::map<int, TilesetTagInfo>& attackRangeTilesets,
     MapRuntime& outMap)
 {
     for (const SimpleJson::Value& definition :
@@ -301,7 +284,7 @@ void readEntityPrefabGeometries(
     {
         const EntityKind kind = LdtkEntitySemantics::kindFromIdentifier(
             definition.get("identifier").asStringOr(""));
-        if (!isBuildingKind(kind))
+        if (kind == EntityKind::Unknown)
         {
             continue;
         }
@@ -314,6 +297,9 @@ void readEntityPrefabGeometries(
         geometry.interactionCells = readEntityDefinitionAreaCells(
             definition,
             interactionTilesets);
+        geometry.attackRangeCells = readEntityDefinitionAreaCells(
+            definition,
+            attackRangeTilesets);
         outMap.entityPrefabGeometries.push_back(std::move(geometry));
     }
 }
@@ -705,6 +691,7 @@ bool parseEntitySpawns(
     const SimpleJson::Value& root,
     const std::map<int, TilesetTagInfo>& collisionTilesets,
     const std::map<int, TilesetTagInfo>& interactionTilesets,
+    const std::map<int, TilesetTagInfo>& attackRangeTilesets,
     std::vector<AuthoredEntityDto>& outEntities,
     std::vector<AuthoredRampDto>& outRamps)
 {
@@ -774,6 +761,8 @@ bool parseEntitySpawns(
                 readEntityAreaCells(entity, collisionTilesets);
             spawn.interactionCells =
                 readEntityAreaCells(entity, interactionTilesets);
+            spawn.attackRangeCells =
+                readEntityAreaCells(entity, attackRangeTilesets);
             spawn.movementPoints = readEntityPointField(
                 entity,
                 "Point",
@@ -817,6 +806,7 @@ bool parseEntitySpawns(
                   << spawn.position.x << ", " << spawn.position.y
                   << ") collisionCells=" << spawn.collisionCells.size()
                   << " interactionCells=" << spawn.interactionCells.size()
+                  << " attackRangeCells=" << spawn.attackRangeCells.size()
                   << " movementPoints=" << spawn.movementPoints.size()
                   << "\n";
     }
@@ -868,21 +858,22 @@ bool LdtkWorldLoader::build(
 
     const std::map<int, TilesetTagInfo> collisionTilesets =
         readTaggedTilesets(root, "Collision");
-    std::map<int, TilesetTagInfo> interactionTilesets =
-        readTaggedTilesets(root, "Hero_Interaction_Range");
-    mergeTaggedTilesets(
-        interactionTilesets,
-        readTaggedTilesets(root, "Interaction_Range"));
+    const std::map<int, TilesetTagInfo> interactionTilesets =
+        readTaggedTilesets(root, "Interaction_Range");
+    const std::map<int, TilesetTagInfo> attackRangeTilesets =
+        readTaggedTilesets(root, "Attack_Range");
     readEntityPrefabGeometries(
         root,
         collisionTilesets,
         interactionTilesets,
+        attackRangeTilesets,
         outMap);
 
     if (!parseEntitySpawns(
             root,
             collisionTilesets,
             interactionTilesets,
+            attackRangeTilesets,
             outWorld.entities,
             outWorld.ramps))
     {

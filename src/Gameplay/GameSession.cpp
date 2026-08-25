@@ -10,6 +10,7 @@ bool GameSession::initialize(World::GameWorld world)
     m_controls.clear();
     m_selection = {};
     m_buildingPlacement = {};
+    m_resources = {};
     m_pendingIntents.clear();
     m_world = std::move(world);
 
@@ -50,6 +51,7 @@ void GameSession::update(
         {
             m_selection,
             m_buildingPlacement,
+            m_resources,
         });
     m_pendingIntents.clear();
 }
@@ -85,6 +87,11 @@ const SelectionState& GameSession::selection() const
 const BuildingPlacementState& GameSession::buildingPlacement() const
 {
     return m_buildingPlacement;
+}
+
+const ResourceStockpile& GameSession::resources() const
+{
+    return m_resources;
 }
 
 void GameSession::cancelBuildingPlacement()

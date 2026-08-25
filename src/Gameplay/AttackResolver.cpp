@@ -112,6 +112,7 @@ bool cellIntersectsAttack(
 bool interactionAreaIntersectsAttack(
     const InteractionArea& area,
     sf::Vector2f entityPosition,
+    HorizontalFacing entityFacing,
     sf::Vector2f attackCenter,
     const AttackProfile& attack,
     sf::Vector2f attackDirection)
@@ -122,7 +123,11 @@ bool interactionAreaIntersectsAttack(
         [&](const RectangleCollider& cell)
         {
             return cellIntersectsAttack(
-                cell.boundsAt(entityPosition),
+                InteractionAreaQueries::cellBoundsAt(
+                    area,
+                    cell,
+                    entityPosition,
+                    entityFacing),
                 attackCenter,
                 attack,
                 attackDirection);
@@ -223,6 +228,7 @@ void AttackResolver::resolve(
         if (!interactionAreaIntersectsAttack(
                 targetArea,
                 target->transform().position,
+                target->facing().horizontal(),
                 attackCenter,
                 attack,
                 attackDirection))
@@ -233,7 +239,8 @@ void AttackResolver::resolve(
         const std::optional<sf::FloatRect> targetBounds =
             InteractionAreaQueries::boundsAt(
                 targetArea,
-                target->transform().position);
+                target->transform().position,
+                target->facing().horizontal());
         if (!targetBounds)
         {
             continue;

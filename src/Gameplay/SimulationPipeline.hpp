@@ -5,6 +5,7 @@
 #include "BuildingPlacementState.hpp"
 #include "PlayerIntentSystem.hpp"
 #include "SelectionState.hpp"
+#include "ResourceStockpile.hpp"
 #include "../Input/InputSnapshot.hpp"
 #include "../World/GameWorld.hpp"
 
@@ -28,6 +29,7 @@ struct SimulationSessionState
 {
     SelectionState& selection;
     BuildingPlacementState& buildingPlacement;
+    ResourceStockpile& resources;
 };
 
 // Defines the authoritative order of one simulation frame.

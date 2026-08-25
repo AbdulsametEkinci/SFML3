@@ -36,14 +36,13 @@ public:
     [[nodiscard]] bool initialize(sf::RenderWindow& window);
     void setScene(ScreenUiScene scene);
     void setWorldPointerInteractive(bool interactive);
+    void setResourceModel(ResourceHudModel model);
 
     [[nodiscard]] ScreenUiEventResult handleEvent(
         const sf::Event& event,
         const sf::RenderWindow& window);
     void update(const sf::RenderWindow& window);
-    void draw(
-        sf::RenderTarget& target,
-        float presentationTime) const;
+    void draw(sf::RenderTarget& target) const;
     [[nodiscard]] const sf::View& view() const;
 
 private:

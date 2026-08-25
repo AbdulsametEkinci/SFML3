@@ -34,6 +34,8 @@ public:
     [[nodiscard]] int scenePixelWidth() const;
     [[nodiscard]] int scenePixelHeight() const;
     [[nodiscard]] const Presentation::CameraTarget& cameraTarget() const;
+    [[nodiscard]] const Presentation::ResourceStockpileState&
+    resourceStockpile() const;
 
 private:
     [[nodiscard]] bool initializeRuntime(

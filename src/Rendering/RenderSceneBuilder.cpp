@@ -1,6 +1,7 @@
 #include "RenderSceneBuilder.hpp"
 
 #include "EntityAnimationCatalog.hpp"
+#include "ResourceVisualCatalog.hpp"
 #include "ShorelineFoamBuilder.hpp"
 
 #include "../Map/LdtkEntitySemantics.hpp"
@@ -184,10 +185,12 @@ void ensureEntityAnimationAssets(
     {
         ensureAnimationAsset(scene, source, directional.animation);
     }
-    for (const Rendering::PawnJobAnimationAsset& variant :
-         definition.pawnIdleVariants)
+    for (const Rendering::PawnJobAnimationSetAsset& variant :
+         definition.pawnJobVariants)
     {
-        ensureAnimationAsset(scene, source, variant.animation);
+        ensureAnimationAsset(scene, source, variant.idle);
+        ensureAnimationAsset(scene, source, variant.moving);
+        ensureAnimationAsset(scene, source, variant.interacting);
     }
 }
 
@@ -240,6 +243,63 @@ Rendering::EntityVisual buildEntityVisual(
             tilesetUid,
             scene.tilesets),
     };
+}
+
+void appendDepletedResourceVisuals(Rendering::RenderScene& scene)
+{
+    for (const Rendering::EntityVisual& prototype :
+         scene.entityPrototypes)
+    {
+        const Rendering::DepletedResourceVisualDefinition* definition =
+            Rendering::depletedResourceVisualDefinition(prototype.kind);
+        if (!definition || definition->frameSize.x <= 0 ||
+            definition->frameSize.y <= 0)
+        {
+            continue;
+        }
+
+        const bool hasTileset = std::any_of(
+            scene.tilesets.begin(),
+            scene.tilesets.end(),
+            [definition](const Rendering::TilesetAsset& asset)
+            {
+                return asset.uid == definition->tilesetUid;
+            });
+        if (!hasTileset)
+        {
+            scene.tilesets.push_back(
+                {
+                    definition->tilesetUid,
+                    definition->identifier,
+                    definition->texturePath,
+                    definition->frameSize,
+                });
+        }
+
+        Rendering::EntityVisual visual;
+        visual.kind = prototype.kind;
+        visual.tilesetUid = definition->tilesetUid;
+        visual.sourceRect = {{0, 0}, definition->frameSize};
+        visual.displaySize = {
+            static_cast<float>(definition->frameSize.x),
+            static_cast<float>(definition->frameSize.y),
+        };
+        visual.pivot = {
+            definition->pivotPixels.x /
+                static_cast<float>(definition->frameSize.x),
+            definition->pivotPixels.y /
+                static_cast<float>(definition->frameSize.y),
+        };
+        visual.partitionRect = visual.sourceRect;
+        visual.stableOrder = prototype.stableOrder;
+        visual.animation.idle.tilesetUid = definition->tilesetUid;
+        scene.resourceVisuals.push_back(
+            {
+                prototype.kind,
+                ResourceSourceState::Depleted,
+                std::move(visual),
+            });
+    }
 }
 
 void appendTiles(
@@ -592,6 +652,7 @@ bool RenderSceneBuilder::build(
                 outScene,
                 source));
     }
+    appendDepletedResourceVisuals(outScene);
 
     const std::map<int, int> entityTilesets =
         readEntityDefinitionTilesets(root);
@@ -654,6 +715,7 @@ bool RenderSceneBuilder::build(
 
     std::cout << "[RenderSceneBuilder] tiles=" << outScene.tiles.size()
               << " prototypes=" << outScene.entityPrototypes.size()
+              << " resourceVisuals=" << outScene.resourceVisuals.size()
               << " entities=" << outScene.entities.size()
               << " onRampGroups=" << outScene.onRampTileGroups.size()
               << "\n";

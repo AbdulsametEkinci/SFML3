@@ -107,6 +107,7 @@ EntityId GameWorld::spawn(
     {
         spawn.collisionCells = geometry->collisionCells;
         spawn.interactionCells = geometry->interactionCells;
+        spawn.attackRangeCells = geometry->attackRangeCells;
     }
     return m_entities.add(EntityFactory::createEntity(spawn, *profile));
 }

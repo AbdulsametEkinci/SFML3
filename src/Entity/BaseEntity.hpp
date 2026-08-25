@@ -14,7 +14,9 @@
 #include "MotionComponent.hpp"
 #include "PawnComponent.hpp"
 #include "RampTraversalComponent.hpp"
+#include "ResourceSourceComponent.hpp"
 #include "TransformComponent.hpp"
+#include "WorkerComponent.hpp"
 
 #include <optional>
 
@@ -38,6 +40,8 @@ public:
     [[nodiscard]] const CollisionComponent& collision() const;
     [[nodiscard]] std::optional<InteractionArea>& interaction();
     [[nodiscard]] const std::optional<InteractionArea>& interaction() const;
+    [[nodiscard]] std::optional<InteractionArea>& attackRange();
+    [[nodiscard]] const std::optional<InteractionArea>& attackRange() const;
     [[nodiscard]] std::optional<HealthComponent>& health();
     [[nodiscard]] const std::optional<HealthComponent>& health() const;
     [[nodiscard]] std::optional<BuildingComponent>& building();
@@ -50,6 +54,10 @@ public:
     [[nodiscard]] const std::optional<KnockbackComponent>& knockback() const;
     [[nodiscard]] std::optional<PawnComponent>& pawn();
     [[nodiscard]] const std::optional<PawnComponent>& pawn() const;
+    [[nodiscard]] std::optional<ResourceSourceComponent>& resourceSource();
+    [[nodiscard]] const std::optional<ResourceSourceComponent>& resourceSource() const;
+    [[nodiscard]] std::optional<WorkerComponent>& worker();
+    [[nodiscard]] const std::optional<WorkerComponent>& worker() const;
     [[nodiscard]] RampTraversalComponent& rampTraversal();
     [[nodiscard]] const RampTraversalComponent& rampTraversal() const;
     [[nodiscard]] FacingComponent& facing();
@@ -64,12 +72,15 @@ private:
     std::optional<MotionComponent> m_motion;
     CollisionComponent m_collision;
     std::optional<InteractionArea> m_interaction;
+    std::optional<InteractionArea> m_attackRange;
     std::optional<HealthComponent> m_health;
     std::optional<BuildingComponent> m_building;
     std::optional<AttackComponent> m_attack;
     ActionComponent m_action;
     std::optional<KnockbackComponent> m_knockback;
     std::optional<PawnComponent> m_pawn;
+    std::optional<ResourceSourceComponent> m_resourceSource;
+    std::optional<WorkerComponent> m_worker;
     RampTraversalComponent m_rampTraversal;
     FacingComponent m_facing;
     Animation::Playback m_animation;

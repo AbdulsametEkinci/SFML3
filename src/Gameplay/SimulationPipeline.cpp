@@ -8,6 +8,8 @@
 #include "ExternalMotionSystem.hpp"
 #include "MovementSystem.hpp"
 #include "PawnJobSystem.hpp"
+#include "PawnWorkSystem.hpp"
+#include "ResourceHarvestSystem.hpp"
 #include "SelectionSystem.hpp"
 #include "../Physics/CollisionWorld.hpp"
 
@@ -48,6 +50,16 @@ void SimulationPipeline::update(
         world.terrainCollision(),
         world.map().ramps,
         CollisionBodyAdapter::fromRegistry(entities));
+    PawnWorkSystem{}.collect(
+        entities,
+        collisionWorld,
+        frame.dt,
+        intents);
+    ResourceHarvestSystem{}.apply(
+        intents,
+        entities,
+        collisionWorld,
+        state.resources);
     const ActionSystem actions(collisionWorld, entities, world.map());
     actions.applyLevelOverrides(intents);
     actions.startAttacks(intents);

@@ -2,6 +2,7 @@
 
 #include "../Gameplay/CombatProfileCatalog.hpp"
 #include "../Gameplay/MovementProfileCatalog.hpp"
+#include "../Gameplay/ResourceProfileCatalog.hpp"
 #include "../Physics/CollisionProfileCatalog.hpp"
 
 #include <array>
@@ -15,10 +16,10 @@ constexpr std::array<EntityKind, 19> entityKinds{
     EntityKind::Warrior,
     EntityKind::Lancer,
     EntityKind::Sheep,
-    EntityKind::Tree,
+    EntityKind::Tree1,
     EntityKind::Tree2,
+    EntityKind::Tree3,
     EntityKind::Tree4,
-    EntityKind::Tree7,
     EntityKind::Bushe1,
     EntityKind::Bushe2,
     EntityKind::Bushe3,
@@ -60,6 +61,7 @@ void applyRuntimeDefinition(EntityAssemblyProfile& profile)
         break;
     case EntityKind::Pawn:
         profile.pawn = true;
+        profile.worker = true;
         break;
     case EntityKind::House:
         profile.health = HealthComponentDefinition{100.0f};
@@ -87,6 +89,13 @@ std::vector<EntityAssemblyProfile> EntityAssemblyCatalog::build() const
     {
         EntityAssemblyProfile profile;
         profile.kind = kind;
+        if (isUnitKind(kind))
+        {
+            profile.interactionAreaOrientation =
+                AreaOrientationPolicy::MirrorHorizontal;
+            profile.attackRangeOrientation =
+                AreaOrientationPolicy::MirrorHorizontal;
+        }
         if (const Gameplay::MovementProfile* movement =
                 Gameplay::movementProfile(kind))
         {
@@ -100,6 +109,12 @@ std::vector<EntityAssemblyProfile> EntityAssemblyCatalog::build() const
                 Physics::collisionProfile(kind))
         {
             profile.defaultEllipse = collision->ellipse;
+        }
+        if (const Gameplay::ResourceSourceProfile* resource =
+                Gameplay::resourceSourceProfile(kind))
+        {
+            profile.health = resource->health;
+            profile.resourceSource = resource->source;
         }
         applyRuntimeDefinition(profile);
         result.push_back(std::move(profile));

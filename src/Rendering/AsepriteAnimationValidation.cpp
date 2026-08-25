@@ -338,6 +338,13 @@ const std::vector<AnimationExpectation>& expectations()
         {Id::PawnIdleAxe, "Pawn Idle Axe", pawnSource, "Idle Axe", 40,
          "Assets/Units/Blue Units/Pawn/Pawn_Idle Axe.png",
          192, 192},
+        {Id::PawnRunAxe, "Pawn Run Axe", pawnSource, "Run Axe", 94,
+         "Assets/Units/Blue Units/Pawn/Pawn_Run Axe.png",
+         192, 192},
+        {Id::PawnInteractAxe, "Pawn Interact Axe", pawnSource,
+         "Interact Axe", 115,
+         "Assets/Units/Blue Units/Pawn/Pawn_Interact Axe.png",
+         192, 192},
         {Id::PawnIdleKnife, "Pawn Idle Knife", pawnSource,
          "Idle Knife", 48,
          "Assets/Units/Blue Units/Pawn/Pawn_Idle Knife.png",
@@ -424,7 +431,14 @@ bool validate(
     if (!tag)
     {
         std::cerr << "[AsepriteValidation] " << expectation.label
-                  << ": tag not found\n";
+                  << ": tag not found; available tags:";
+        for (const TagMetadata& available : metadata.tags)
+        {
+            std::cerr << " [" << available.name << " "
+                      << available.fromFrame << "-"
+                      << available.toFrame << "]";
+        }
+        std::cerr << "\n";
         return false;
     }
     if (tag->direction != 0 || tag->toFrame < tag->fromFrame)

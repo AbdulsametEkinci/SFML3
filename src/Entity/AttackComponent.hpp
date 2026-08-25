@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ActionComponent.hpp"
+#include "AreaOrientationPolicy.hpp"
 #include "Collider.hpp"
 #include "EntityKind.hpp"
 
@@ -17,7 +18,7 @@ struct AttackAreaProfile
     AttackAreaShape shape = AttackAreaShape::Ellipse;
     sf::Vector2f localCenter;
     sf::Vector2f radii;
-    int sectorCount = 1;
+    AreaOrientationPolicy orientation = AreaOrientationPolicy::Fixed;
     float sweepDegrees = 360.0f;
 };
 

@@ -1,6 +1,7 @@
 #include "WorldDebugRenderer.hpp"
 
 #include "ShorelineFoamBuilder.hpp"
+#include "../Gameplay/InteractionAreaQueries.hpp"
 
 #include <SFML/Graphics/CircleShape.hpp>
 #include <SFML/Graphics/ConvexShape.hpp>
@@ -190,7 +191,11 @@ void drawEntityCollider(
              entity.interaction->cells)
         {
             const sf::FloatRect bounds =
-                cell.boundsAt(entity.position);
+                InteractionAreaQueries::cellBoundsAt(
+                    *entity.interaction,
+                    cell,
+                    entity.position,
+                    entity.horizontalFacing);
             sf::RectangleShape rectangle(bounds.size);
             rectangle.setPosition(bounds.position);
             rectangle.setFillColor(
@@ -205,6 +210,30 @@ void drawEntityCollider(
         }
     }
 
+    if (entity.attackRange)
+    {
+        for (const RectangleCollider& cell :
+             entity.attackRange->cells)
+        {
+            const sf::FloatRect bounds =
+                InteractionAreaQueries::cellBoundsAt(
+                    *entity.attackRange,
+                    cell,
+                    entity.position,
+                    entity.horizontalFacing);
+            sf::RectangleShape rectangle(bounds.size);
+            rectangle.setPosition(bounds.position);
+            rectangle.setFillColor(
+                sf::Color{
+                    attackRangeColor.r,
+                    attackRangeColor.g,
+                    attackRangeColor.b,
+                    32});
+            rectangle.setOutlineColor(attackRangeColor);
+            rectangle.setOutlineThickness(1.0f);
+            target.draw(rectangle);
+        }
+    }
 
     drawAttackArea(target, entity);
 }

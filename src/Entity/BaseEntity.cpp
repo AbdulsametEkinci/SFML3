@@ -28,6 +28,14 @@ const std::optional<InteractionArea>& BaseEntity::interaction() const
 {
     return m_interaction;
 }
+std::optional<InteractionArea>& BaseEntity::attackRange()
+{
+    return m_attackRange;
+}
+const std::optional<InteractionArea>& BaseEntity::attackRange() const
+{
+    return m_attackRange;
+}
 std::optional<HealthComponent>& BaseEntity::health() { return m_health; }
 const std::optional<HealthComponent>& BaseEntity::health() const
 {
@@ -63,6 +71,22 @@ std::optional<PawnComponent>& BaseEntity::pawn()
 const std::optional<PawnComponent>& BaseEntity::pawn() const
 {
     return m_pawn;
+}
+std::optional<ResourceSourceComponent>& BaseEntity::resourceSource()
+{
+    return m_resourceSource;
+}
+const std::optional<ResourceSourceComponent>& BaseEntity::resourceSource() const
+{
+    return m_resourceSource;
+}
+std::optional<WorkerComponent>& BaseEntity::worker()
+{
+    return m_worker;
+}
+const std::optional<WorkerComponent>& BaseEntity::worker() const
+{
+    return m_worker;
 }
 RampTraversalComponent& BaseEntity::rampTraversal()
 {

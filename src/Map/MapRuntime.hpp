@@ -73,6 +73,7 @@ struct EntitySpawn
     int currentLevel = 0;
     std::vector<EntityAreaCell> collisionCells;
     std::vector<EntityAreaCell> interactionCells;
+    std::vector<EntityAreaCell> attackRangeCells;
     std::vector<sf::Vector2f> movementPoints;
 };
 
@@ -83,6 +84,7 @@ struct EntityPrefabGeometry
     EntityKind kind = EntityKind::Unknown;
     std::vector<EntityAreaCell> collisionCells;
     std::vector<EntityAreaCell> interactionCells;
+    std::vector<EntityAreaCell> attackRangeCells;
 };
 
 struct MapRuntime

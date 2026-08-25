@@ -74,6 +74,12 @@ struct CancelBuildingPlacementIntent
 {
 };
 
+struct HarvestIntent
+{
+    EntityId worker;
+    EntityId source;
+};
+
 using Intent = std::variant<
     MoveIntent,
     AttackIntent,
@@ -85,6 +91,7 @@ using Intent = std::variant<
     ChooseBuildingIntent,
     MoveBuildingPlacementIntent,
     ConfirmBuildingPlacementIntent,
-    CancelBuildingPlacementIntent>;
+    CancelBuildingPlacementIntent,
+    HarvestIntent>;
 using IntentBuffer = std::vector<Intent>;
 }

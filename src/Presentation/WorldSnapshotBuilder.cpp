@@ -50,7 +50,18 @@ WorldSnapshot WorldSnapshotBuilder::build(
                     entity.pawn()
                         ? std::optional<PawnJob>{entity.pawn()->job}
                         : std::nullopt,
+                    entity.worker()
+                        ? std::optional<WorkerPhase>{
+                              entity.worker()->phase}
+                        : std::nullopt,
+                    entity.worker()
+                        ? entity.worker()->workElapsed
+                        : 0.0f,
                 },
+                entity.resourceSource()
+                    ? std::optional<ResourceSourceState>{
+                          entity.resourceSource()->state()}
+                    : std::nullopt,
                 opacity,
             });
 
@@ -58,7 +69,9 @@ WorldSnapshot WorldSnapshotBuilder::build(
         uiState.id = record.id;
         uiState.kind = entity.identity().kind;
         uiState.position = entity.transform().position;
-        if (entity.health())
+        if (entity.health() &&
+            (!entity.resourceSource() ||
+             entity.resourceSource()->available()))
         {
             uiState.normalizedHealth = entity.health()->normalized();
         }
@@ -73,6 +86,11 @@ WorldSnapshot WorldSnapshotBuilder::build(
         {
             uiState.pawnJob = entity.pawn()->job;
         }
+        if (entity.resourceSource())
+        {
+            uiState.resourceState =
+                entity.resourceSource()->state();
+        }
         uiState.selected = record.id == request.selectedEntity;
         uiState.showPawnTools =
             uiState.selected && request.pawnToolPaletteOpen;
@@ -84,8 +102,11 @@ WorldSnapshot WorldSnapshotBuilder::build(
         DebugEntityState debugState;
         debugState.id = record.id;
         debugState.position = entity.transform().position;
+        debugState.horizontalFacing =
+            entity.facing().horizontal();
         debugState.collision = entity.collision();
         debugState.interaction = entity.interaction();
+        debugState.attackRange = entity.attackRange();
         debugState.activeRampId =
             entity.rampTraversal().activeRampId;
         if (entity.action().state() == ActionState::Attacking &&

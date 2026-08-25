@@ -24,10 +24,18 @@ void collectEntityTilesets(
     {
         result.insert(directional.clip.tilesetUid);
     }
-    for (const Rendering::PawnJobAnimationClipVisual& variant :
-         entity.animation.pawnIdleVariants)
+    for (const Rendering::PawnJobAnimationSetVisual& variant :
+         entity.animation.pawnJobVariants)
     {
-        result.insert(variant.clip.tilesetUid);
+        result.insert(variant.idle.tilesetUid);
+        if (variant.moving)
+        {
+            result.insert(variant.moving->tilesetUid);
+        }
+        if (variant.interacting)
+        {
+            result.insert(variant.interacting->tilesetUid);
+        }
     }
 }
 
@@ -46,6 +54,11 @@ std::set<int> collectRequiredTilesets(const Rendering::RenderScene& scene)
     for (const Rendering::EntityVisual& entity : scene.entities)
     {
         collectEntityTilesets(entity, result);
+    }
+    for (const Rendering::ResourceEntityVisual& resource :
+         scene.resourceVisuals)
+    {
+        collectEntityTilesets(resource.visual, result);
     }
     for (const Rendering::OnRampTileGroup& group : scene.onRampTileGroups)
     {

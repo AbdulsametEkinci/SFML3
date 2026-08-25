@@ -58,7 +58,10 @@ void appendStandardEntityItems(
     for (const Presentation::RenderEntityState& actor : snapshot.entities)
     {
         const Rendering::EntityVisual* visual =
-            scene.resolveEntityVisual(actor.id, actor.kind);
+            scene.resolveEntityVisual(
+                actor.id,
+                actor.kind,
+                actor.resourceState);
         if (!visual || visual->sourceRect.size.x <= 0 ||
             visual->sourceRect.size.y <= 0 ||
             visual->displaySize.x <= 0.0f ||
@@ -182,7 +185,10 @@ void appendRampItems(
     for (const Presentation::RenderEntityState& actor : snapshot.entities)
     {
         const Rendering::EntityVisual* visual =
-            scene.resolveEntityVisual(actor.id, actor.kind);
+            scene.resolveEntityVisual(
+                actor.id,
+                actor.kind,
+                actor.resourceState);
         if (!visual || !isRampKind(visual->kind))
         {
             continue;

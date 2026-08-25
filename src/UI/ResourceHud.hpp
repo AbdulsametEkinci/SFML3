@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../Rendering/RenderScene.hpp"
 #include "ResourceHudProfile.hpp"
 #include "SpriteWidget.hpp"
 #include "Text.hpp"
@@ -9,9 +8,6 @@
 #include <SFML/Graphics/Font.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/System/Vector2.hpp>
-
-#include <array>
-#include <optional>
 
 namespace UI
 {
@@ -31,8 +27,7 @@ public:
 
     void draw(
         sf::RenderTarget& target,
-        const UiAssets& assets,
-        float presentationTime) const;
+        const UiAssets& assets) const;
 
 private:
     sf::Font m_font;
@@ -40,8 +35,6 @@ private:
     TextRenderer m_textRenderer;
     sf::Vector2f m_origin;
     ResourceHudModel m_model;
-    std::array<std::optional<Rendering::AnimationClipVisual>, 3>
-        m_iconAnimations;
     bool m_initialized = false;
 };
 }

@@ -52,10 +52,10 @@ const CollisionProfile* collisionProfile(EntityKind kind)
         return &lancerCollision;
     case EntityKind::Pawn:
         return &pawnCollision;
-    case EntityKind::Tree:
-    case EntityKind::Tree7:
-        return &treeCollision;
+    case EntityKind::Tree1:
     case EntityKind::Tree2:
+        return &treeCollision;
+    case EntityKind::Tree3:
         return &tree2Collision;
     case EntityKind::Tree4:
         return &tree4Collision;

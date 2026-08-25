@@ -4,6 +4,7 @@
 #include "BuildingPlacementState.hpp"
 #include "SimulationPipeline.hpp"
 #include "SelectionState.hpp"
+#include "ResourceStockpile.hpp"
 #include "../Input/InputSnapshot.hpp"
 #include "../World/GameWorld.hpp"
 
@@ -24,6 +25,7 @@ public:
     [[nodiscard]] EntityId controlledEntity(ControlSlot slot) const;
     [[nodiscard]] const SelectionState& selection() const;
     [[nodiscard]] const BuildingPlacementState& buildingPlacement() const;
+    [[nodiscard]] const ResourceStockpile& resources() const;
     void cancelBuildingPlacement();
 
 private:
@@ -32,6 +34,7 @@ private:
     SimulationPipeline m_simulation;
     SelectionState m_selection;
     BuildingPlacementState m_buildingPlacement;
+    ResourceStockpile m_resources;
     IntentBuffer m_pendingIntents;
     bool m_loaded = false;
 };

@@ -24,21 +24,21 @@ inline EntityKind kindFromIdentifier(std::string_view identifier)
     {
         return EntityKind::Sheep;
     }
-    if (identifier == "Tree")
+    if (identifier == "Tree1")
     {
-        return EntityKind::Tree;
+        return EntityKind::Tree1;
     }
     if (identifier == "Tree2")
     {
         return EntityKind::Tree2;
     }
+    if (identifier == "Tree3")
+    {
+        return EntityKind::Tree3;
+    }
     if (identifier == "Tree4")
     {
         return EntityKind::Tree4;
-    }
-    if (identifier == "Tree7")
-    {
-        return EntityKind::Tree7;
     }
     if (identifier == "Bushe1")
     {

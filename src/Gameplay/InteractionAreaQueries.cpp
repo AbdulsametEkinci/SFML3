@@ -17,24 +17,49 @@ bool rectanglesOverlap(
 
 namespace InteractionAreaQueries
 {
+sf::FloatRect cellBoundsAt(
+    const InteractionArea& area,
+    const RectangleCollider& cell,
+    sf::Vector2f entityPosition,
+    HorizontalFacing facing)
+{
+    sf::Vector2f localPosition = cell.localPosition;
+    if (area.orientation == AreaOrientationPolicy::MirrorHorizontal &&
+        facing == HorizontalFacing::Left)
+    {
+        // Entity position is the authored pivot. Mirror the complete cell
+        // around that origin rather than changing the stored local mask.
+        localPosition.x = -localPosition.x - cell.size.x;
+    }
+    return {entityPosition + localPosition, cell.size};
+}
+
 std::optional<sf::FloatRect> boundsAt(
     const InteractionArea& area,
-    sf::Vector2f entityPosition)
+    sf::Vector2f entityPosition,
+    HorizontalFacing facing)
 {
     if (area.cells.empty())
     {
         return std::nullopt;
     }
 
-    sf::FloatRect bounds = area.cells.front().boundsAt(entityPosition);
+    sf::FloatRect bounds = cellBoundsAt(
+        area,
+        area.cells.front(),
+        entityPosition,
+        facing);
     float left = bounds.position.x;
     float top = bounds.position.y;
     float right = left + bounds.size.x;
     float bottom = top + bounds.size.y;
     for (std::size_t index = 1; index < area.cells.size(); ++index)
     {
-        const sf::FloatRect cell =
-            area.cells[index].boundsAt(entityPosition);
+        const sf::FloatRect cell = cellBoundsAt(
+            area,
+            area.cells[index],
+            entityPosition,
+            facing);
         left = std::min(left, cell.position.x);
         top = std::min(top, cell.position.y);
         right = std::max(right, cell.position.x + cell.size.x);
@@ -46,18 +71,27 @@ std::optional<sf::FloatRect> boundsAt(
 bool overlap(
     const InteractionArea& first,
     sf::Vector2f firstPosition,
+    HorizontalFacing firstFacing,
     const InteractionArea& second,
-    sf::Vector2f secondPosition)
+    sf::Vector2f secondPosition,
+    HorizontalFacing secondFacing)
 {
     for (const RectangleCollider& firstCell : first.cells)
     {
-        const sf::FloatRect firstBounds =
-            firstCell.boundsAt(firstPosition);
+        const sf::FloatRect firstBounds = cellBoundsAt(
+            first,
+            firstCell,
+            firstPosition,
+            firstFacing);
         for (const RectangleCollider& secondCell : second.cells)
         {
             if (rectanglesOverlap(
                     firstBounds,
-                    secondCell.boundsAt(secondPosition)))
+                    cellBoundsAt(
+                        second,
+                        secondCell,
+                        secondPosition,
+                        secondFacing)))
             {
                 return true;
             }
