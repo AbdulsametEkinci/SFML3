@@ -11,16 +11,23 @@ namespace World
 {
 bool GameWorld::initialize(
     MapRuntime map,
-    TerrainCollisionMap terrainCollision)
+    TerrainCollisionMap terrainCollision,
+    std::vector<EntityAssemblyProfile> entityProfiles)
 {
     m_entities.clear();
     m_map = std::move(map);
     m_terrainCollision = std::move(terrainCollision);
+    m_entityProfiles = std::move(entityProfiles);
 
     for (const EntitySpawn& spawn : m_map.entitySpawns)
     {
+        const EntityAssemblyProfile* profile = entityProfile(spawn.kind);
+        if (!profile)
+        {
+            return false;
+        }
         std::unique_ptr<BaseEntity> entity =
-            EntityFactory::createEntity(spawn);
+            EntityFactory::createEntity(spawn, *profile);
         if (!entity ||
             !m_entities.add(spawn.id, std::move(entity)))
         {
@@ -68,11 +75,30 @@ const EntityPrefabGeometry* GameWorld::prefabGeometry(
                : nullptr;
 }
 
+const EntityAssemblyProfile* GameWorld::entityProfile(
+    EntityKind kind) const
+{
+    const auto found = std::find_if(
+        m_entityProfiles.begin(),
+        m_entityProfiles.end(),
+        [kind](const EntityAssemblyProfile& profile)
+        {
+            return profile.kind == kind;
+        });
+    return found != m_entityProfiles.end() ? &*found : nullptr;
+}
+
 EntityId GameWorld::spawn(
     EntityKind kind,
     sf::Vector2f position,
     int level)
 {
+    const EntityAssemblyProfile* profile = entityProfile(kind);
+    if (!profile)
+    {
+        return {};
+    }
+
     EntitySpawn spawn;
     spawn.kind = kind;
     spawn.position = position;
@@ -82,6 +108,6 @@ EntityId GameWorld::spawn(
         spawn.collisionCells = geometry->collisionCells;
         spawn.interactionCells = geometry->interactionCells;
     }
-    return m_entities.add(EntityFactory::createEntity(spawn));
+    return m_entities.add(EntityFactory::createEntity(spawn, *profile));
 }
 }

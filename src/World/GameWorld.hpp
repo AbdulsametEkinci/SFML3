@@ -2,7 +2,10 @@
 
 #include "EntityRegistry.hpp"
 #include "TerrainCollisionMap.hpp"
+#include "../Entity/EntityAssemblyProfile.hpp"
 #include "../Map/MapRuntime.hpp"
+
+#include <vector>
 
 namespace World
 {
@@ -13,13 +16,16 @@ class GameWorld
 public:
     [[nodiscard]] bool initialize(
         MapRuntime map,
-        TerrainCollisionMap terrainCollision);
+        TerrainCollisionMap terrainCollision,
+        std::vector<EntityAssemblyProfile> entityProfiles);
 
     [[nodiscard]] const MapRuntime& map() const;
     [[nodiscard]] const TerrainCollisionMap& terrainCollision() const;
     [[nodiscard]] EntityRegistry& entities();
     [[nodiscard]] const EntityRegistry& entities() const;
     [[nodiscard]] const EntityPrefabGeometry* prefabGeometry(
+        EntityKind kind) const;
+    [[nodiscard]] const EntityAssemblyProfile* entityProfile(
         EntityKind kind) const;
     [[nodiscard]] EntityId spawn(
         EntityKind kind,
@@ -29,6 +35,7 @@ public:
 private:
     MapRuntime m_map;
     TerrainCollisionMap m_terrainCollision;
+    std::vector<EntityAssemblyProfile> m_entityProfiles;
     EntityRegistry m_entities;
 };
 }

@@ -7,10 +7,7 @@ namespace Presentation
 {
 WorldSnapshot WorldSnapshotBuilder::build(
     const World::GameWorld& world,
-    EntityId cameraTarget,
-    EntityId selectedEntity,
-    bool pawnToolPaletteOpen,
-    const Gameplay::BuildingPlacementState& buildingPlacement) const
+    const WorldSnapshotRequest& request) const
 {
     WorldSnapshot result;
     const EntityRegistry& registry = world.entities();
@@ -77,14 +74,12 @@ WorldSnapshot WorldSnapshotBuilder::build(
         {
             uiState.pawnJob = entity.pawn()->job;
         }
-        uiState.selected = record.id == selectedEntity;
+        uiState.selected = record.id == request.selectedEntity;
         uiState.showPawnTools =
-            uiState.selected && pawnToolPaletteOpen;
+            uiState.selected && request.pawnToolPaletteOpen;
         uiState.showBuildingMenu =
             uiState.selected &&
-            buildingPlacement.phase ==
-                Gameplay::BuildingPlacementPhase::ChoosingBuilding &&
-            buildingPlacement.builder == record.id;
+            request.buildingMenuOwner == record.id;
         result.worldUi.entities.push_back(std::move(uiState));
 
         DebugEntityState debugState;
@@ -107,25 +102,25 @@ WorldSnapshot WorldSnapshotBuilder::build(
         result.debug.entities.push_back(std::move(debugState));
     }
 
-    if (buildingPlacement.isPositioning())
+    if (request.buildingPlacement)
     {
-        const EntityKind previewKind =
-            buildingEntityKind(*buildingPlacement.archetype);
+        const BuildingPlacementSnapshotInput& placement =
+            *request.buildingPlacement;
         RenderEntityState preview;
-        preview.kind = previewKind;
-        preview.position = buildingPlacement.worldPosition;
-        preview.level = buildingPlacement.level;
+        preview.kind = placement.kind;
+        preview.position = placement.position;
+        preview.level = placement.level;
         preview.opacity = 0.3f;
         result.render.entities.push_back(std::move(preview));
         result.worldUi.buildingPlacement =
             BuildingPlacementPreviewState{
-                previewKind,
-                buildingPlacement.worldPosition,
-                buildingPlacement.placementValid,
+                placement.kind,
+                placement.position,
+                placement.canBuild,
             };
     }
 
-    const BaseEntity* target = registry.find(cameraTarget);
+    const BaseEntity* target = registry.find(request.cameraTarget);
     result.camera.position = target
                                  ? target->transform().position
                                  : sf::Vector2f{

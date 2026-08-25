@@ -1,6 +1,7 @@
 #include "ResourceHud.hpp"
 
 #include "Layout.hpp"
+#include "../Rendering/AnimationSampling.hpp"
 
 #include <filesystem>
 #include <iostream>

@@ -1,5 +1,7 @@
 #include "ShorelineFoamBuilder.hpp"
 
+#include "AnimationSampling.hpp"
+
 #include <algorithm>
 #include <array>
 #include <string>

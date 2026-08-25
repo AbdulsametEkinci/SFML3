@@ -2,14 +2,13 @@
 
 #include "../Map/AuthoredWorldDto.hpp"
 #include "../Rendering/RenderScene.hpp"
-#include "../World/TerrainCollisionMap.hpp"
+#include "../World/GameWorld.hpp"
 
 namespace Bootstrap
 {
 struct WorldBootstrapResult
 {
-    MapRuntime world;
-    TerrainCollisionMap terrainCollision;
+    World::GameWorld world;
     Rendering::RenderScene renderScene;
 };
 

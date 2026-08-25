@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AsepriteAnimationValidation.hpp"
 #include "RenderScene.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
 

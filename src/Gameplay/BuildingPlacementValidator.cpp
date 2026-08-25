@@ -1,7 +1,6 @@
 #include "BuildingPlacementValidator.hpp"
 
 #include "../Physics/CollisionGeometryQueries.hpp"
-#include "../World/EntityArchetypeCatalog.hpp"
 
 #include <algorithm>
 #include <array>
@@ -157,11 +156,11 @@ bool BuildingPlacementValidator::isPlacementValid(
     sf::Vector2f position,
     int level) const
 {
-    const World::EntityArchetypeDefinition& archetype =
-        World::entityArchetype(buildingKind);
+    const EntityAssemblyProfile* profile =
+        world.entityProfile(buildingKind);
     const EntityPrefabGeometry* geometry =
         world.prefabGeometry(buildingKind);
-    if (!archetype.building || !geometry ||
+    if (!profile || !profile->building || !geometry ||
         geometry->collisionCells.empty() ||
         geometry->interactionCells.empty())
     {
@@ -169,7 +168,7 @@ bool BuildingPlacementValidator::isPlacementValid(
     }
 
     const sf::FloatRect footprint = translated(
-        archetype.building->footprint,
+        profile->building->footprint,
         position);
     if (!isOnWalkableTerrain(
             world.terrainCollision(),

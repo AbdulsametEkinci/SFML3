@@ -1,5 +1,6 @@
 #include "WorldBootstrap.hpp"
 
+#include "EntityAssemblyCatalog.hpp"
 #include "TerrainCollisionBuilder.hpp"
 #include "../Rendering/RenderSceneBuilder.hpp"
 
@@ -45,9 +46,13 @@ bool WorldBootstrap::build(
         return false;
     }
 
-    outResult.terrainCollision =
+    TerrainCollisionMap terrainCollision =
         TerrainCollisionBuilder{}.build(authored.world);
-    outResult.world = std::move(authored.world);
-    return true;
+    std::vector<EntityAssemblyProfile> entityProfiles =
+        EntityAssemblyCatalog{}.build();
+    return outResult.world.initialize(
+        std::move(authored.world),
+        std::move(terrainCollision),
+        std::move(entityProfiles));
 }
 }

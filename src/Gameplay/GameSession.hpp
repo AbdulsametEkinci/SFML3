@@ -14,9 +14,7 @@ namespace Gameplay
 class GameSession
 {
 public:
-    [[nodiscard]] bool initialize(
-        MapRuntime map,
-        TerrainCollisionMap terrainCollision);
+    [[nodiscard]] bool initialize(World::GameWorld world);
 
     void update(float dt, const Input::InputSnapshot& input);
     void enqueue(Intent intent);

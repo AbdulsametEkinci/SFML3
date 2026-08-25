@@ -144,6 +144,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="src\Bootstrap\EntityAssemblyCatalog.cpp" />
     <ClCompile Include="src\Bootstrap\WorldBootstrap.cpp" />
     <ClCompile Include="src\Bootstrap\TerrainCollisionBuilder.cpp" />
     <ClCompile Include="src\Application\ApplicationController.cpp" />
@@ -191,6 +192,7 @@
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp" />
     <ClCompile Include="src\Presentation\WorldSnapshotBuilder.cpp" />
     <ClCompile Include="src\Rendering\AsepriteAnimationValidation.cpp" />
+    <ClCompile Include="src\Rendering\AnimationSampling.cpp" />
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp" />
     <ClCompile Include="src\Rendering\EntityAnimationCatalog.cpp" />
     <ClCompile Include="src\Rendering\EntityVisualCatalog.cpp" />
@@ -198,11 +200,15 @@
     <ClCompile Include="src\Rendering\RenderQueue.cpp" />
     <ClCompile Include="src\Rendering\RampOcclusionComposer.cpp" />
     <ClCompile Include="src\Rendering\RampRenderBuilder.cpp" />
+    <ClCompile Include="src\Rendering\RampStencilPass.cpp" />
+    <ClCompile Include="src\Rendering\RenderCommandExecutor.cpp" />
     <ClCompile Include="src\Rendering\RenderScene.cpp" />
+    <ClCompile Include="src\Rendering\RenderSceneBuilder.cpp" />
     <ClCompile Include="src\Rendering\ShorelineFoamBuilder.cpp" />
     <ClCompile Include="src\Rendering\SpritePartition.cpp" />
     <ClCompile Include="src\Rendering\WorldCamera.cpp" />
     <ClCompile Include="src\Rendering\WorldRenderer.cpp" />
+    <ClCompile Include="src\Rendering\WorldTextureStore.cpp" />
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp" />
     <ClCompile Include="src\UI\Button.cpp" />
     <ClCompile Include="src\UI\ButtonVisual.cpp" />
@@ -227,12 +233,12 @@
     <ClCompile Include="src\UI\WorldUiInteraction.cpp" />
     <ClCompile Include="src\Utility\SimpleJson.cpp" />
     <ClCompile Include="src\World\EntityRegistry.cpp" />
-    <ClCompile Include="src\World\EntityArchetypeCatalog.cpp" />
     <ClCompile Include="src\World\GameWorld.cpp" />
     <ClCompile Include="src\World\TerrainCollisionMap.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Application\ApplicationController.hpp" />
+    <ClInclude Include="src\Bootstrap\EntityAssemblyCatalog.hpp" />
     <ClInclude Include="src\Bootstrap\WorldBootstrap.hpp" />
     <ClInclude Include="src\Bootstrap\TerrainCollisionBuilder.hpp" />
     <ClInclude Include="src\Application\ApplicationState.hpp" />
@@ -273,6 +279,7 @@
     <ClInclude Include="src\Entity\CollisionComponent.hpp" />
     <ClInclude Include="src\Entity\Collider.hpp" />
     <ClInclude Include="src\Entity\EntityFactory.hpp" />
+    <ClInclude Include="src\Entity\EntityAssemblyProfile.hpp" />
     <ClInclude Include="src\Entity\EntityKind.hpp" />
     <ClInclude Include="src\Entity\FacingComponent.hpp" />
     <ClInclude Include="src\Entity\HealthComponent.hpp" />
@@ -303,7 +310,9 @@
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp" />
     <ClInclude Include="src\Presentation\WorldSnapshot.hpp" />
     <ClInclude Include="src\Presentation\WorldSnapshotBuilder.hpp" />
+    <ClInclude Include="src\Presentation\WorldSnapshotRequest.hpp" />
     <ClInclude Include="src\Rendering\AsepriteAnimationValidation.hpp" />
+    <ClInclude Include="src\Rendering\AnimationSampling.hpp" />
     <ClInclude Include="src\Rendering\EntityAnimationCatalog.hpp" />
     <ClInclude Include="src\Rendering\EntityVisualCatalog.hpp" />
     <ClInclude Include="src\Rendering\EntityRenderPlanner.hpp" />
@@ -312,12 +321,15 @@
     <ClInclude Include="src\Rendering\RenderQueue.hpp" />
     <ClInclude Include="src\Rendering\RampOcclusionComposer.hpp" />
     <ClInclude Include="src\Rendering\RampRenderBuilder.hpp" />
+    <ClInclude Include="src\Rendering\RampStencilPass.hpp" />
+    <ClInclude Include="src\Rendering\RenderCommandExecutor.hpp" />
     <ClInclude Include="src\Rendering\RenderScene.hpp" />
     <ClInclude Include="src\Rendering\RenderSceneBuilder.hpp" />
     <ClInclude Include="src\Rendering\ShorelineFoamBuilder.hpp" />
     <ClInclude Include="src\Rendering\SpritePartition.hpp" />
     <ClInclude Include="src\Rendering\WorldCamera.hpp" />
     <ClInclude Include="src\Rendering\WorldRenderer.hpp" />
+    <ClInclude Include="src\Rendering\WorldTextureStore.hpp" />
     <ClInclude Include="src\Rendering\WorldDebugRenderer.hpp" />
     <ClInclude Include="src\UI\ButtonVisual.hpp" />
     <ClInclude Include="src\UI\EntityUiProfile.hpp" />
@@ -344,7 +356,6 @@
     <ClInclude Include="src\World\EntityId.hpp" />
     <ClInclude Include="src\World\RampId.hpp" />
     <ClInclude Include="src\World\WorldGeometry.hpp" />
-    <ClInclude Include="src\World\EntityArchetypeCatalog.hpp" />
     <ClInclude Include="src\World\EntityRegistry.hpp" />
     <ClInclude Include="src\World\GameWorld.hpp" />
     <ClInclude Include="src\World\TerrainCollisionMap.hpp" />

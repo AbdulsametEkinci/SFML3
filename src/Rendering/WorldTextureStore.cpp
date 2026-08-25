@@ -1,0 +1,90 @@
+#include "WorldTextureStore.hpp"
+
+#include <filesystem>
+#include <iostream>
+#include <set>
+
+namespace
+{
+std::set<int> collectRequiredTilesets(const Rendering::RenderScene& scene)
+{
+    std::set<int> result;
+    for (const Rendering::TerrainTileVisual& tile : scene.tiles)
+    {
+        result.insert(tile.tilesetUid);
+    }
+    for (const Rendering::EntityVisual& entity : scene.entities)
+    {
+        result.insert(entity.animation.idle.tilesetUid);
+        if (entity.animation.moving)
+        {
+            result.insert(entity.animation.moving->tilesetUid);
+        }
+        if (entity.animation.attacking)
+        {
+            result.insert(entity.animation.attacking->tilesetUid);
+        }
+        for (const Rendering::DirectionalAnimationClipVisual& directional :
+             entity.animation.directionalAttacks)
+        {
+            result.insert(directional.clip.tilesetUid);
+        }
+        for (const Rendering::PawnJobAnimationClipVisual& variant :
+             entity.animation.pawnIdleVariants)
+        {
+            result.insert(variant.clip.tilesetUid);
+        }
+    }
+    for (const Rendering::OnRampTileGroup& group : scene.onRampTileGroups)
+    {
+        for (const Rendering::TerrainTileVisual& tile : group.tiles)
+        {
+            result.insert(tile.tilesetUid);
+        }
+    }
+    return result;
+}
+}
+
+namespace Rendering
+{
+bool WorldTextureStore::loadRequiredTextures(const RenderScene& scene)
+{
+    m_textures.clear();
+    std::set<int> requiredTilesets = collectRequiredTilesets(scene);
+
+    for (const TilesetAsset& tileset : scene.tilesets)
+    {
+        if (requiredTilesets.find(tileset.uid) == requiredTilesets.end())
+        {
+            continue;
+        }
+
+        auto texture = std::make_unique<sf::Texture>();
+        if (!texture->loadFromFile(std::filesystem::path(tileset.path)))
+        {
+            std::cerr << "[WorldTextureStore] Texture could not be loaded: "
+                      << tileset.path << "\n";
+            m_textures.clear();
+            return false;
+        }
+        m_textures[tileset.uid] = std::move(texture);
+        requiredTilesets.erase(tileset.uid);
+    }
+
+    if (!requiredTilesets.empty())
+    {
+        std::cerr << "[WorldTextureStore] Missing tileset uid="
+                  << *requiredTilesets.begin() << "\n";
+        m_textures.clear();
+        return false;
+    }
+    return true;
+}
+
+const sf::Texture* WorldTextureStore::find(int tilesetUid) const
+{
+    const auto found = m_textures.find(tilesetUid);
+    return found != m_textures.end() ? found->second.get() : nullptr;
+}
+}

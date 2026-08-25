@@ -10,6 +10,26 @@
 
 namespace Gameplay
 {
+// Read-only values presented to one simulation tick. This contract belongs
+// only to the pipeline boundary; individual systems still receive the narrow
+// arguments they actually consume.
+struct SimulationFrameInput
+{
+    const ControlAssignments& controls;
+    const Input::InputSnapshot& input;
+    const IntentBuffer& externalIntents;
+    float dt = 0.0f;
+};
+
+// Mutable session-owned state that is not part of the world registry.
+// Keeping it separate from SimulationFrameInput makes read/write ownership
+// explicit without creating a universal SystemContext.
+struct SimulationSessionState
+{
+    SelectionState& selection;
+    BuildingPlacementState& buildingPlacement;
+};
+
 // Defines the authoritative order of one simulation frame.
 class SimulationPipeline
 {
@@ -17,12 +37,8 @@ public:
     void initialize(const World::GameWorld& world);
     void update(
         World::GameWorld& world,
-        const ControlAssignments& controls,
-        const Input::InputSnapshot& input,
-        const IntentBuffer& externalIntents,
-        SelectionState& selection,
-        BuildingPlacementState& buildingPlacement,
-        float dt);
+        const SimulationFrameInput& frame,
+        SimulationSessionState state);
 
 private:
     PlayerIntentSystem m_playerIntents;

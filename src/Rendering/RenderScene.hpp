@@ -1,6 +1,5 @@
 #pragma once
 
-#include "AsepriteAnimationValidation.hpp"
 #include "../Entity/EntityKind.hpp"
 #include "../Entity/FacingComponent.hpp"
 #include "../Entity/PawnComponent.hpp"
@@ -33,17 +32,6 @@ struct AnimationClipVisual
     float secondsPerFrame = 0.0f;
     std::vector<float> frameDurations;
 };
-
-[[nodiscard]] int animationFrameIndex(
-    const AnimationClipVisual& clip,
-    float elapsed);
-[[nodiscard]] sf::IntRect animationSourceRect(
-    sf::IntRect baseSourceRect,
-    const AnimationClipVisual& clip,
-    float elapsed);
-[[nodiscard]] AnimationClipVisual asepriteAnimationClip(
-    AsepriteAnimationId id,
-    int tilesetUid = -1);
 
 struct DirectionalAnimationClipVisual
 {

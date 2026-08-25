@@ -12,6 +12,19 @@ bool GameManager::initialize(const std::filesystem::path& mapPath)
     m_loaded = false;
     m_snapshot = {};
     m_worldUiInteraction.cancel();
+    if (!initializeRuntime(mapPath))
+    {
+        return false;
+    }
+
+    m_loaded = true;
+    rebuildSnapshot();
+    return true;
+}
+
+bool GameManager::initializeRuntime(
+    const std::filesystem::path& mapPath)
+{
     LdtkProjectSource projectSource;
     if (!LdtkProjectLoader{}.loadFromFile(
             mapPath.string(),
@@ -35,9 +48,7 @@ bool GameManager::initialize(const std::filesystem::path& mapPath)
     {
         return false;
     }
-    if (!m_session.initialize(
-            std::move(bootstrap.world),
-            std::move(bootstrap.terrainCollision)))
+    if (!m_session.initialize(std::move(bootstrap.world)))
     {
         return false;
     }
@@ -49,9 +60,6 @@ bool GameManager::initialize(const std::filesystem::path& mapPath)
     {
         return false;
     }
-
-    m_loaded = true;
-    rebuildSnapshot();
     return true;
 }
 
@@ -62,6 +70,14 @@ void GameManager::update(float dt, const Input::InputSnapshot& input)
         return;
     }
 
+    updateSession(dt, input);
+    rebuildSnapshot();
+}
+
+void GameManager::updateSession(
+    float dt,
+    const Input::InputSnapshot& input)
+{
     if (input.toggleDebugPressed)
     {
         m_showDebug = !m_showDebug;
@@ -69,26 +85,33 @@ void GameManager::update(float dt, const Input::InputSnapshot& input)
                   << (m_showDebug ? "on" : "off") << "\n";
     }
     m_session.update(dt, input);
-    rebuildSnapshot();
 }
 
 void GameManager::render(
     sf::RenderTarget& target,
     float presentationTime) const
 {
-    if (m_loaded)
+    if (!m_loaded)
     {
-        const World::GameWorld& world = m_session.world();
-        m_renderer.draw(target, m_snapshot.render, presentationTime);
-        m_worldUiRenderer.draw(target, m_snapshot.worldUi);
-        if (m_showDebug)
-        {
-            m_debugRenderer.draw(
-                target,
-                world.map(),
-                m_renderer.scene(),
-                m_snapshot.debug);
-        }
+        return;
+    }
+    drawPresentation(target, presentationTime);
+}
+
+void GameManager::drawPresentation(
+    sf::RenderTarget& target,
+    float presentationTime) const
+{
+    const World::GameWorld& world = m_session.world();
+    m_renderer.draw(target, m_snapshot.render, presentationTime);
+    m_worldUiRenderer.draw(target, m_snapshot.worldUi);
+    if (m_showDebug)
+    {
+        m_debugRenderer.draw(
+            target,
+            world.map(),
+            m_renderer.scene(),
+            m_snapshot.debug);
     }
 }
 
@@ -117,10 +140,36 @@ void GameManager::rebuildSnapshot()
 {
     m_snapshot = Presentation::WorldSnapshotBuilder{}.build(
         m_session.world(),
-        m_session.controlledEntity(Gameplay::ControlSlot::Primary),
-        m_session.selection().selectedEntity,
-        m_session.selection().pawnToolPaletteOpen,
-        m_session.buildingPlacement());
+        snapshotRequest());
+}
+
+Presentation::WorldSnapshotRequest GameManager::snapshotRequest() const
+{
+    Presentation::WorldSnapshotRequest request;
+    request.cameraTarget =
+        m_session.controlledEntity(Gameplay::ControlSlot::Primary);
+    request.selectedEntity = m_session.selection().selectedEntity;
+    request.pawnToolPaletteOpen =
+        m_session.selection().pawnToolPaletteOpen;
+
+    const Gameplay::BuildingPlacementState& placement =
+        m_session.buildingPlacement();
+    if (placement.phase ==
+        Gameplay::BuildingPlacementPhase::ChoosingBuilding)
+    {
+        request.buildingMenuOwner = placement.builder;
+    }
+    if (placement.isPositioning())
+    {
+        request.buildingPlacement =
+            Presentation::BuildingPlacementSnapshotInput{
+                buildingEntityKind(*placement.archetype),
+                placement.worldPosition,
+                placement.level,
+                placement.placementValid,
+            };
+    }
+    return request;
 }
 
 bool GameManager::worldPointerPressed(sf::Vector2f position)
@@ -156,37 +205,40 @@ bool GameManager::worldPointerReleased(sf::Vector2f position)
         return result.consumed;
     }
 
-    if (result.action->kind == UI::WorldUiActionKind::SelectEntity)
+    enqueueWorldUiAction(*result.action);
+    return true;
+}
+
+void GameManager::enqueueWorldUiAction(const UI::WorldUiAction& action)
+{
+    if (action.kind == UI::WorldUiActionKind::SelectEntity)
     {
         m_session.enqueue(
-            Gameplay::SelectEntityIntent{result.action->entity});
+            Gameplay::SelectEntityIntent{action.entity});
     }
-    else if (result.action->kind ==
-             UI::WorldUiActionKind::AssignPawnJob)
+    else if (action.kind == UI::WorldUiActionKind::AssignPawnJob)
     {
         m_session.enqueue(
             Gameplay::AssignPawnJobIntent{
-                result.action->entity,
-                result.action->pawnJob,
+                action.entity,
+                action.pawnJob,
             });
-        if (result.action->pawnJob == PawnJob::Builder)
+        if (action.pawnJob == PawnJob::Builder)
         {
             m_session.enqueue(
                 Gameplay::OpenBuildingCatalogIntent{
-                    result.action->entity,
+                    action.entity,
                 });
         }
     }
-    else if (result.action->kind ==
-             UI::WorldUiActionKind::ChooseBuilding)
+    else if (action.kind == UI::WorldUiActionKind::ChooseBuilding)
     {
         m_session.enqueue(
             Gameplay::ChooseBuildingIntent{
-                result.action->entity,
-                result.action->buildingArchetype,
+                action.entity,
+                action.buildingArchetype,
             });
     }
-    return true;
 }
 
 void GameManager::worldPointerMoved(sf::Vector2f position)

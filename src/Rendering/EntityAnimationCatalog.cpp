@@ -1,5 +1,6 @@
 #include "EntityAnimationCatalog.hpp"
 
+#include "AnimationSampling.hpp"
 #include "EntityVisualCatalog.hpp"
 
 #include <algorithm>

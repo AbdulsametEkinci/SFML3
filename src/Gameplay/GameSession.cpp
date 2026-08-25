@@ -4,21 +4,14 @@
 
 namespace Gameplay
 {
-bool GameSession::initialize(
-    MapRuntime map,
-    TerrainCollisionMap terrainCollision)
+bool GameSession::initialize(World::GameWorld world)
 {
     m_loaded = false;
     m_controls.clear();
     m_selection = {};
     m_buildingPlacement = {};
     m_pendingIntents.clear();
-    if (!m_world.initialize(
-            std::move(map),
-            std::move(terrainCollision)))
-    {
-        return false;
-    }
+    m_world = std::move(world);
 
     const EntityRegistry& entities = m_world.entities();
     m_controls.assign(
@@ -48,12 +41,16 @@ void GameSession::update(
 
     m_simulation.update(
         m_world,
-        m_controls,
-        input,
-        m_pendingIntents,
-        m_selection,
-        m_buildingPlacement,
-        dt);
+        {
+            m_controls,
+            input,
+            m_pendingIntents,
+            dt,
+        },
+        {
+            m_selection,
+            m_buildingPlacement,
+        });
     m_pendingIntents.clear();
 }
 

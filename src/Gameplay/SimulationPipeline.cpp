@@ -20,31 +20,27 @@ void SimulationPipeline::initialize(const World::GameWorld& world)
 
 void SimulationPipeline::update(
     World::GameWorld& world,
-    const ControlAssignments& controls,
-    const Input::InputSnapshot& input,
-    const IntentBuffer& externalIntents,
-    SelectionState& selection,
-    BuildingPlacementState& buildingPlacement,
-    float dt)
+    const SimulationFrameInput& frame,
+    SimulationSessionState state)
 {
-    if (dt <= 0.0f)
+    if (frame.dt <= 0.0f)
     {
         return;
     }
 
     EntityRegistry& entities = world.entities();
-    IntentBuffer intents = externalIntents;
+    IntentBuffer intents = frame.externalIntents;
     intents.reserve(intents.size() + entities.records().size() + 6);
-    m_playerIntents.collect(input, controls, intents);
-    m_aiIntents.collect(world, controls, dt, intents);
+    m_playerIntents.collect(frame.input, frame.controls, intents);
+    m_aiIntents.collect(world, frame.controls, frame.dt, intents);
 
     // This order is gameplay policy. Keep it visible here.
-    SelectionSystem{}.apply(intents, entities, selection);
-    PawnJobSystem{}.apply(intents, entities, selection);
+    SelectionSystem{}.apply(intents, entities, state.selection);
+    PawnJobSystem{}.apply(intents, entities, state.selection);
     BuildingPlacementSystem{}.apply(
         intents,
         world,
-        buildingPlacement);
+        state.buildingPlacement);
 
     // Placement may spawn a fully collidable entity. Build the immutable
     // physics view afterwards so the new building blocks this same frame.
@@ -56,8 +52,8 @@ void SimulationPipeline::update(
     actions.applyLevelOverrides(intents);
     actions.startAttacks(intents);
     BuildingSystem{entities}.completeNearby(intents);
-    MovementSystem{collisionWorld}.apply(intents, entities, dt);
-    ExternalMotionSystem{collisionWorld}.update(entities, dt);
-    EntityStateSystem{}.update(entities, dt);
+    MovementSystem{collisionWorld}.apply(intents, entities, frame.dt);
+    ExternalMotionSystem{collisionWorld}.update(entities, frame.dt);
+    EntityStateSystem{}.update(entities, frame.dt);
 }
 }

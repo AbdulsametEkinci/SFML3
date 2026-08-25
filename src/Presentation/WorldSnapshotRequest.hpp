@@ -1,0 +1,33 @@
+#pragma once
+
+#include "../Entity/EntityKind.hpp"
+#include "../World/EntityId.hpp"
+
+#include <SFML/System/Vector2.hpp>
+
+#include <optional>
+
+namespace Presentation
+{
+// Presentation-ready placement data. The snapshot builder deliberately does
+// not depend on Gameplay::BuildingPlacementState or its state machine.
+struct BuildingPlacementSnapshotInput
+{
+    EntityKind kind = EntityKind::Unknown;
+    sf::Vector2f position;
+    int level = 0;
+    bool canBuild = false;
+};
+
+// Crosses the application/presentation boundary once per simulation frame.
+// It contains only identities and already-decided presentation facts; no UI
+// widget and no mutable gameplay state is exposed through this contract.
+struct WorldSnapshotRequest
+{
+    EntityId cameraTarget;
+    EntityId selectedEntity;
+    bool pawnToolPaletteOpen = false;
+    EntityId buildingMenuOwner;
+    std::optional<BuildingPlacementSnapshotInput> buildingPlacement;
+};
+}

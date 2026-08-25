@@ -1,15 +1,11 @@
 #pragma once
 
-#include "RenderQueue.hpp"
+#include "RampStencilPass.hpp"
+#include "RenderCommandExecutor.hpp"
 #include "RenderScene.hpp"
+#include "WorldTextureStore.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
-#include <SFML/Graphics/Texture.hpp>
-
-#include <map>
-#include <memory>
-#include <string>
-#include <vector>
 
 namespace Rendering
 {
@@ -28,9 +24,9 @@ public:
     [[nodiscard]] const RenderScene& scene() const;
 
 private:
-    [[nodiscard]] const sf::Texture* findTexture(int tilesetUid) const;
-
     RenderScene m_scene;
-    std::map<int, std::unique_ptr<sf::Texture>> m_textures;
+    WorldTextureStore m_textures;
+    RampStencilPass m_rampStencilPass;
+    RenderCommandExecutor m_commandExecutor;
 };
 }

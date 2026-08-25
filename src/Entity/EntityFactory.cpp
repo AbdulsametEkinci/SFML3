@@ -1,51 +1,9 @@
 #include "EntityFactory.hpp"
 
-#include "../Gameplay/CombatProfileCatalog.hpp"
-#include "../Gameplay/MovementProfileCatalog.hpp"
-#include "../Physics/CollisionProfileCatalog.hpp"
-#include "../World/EntityArchetypeCatalog.hpp"
-
 #include <utility>
 
 namespace
 {
-void applyCatalogDefaults(BaseEntity& entity, EntityKind kind)
-{
-    if (const Gameplay::MovementProfile* movement =
-            Gameplay::movementProfile(kind))
-    {
-        entity.motion().emplace(movement->speed);
-    }
-    if (const AttackProfile* combat = Gameplay::combatProfile(kind))
-    {
-        entity.attack() = AttackComponent{*combat};
-    }
-
-    const World::EntityArchetypeDefinition& archetype =
-        World::entityArchetype(kind);
-    if (archetype.health)
-    {
-        entity.health().emplace(archetype.health->maximum);
-    }
-    if (archetype.building)
-    {
-        entity.building().emplace(*archetype.building);
-    }
-    if (archetype.pawn)
-    {
-        entity.pawn().emplace();
-    }
-}
-
-void applyDefaultCollider(BaseEntity& entity, EntityKind kind)
-{
-    if (const Physics::CollisionProfile* collider =
-            Physics::collisionProfile(kind))
-    {
-        entity.collision().ellipse = collider->ellipse;
-    }
-}
-
 template <typename TSpawn>
 void applyInteractionArea(BaseEntity& entity, const TSpawn& spawn)
 {
@@ -62,15 +20,47 @@ void applyInteractionArea(BaseEntity& entity, const TSpawn& spawn)
     }
     entity.interaction() = std::move(area);
 }
+
+void applyProfile(
+    BaseEntity& entity,
+    const EntityAssemblyProfile& profile)
+{
+    if (profile.movementSpeed)
+    {
+        entity.motion().emplace(*profile.movementSpeed);
+    }
+    if (profile.attack)
+    {
+        entity.attack() = AttackComponent{*profile.attack};
+    }
+    if (profile.health)
+    {
+        entity.health().emplace(profile.health->maximum);
+    }
+    if (profile.building)
+    {
+        entity.building().emplace(*profile.building);
+    }
+    if (profile.pawn)
+    {
+        entity.pawn().emplace();
+    }
+}
 }
 
 std::unique_ptr<BaseEntity> EntityFactory::createEntity(
-    const EntitySpawn& spawn)
+    const EntitySpawn& spawn,
+    const EntityAssemblyProfile& profile)
 {
+    if (spawn.kind != profile.kind)
+    {
+        return nullptr;
+    }
+
     auto entity = std::make_unique<BaseEntity>(spawn.kind);
     entity->transform().position = spawn.position;
     entity->level().current = spawn.currentLevel;
-    applyCatalogDefaults(*entity, spawn.kind);
+    applyProfile(*entity, profile);
 
     if (!spawn.collisionCells.empty())
     {
@@ -82,10 +72,11 @@ std::unique_ptr<BaseEntity> EntityFactory::createEntity(
         }
         entity->collision().tileMask = std::move(collider);
     }
-    else
+    else if (profile.defaultEllipse)
     {
-        applyDefaultCollider(*entity, spawn.kind);
+        entity->collision().ellipse = *profile.defaultEllipse;
     }
+
     applyInteractionArea(*entity, spawn);
     return entity;
 }

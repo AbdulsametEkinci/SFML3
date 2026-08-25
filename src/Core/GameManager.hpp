@@ -3,6 +3,7 @@
 #include "../Gameplay/GameSession.hpp"
 #include "../Input/InputSnapshot.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
+#include "../Presentation/WorldSnapshotRequest.hpp"
 #include "../Rendering/RenderScene.hpp"
 #include "../Rendering/WorldDebugRenderer.hpp"
 #include "../Rendering/WorldRenderer.hpp"
@@ -35,7 +36,16 @@ public:
     [[nodiscard]] const Presentation::CameraTarget& cameraTarget() const;
 
 private:
+    [[nodiscard]] bool initializeRuntime(
+        const std::filesystem::path& mapPath);
+    void updateSession(float dt, const Input::InputSnapshot& input);
+    void enqueueWorldUiAction(const UI::WorldUiAction& action);
+    [[nodiscard]] Presentation::WorldSnapshotRequest
+    snapshotRequest() const;
     void rebuildSnapshot();
+    void drawPresentation(
+        sf::RenderTarget& target,
+        float presentationTime) const;
 
     Gameplay::GameSession m_session;
     Rendering::WorldRenderer m_renderer;
