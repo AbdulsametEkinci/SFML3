@@ -26,13 +26,13 @@ const EntityVisual* RenderScene::resolveEntityVisual(
     }
 
     const auto prototype = std::find_if(
-        entities.begin(),
-        entities.end(),
+        entityPrototypes.begin(),
+        entityPrototypes.end(),
         [fallbackKind](const EntityVisual& visual)
         {
             return visual.kind == fallbackKind;
         });
-    return prototype != entities.end() ? &*prototype : nullptr;
+    return prototype != entityPrototypes.end() ? &*prototype : nullptr;
 }
 
 const RenderRampGeometry* RenderScene::findRamp(RampId rampId) const

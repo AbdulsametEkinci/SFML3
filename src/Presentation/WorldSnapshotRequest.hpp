@@ -3,6 +3,7 @@
 #include "../Entity/EntityKind.hpp"
 #include "../World/EntityId.hpp"
 
+#include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 
 #include <optional>
@@ -16,6 +17,8 @@ struct BuildingPlacementSnapshotInput
     EntityKind kind = EntityKind::Unknown;
     sf::Vector2f position;
     int level = 0;
+    sf::FloatRect placementBoundsFromPivot;
+    int gridSize = 0;
     bool canBuild = false;
 };
 

@@ -66,8 +66,7 @@ WorldSnapshot WorldSnapshotBuilder::build(
         {
             uiState.building = WorldUiBuildingState{
                 building->isConstructed(),
-                building->footprint(),
-                building->placementCursorHeight(),
+                building->placementBounds(),
             };
         }
         if (entity.pawn())
@@ -116,6 +115,8 @@ WorldSnapshot WorldSnapshotBuilder::build(
             BuildingPlacementPreviewState{
                 placement.kind,
                 placement.position,
+                placement.placementBoundsFromPivot,
+                placement.gridSize,
                 placement.canBuild,
             };
     }

@@ -62,15 +62,15 @@ void BuildingSystem::apply(const BuildIntent& intent) const
             continue;
         }
 
-        const sf::FloatRect worldFootprint{
+        const sf::FloatRect worldPlacementBounds{
             record.entity->transform().position +
-                building->footprint().position,
-            building->footprint().size,
+                building->placementBounds().position,
+            building->placementBounds().size,
         };
         const float allowedDistance = building->interactionDistance();
         if (squaredDistanceToRect(
                 builder->transform().position,
-                worldFootprint) <= allowedDistance * allowedDistance)
+                worldPlacementBounds) <= allowedDistance * allowedDistance)
         {
             building->completeConstruction();
             std::cout << "[Building] Constructed entity="

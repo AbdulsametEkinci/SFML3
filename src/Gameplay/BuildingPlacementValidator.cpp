@@ -1,12 +1,13 @@
 #include "BuildingPlacementValidator.hpp"
 
+#include "BuildingPlacementState.hpp"
+
 #include "../Physics/CollisionGeometryQueries.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
-#include <vector>
 
 namespace
 {
@@ -27,41 +28,34 @@ bool rectanglesOverlap(
 }
 
 sf::FloatRect translated(
-    const sf::FloatRect& local,
+    const sf::FloatRect& localBounds,
     sf::Vector2f position)
 {
-    return {local.position + position, local.size};
-}
-
-sf::FloatRect translated(
-    const EntityAreaCell& cell,
-    sf::Vector2f position)
-{
-    return {position + cell.localPosition, cell.size};
+    return {position + localBounds.position, localBounds.size};
 }
 
 bool isOnWalkableTerrain(
     const TerrainCollisionMap& terrain,
-    const sf::FloatRect& footprint,
+    const sf::FloatRect& area,
     int levelIndex)
 {
     const TerrainCollisionGrid* level = terrain.findLevel(levelIndex);
     if (!level || level->gridSize <= 0 ||
-        footprint.size.x <= 0.0f || footprint.size.y <= 0.0f)
+        area.size.x <= 0.0f || area.size.y <= 0.0f)
     {
         return false;
     }
 
     const float gridSize = static_cast<float>(level->gridSize);
     const int firstX = static_cast<int>(std::floor(
-        footprint.position.x / gridSize));
+        area.position.x / gridSize));
     const int firstY = static_cast<int>(std::floor(
-        footprint.position.y / gridSize));
+        area.position.y / gridSize));
     const int lastX = static_cast<int>(std::floor(
-        (footprint.position.x + footprint.size.x - placementEpsilon) /
+        (area.position.x + area.size.x - placementEpsilon) /
         gridSize));
     const int lastY = static_cast<int>(std::floor(
-        (footprint.position.y + footprint.size.y - placementEpsilon) /
+        (area.position.y + area.size.y - placementEpsilon) /
         gridSize));
 
     for (int y = firstY; y <= lastY; ++y)
@@ -75,6 +69,18 @@ bool isOnWalkableTerrain(
         }
     }
     return true;
+}
+
+bool isAlignedToPlacementGrid(sf::Vector2f position)
+{
+    constexpr float gridSize =
+        static_cast<float>(Gameplay::buildingPlacementGridSize);
+    const sf::Vector2f snapped{
+        std::round(position.x / gridSize) * gridSize,
+        std::round(position.y / gridSize) * gridSize,
+    };
+    return std::abs(position.x - snapped.x) <= placementEpsilon &&
+           std::abs(position.y - snapped.y) <= placementEpsilon;
 }
 
 sf::FloatRect rampBounds(const RampTraversalGeometry& ramp)
@@ -158,33 +164,22 @@ bool BuildingPlacementValidator::isPlacementValid(
 {
     const EntityAssemblyProfile* profile =
         world.entityProfile(buildingKind);
-    const EntityPrefabGeometry* geometry =
-        world.prefabGeometry(buildingKind);
-    if (!profile || !profile->building || !geometry ||
-        geometry->collisionCells.empty() ||
-        geometry->interactionCells.empty())
+    if (!profile || !profile->building ||
+        !isAlignedToPlacementGrid(position))
     {
         return false;
     }
 
-    const sf::FloatRect footprint = translated(
-        profile->building->footprint,
+    const sf::FloatRect placementBounds = translated(
+        profile->building->placementBounds,
         position);
     if (!isOnWalkableTerrain(
             world.terrainCollision(),
-            footprint,
+            placementBounds,
             level) ||
-        overlapsRamp(world.map(), footprint, level))
+        overlapsRamp(world.map(), placementBounds, level))
     {
         return false;
-    }
-
-    std::vector<sf::FloatRect> occupiedAreas;
-    occupiedAreas.reserve(geometry->collisionCells.size() + 1);
-    occupiedAreas.push_back(footprint);
-    for (const EntityAreaCell& cell : geometry->collisionCells)
-    {
-        occupiedAreas.push_back(translated(cell, position));
     }
 
     for (const EntityRegistry::Record& record : world.entities().records())
@@ -195,9 +190,9 @@ bool BuildingPlacementValidator::isPlacementValid(
         }
         if (record.entity->building() &&
             rectanglesOverlap(
-                footprint,
+                placementBounds,
                 translated(
-                    record.entity->building()->footprint(),
+                    record.entity->building()->placementBounds(),
                     record.entity->transform().position)))
         {
             return false;
@@ -207,15 +202,12 @@ bool BuildingPlacementValidator::isPlacementValid(
         {
             continue;
         }
-        for (const sf::FloatRect& occupied : occupiedAreas)
+        if (colliderOverlaps(
+                collision,
+                record.entity->transform().position,
+                placementBounds))
         {
-            if (colliderOverlaps(
-                    collision,
-                    record.entity->transform().position,
-                    occupied))
-            {
-                return false;
-            }
+            return false;
         }
     }
     return true;

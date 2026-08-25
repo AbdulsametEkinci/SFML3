@@ -49,8 +49,7 @@ struct RenderSnapshot
 struct WorldUiBuildingState
 {
     bool constructed = true;
-    sf::FloatRect footprint;
-    float placementCursorHeight = 0.0f;
+    sf::FloatRect placementBounds;
 };
 
 struct WorldUiEntityState
@@ -70,6 +69,8 @@ struct BuildingPlacementPreviewState
 {
     EntityKind kind = EntityKind::Unknown;
     sf::Vector2f position;
+    sf::FloatRect placementBoundsFromPivot;
+    int gridSize = 0;
     bool canBuild = true;
 };
 

@@ -9,6 +9,8 @@
 
 namespace Gameplay
 {
+inline constexpr int buildingPlacementGridSize = 8;
+
 enum class BuildingPlacementPhase
 {
     Inactive,

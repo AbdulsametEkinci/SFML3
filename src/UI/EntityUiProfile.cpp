@@ -33,12 +33,6 @@ const UI::EntityUiProfile castleWorldUi{
     },
     UI::WorldPlacementCursorElementProfile{
         UI::SkinId::Cursor04,
-        {{
-            {-160.0f, -32.0f},
-            {128.0f, -32.0f},
-            {-160.0f, 64.0f},
-            {128.0f, 64.0f},
-        }},
     },
 };
 
@@ -56,12 +50,6 @@ const UI::EntityUiProfile barrackWorldUi{
     },
     UI::WorldPlacementCursorElementProfile{
         UI::SkinId::Cursor04,
-        {{
-            {-96.0f, -32.0f},
-            {64.0f, -32.0f},
-            {-96.0f, 48.0f},
-            {64.0f, 48.0f},
-        }},
     },
 };
 
@@ -70,12 +58,6 @@ const UI::EntityUiProfile houseWorldUi{
     {},
     UI::WorldPlacementCursorElementProfile{
         UI::SkinId::Cursor04,
-        {{
-            {-64.0f, -16.0f},
-            {32.0f, -16.0f},
-            {-64.0f, 48.0f},
-            {32.0f, 48.0f},
-        }},
     },
 };
 

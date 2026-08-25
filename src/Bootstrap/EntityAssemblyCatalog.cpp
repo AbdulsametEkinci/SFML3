@@ -41,9 +41,8 @@ void applyRuntimeDefinition(EntityAssemblyProfile& profile)
     case EntityKind::Castle:
         profile.health = HealthComponentDefinition{100.0f};
         profile.building = BuildingComponentDefinition{
-            // Castle pivot is local (160, 160). The placement footprint spans
-            // local x=[0, 320] and y=[160, 224].
-            {{-160.0f, 0.0f}, {320.0f, 64.0f}},
+            // Cursor04 outer frame: local x=[-160, 160], y=[-64, 64].
+            {{-160.0f, -64.0f}, {320.0f, 128.0f}},
             64.0f,
             0.3f,
             true,
@@ -52,8 +51,8 @@ void applyRuntimeDefinition(EntityAssemblyProfile& profile)
     case EntityKind::Barrack:
         profile.health = HealthComponentDefinition{100.0f};
         profile.building = BuildingComponentDefinition{
-            // Barrack pivot is local (96, 160).
-            {{-96.0f, 0.0f}, {192.0f, 64.0f}},
+            // Cursor04 outer frame: local x=[-96, 96], y=[-64, 48].
+            {{-96.0f, -64.0f}, {192.0f, 112.0f}},
             64.0f,
             0.3f,
             true,
@@ -65,7 +64,8 @@ void applyRuntimeDefinition(EntityAssemblyProfile& profile)
     case EntityKind::House:
         profile.health = HealthComponentDefinition{100.0f};
         profile.building = BuildingComponentDefinition{
-            {{-64.0f, 0.0f}, {128.0f, 64.0f}},
+            // Cursor04 outer frame: local x=[-64, 64], y=[-48, 48].
+            {{-64.0f, -48.0f}, {128.0f, 96.0f}},
             64.0f,
             0.3f,
             true,

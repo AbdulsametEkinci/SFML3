@@ -35,7 +35,6 @@ struct WorldProgressBarElementProfile
 struct WorldPlacementCursorElementProfile
 {
     SkinId skin = SkinId::Cursor04;
-    std::array<sf::Vector2f, 4> anchorsFromEntityPivot;
 };
 
 struct PawnBuildingChoiceProfile

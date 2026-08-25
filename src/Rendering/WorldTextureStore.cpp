@@ -6,6 +6,31 @@
 
 namespace
 {
+void collectEntityTilesets(
+    const Rendering::EntityVisual& entity,
+    std::set<int>& result)
+{
+    result.insert(entity.animation.idle.tilesetUid);
+    if (entity.animation.moving)
+    {
+        result.insert(entity.animation.moving->tilesetUid);
+    }
+    if (entity.animation.attacking)
+    {
+        result.insert(entity.animation.attacking->tilesetUid);
+    }
+    for (const Rendering::DirectionalAnimationClipVisual& directional :
+         entity.animation.directionalAttacks)
+    {
+        result.insert(directional.clip.tilesetUid);
+    }
+    for (const Rendering::PawnJobAnimationClipVisual& variant :
+         entity.animation.pawnIdleVariants)
+    {
+        result.insert(variant.clip.tilesetUid);
+    }
+}
+
 std::set<int> collectRequiredTilesets(const Rendering::RenderScene& scene)
 {
     std::set<int> result;
@@ -13,27 +38,14 @@ std::set<int> collectRequiredTilesets(const Rendering::RenderScene& scene)
     {
         result.insert(tile.tilesetUid);
     }
+    for (const Rendering::EntityVisual& prototype :
+         scene.entityPrototypes)
+    {
+        collectEntityTilesets(prototype, result);
+    }
     for (const Rendering::EntityVisual& entity : scene.entities)
     {
-        result.insert(entity.animation.idle.tilesetUid);
-        if (entity.animation.moving)
-        {
-            result.insert(entity.animation.moving->tilesetUid);
-        }
-        if (entity.animation.attacking)
-        {
-            result.insert(entity.animation.attacking->tilesetUid);
-        }
-        for (const Rendering::DirectionalAnimationClipVisual& directional :
-             entity.animation.directionalAttacks)
-        {
-            result.insert(directional.clip.tilesetUid);
-        }
-        for (const Rendering::PawnJobAnimationClipVisual& variant :
-             entity.animation.pawnIdleVariants)
-        {
-            result.insert(variant.clip.tilesetUid);
-        }
+        collectEntityTilesets(entity, result);
     }
     for (const Rendering::OnRampTileGroup& group : scene.onRampTileGroups)
     {

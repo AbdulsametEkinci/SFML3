@@ -110,6 +110,10 @@ struct RenderScene
     int pixelHeight = 0;
     std::vector<TilesetAsset> tilesets;
     std::vector<TerrainTileVisual> tiles;
+    // Instance-independent visuals authored in LDtk entity definitions.
+    // Runtime-spawned entities resolve these without requiring a dummy level
+    // instance of the same kind.
+    std::vector<EntityVisual> entityPrototypes;
     std::vector<EntityVisual> entities;
     std::vector<RenderRampGeometry> ramps;
     std::vector<OnRampTileGroup> onRampTileGroups;

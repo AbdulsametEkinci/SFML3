@@ -2,7 +2,44 @@
 
 #include "EntityUiProfile.hpp"
 
+#include <SFML/Graphics/VertexArray.hpp>
+
+#include <cmath>
 #include <filesystem>
+
+namespace
+{
+constexpr sf::Color placementGridColor{255, 255, 255, 72};
+
+void drawPlacementGrid(sf::RenderTarget& target, int gridSizePixels)
+{
+    if (gridSizePixels <= 0)
+    {
+        return;
+    }
+
+    const float gridSize = static_cast<float>(gridSizePixels);
+    const sf::View& view = target.getView();
+    const sf::Vector2f halfSize = view.getSize() * 0.5f;
+    const sf::Vector2f topLeft = view.getCenter() - halfSize;
+    const sf::Vector2f bottomRight = view.getCenter() + halfSize;
+    const float firstX = std::floor(topLeft.x / gridSize) * gridSize;
+    const float firstY = std::floor(topLeft.y / gridSize) * gridSize;
+
+    sf::VertexArray lines(sf::PrimitiveType::Lines);
+    for (float x = firstX; x <= bottomRight.x; x += gridSize)
+    {
+        lines.append(sf::Vertex{{x, topLeft.y}, placementGridColor});
+        lines.append(sf::Vertex{{x, bottomRight.y}, placementGridColor});
+    }
+    for (float y = firstY; y <= bottomRight.y; y += gridSize)
+    {
+        lines.append(sf::Vertex{{topLeft.x, y}, placementGridColor});
+        lines.append(sf::Vertex{{bottomRight.x, y}, placementGridColor});
+    }
+    target.draw(lines);
+}
+}
 
 namespace UI
 {
@@ -29,6 +66,13 @@ void WorldUiRenderer::draw(
     sf::RenderTarget& target,
     const Presentation::WorldUiViewModel& viewModel) const
 {
+    if (viewModel.buildingPlacement)
+    {
+        drawPlacementGrid(
+            target,
+            viewModel.buildingPlacement->gridSize);
+    }
+
     for (const Presentation::WorldUiEntityState& actor :
          viewModel.entities)
     {
@@ -179,13 +223,27 @@ void WorldUiRenderer::draw(
     }
 
     PlacementCursorWidget widget;
-    for (std::size_t index = 0; index < widget.anchors.size(); ++index)
-    {
-        widget.anchors[index] =
-            viewModel.buildingPlacement->position +
-            previewProfile.placementCursor
-                ->anchorsFromEntityPivot[index];
-    }
+    const sf::FloatRect localBounds =
+        viewModel.buildingPlacement->placementBoundsFromPivot;
+    const sf::Vector2f topLeft =
+        viewModel.buildingPlacement->position + localBounds.position;
+    const float right = topLeft.x + localBounds.size.x;
+    const float bottom = topLeft.y + localBounds.size.y;
+    const float topCursorAnchorY =
+        topLeft.y +
+        static_cast<float>(cursor.skin->topLeft.size.y);
+    widget.anchors = {{
+        {topLeft.x, topCursorAnchorY},
+        {
+            right - static_cast<float>(cursor.skin->topRight.size.x),
+            topCursorAnchorY,
+        },
+        {topLeft.x, bottom},
+        {
+            right - static_cast<float>(cursor.skin->bottomRight.size.x),
+            bottom,
+        },
+    }};
     widget.color = viewModel.buildingPlacement->canBuild
                        ? sf::Color::White
                        : sf::Color(235, 72, 72);

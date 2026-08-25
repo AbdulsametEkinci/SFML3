@@ -161,11 +161,21 @@ Presentation::WorldSnapshotRequest GameManager::snapshotRequest() const
     }
     if (placement.isPositioning())
     {
+        const EntityKind kind =
+            buildingEntityKind(*placement.archetype);
+        const EntityAssemblyProfile* profile =
+            m_session.world().entityProfile(kind);
+        if (!profile || !profile->building)
+        {
+            return request;
+        }
         request.buildingPlacement =
             Presentation::BuildingPlacementSnapshotInput{
-                buildingEntityKind(*placement.archetype),
+                kind,
                 placement.worldPosition,
                 placement.level,
+                profile->building->placementBounds,
+                Gameplay::buildingPlacementGridSize,
                 placement.placementValid,
             };
     }

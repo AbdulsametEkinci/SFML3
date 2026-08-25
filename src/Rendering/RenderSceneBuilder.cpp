@@ -119,9 +119,8 @@ std::map<int, int> readEntityDefinitionTilesets(const SimpleJson::Value& root)
     return result;
 }
 
-sf::IntRect readEntitySourceRect(const SimpleJson::Value& entity)
+sf::IntRect readTileSourceRect(const SimpleJson::Value& tile)
 {
-    const SimpleJson::Value& tile = entity.get("__tile");
     if (!tile.isObject())
     {
         return {};
@@ -130,6 +129,116 @@ sf::IntRect readEntitySourceRect(const SimpleJson::Value& entity)
     return {
         {tile.get("x").asInt(), tile.get("y").asInt()},
         {tile.get("w").asInt(), tile.get("h").asInt()},
+    };
+}
+
+sf::IntRect readEntitySourceRect(const SimpleJson::Value& entity)
+{
+    return readTileSourceRect(entity.get("__tile"));
+}
+
+void ensureAnimationAsset(
+    Rendering::RenderScene& scene,
+    const LdtkProjectSource& source,
+    const Rendering::AlternateAnimationAsset* animation)
+{
+    if (!animation ||
+        std::any_of(
+            scene.tilesets.begin(),
+            scene.tilesets.end(),
+            [animation](const Rendering::TilesetAsset& asset)
+            {
+                return asset.identifier == animation->identifier;
+            }))
+    {
+        return;
+    }
+
+    const Rendering::AsepriteAnimationMetadata* metadata =
+        Rendering::asepriteAnimationMetadata(animation->animationId);
+    if (!metadata)
+    {
+        return;
+    }
+
+    scene.tilesets.push_back(
+        {
+            animation->tilesetUid,
+            animation->identifier,
+            source.resolveAssetPath(metadata->exportPath).string(),
+            metadata->exportSize,
+        });
+}
+
+void ensureEntityAnimationAssets(
+    EntityKind kind,
+    Rendering::RenderScene& scene,
+    const LdtkProjectSource& source)
+{
+    const Rendering::EntityAnimationDefinition& definition =
+        Rendering::entityAnimationDefinition(kind);
+    ensureAnimationAsset(scene, source, definition.moving);
+    ensureAnimationAsset(scene, source, definition.attacking);
+    for (const Rendering::DirectionalAnimationAsset& directional :
+         definition.directionalAttacks)
+    {
+        ensureAnimationAsset(scene, source, directional.animation);
+    }
+    for (const Rendering::PawnJobAnimationAsset& variant :
+         definition.pawnIdleVariants)
+    {
+        ensureAnimationAsset(scene, source, variant.animation);
+    }
+}
+
+sf::Vector2i tilesetPixelSize(
+    const Rendering::RenderScene& scene,
+    int tilesetUid)
+{
+    const auto found = std::find_if(
+        scene.tilesets.begin(),
+        scene.tilesets.end(),
+        [tilesetUid](const Rendering::TilesetAsset& asset)
+        {
+            return asset.uid == tilesetUid;
+        });
+    return found != scene.tilesets.end()
+               ? found->pixelSize
+               : sf::Vector2i{};
+}
+
+Rendering::EntityVisual buildEntityVisual(
+    EntityId entityId,
+    EntityKind kind,
+    int tilesetUid,
+    sf::IntRect authoredSourceRect,
+    sf::Vector2f authoredDisplaySize,
+    sf::Vector2f authoredPivot,
+    std::size_t stableOrder,
+    Rendering::RenderScene& scene,
+    const LdtkProjectSource& source)
+{
+    ensureEntityAnimationAssets(kind, scene, source);
+    const Rendering::EntityVisualLayout layout =
+        Rendering::buildEntityVisualLayout(
+            kind,
+            authoredSourceRect,
+            authoredDisplaySize,
+            authoredPivot,
+            tilesetPixelSize(scene, tilesetUid));
+    return {
+        entityId,
+        kind,
+        tilesetUid,
+        layout.frameSourceRect,
+        layout.displaySize,
+        layout.pivot,
+        layout.partitionRect,
+        stableOrder,
+        Rendering::buildEntityAnimationVisual(
+            kind,
+            tilesetUid,
+            scene.tilesets),
     };
 }
 
@@ -437,6 +546,53 @@ bool RenderSceneBuilder::build(
         outScene.ramps,
         outScene.onRampTileGroups);
 
+    const SimpleJson::Value::Array& entityDefinitions =
+        root.get("defs").get("entities").asArray();
+    outScene.entityPrototypes.reserve(entityDefinitions.size());
+    std::size_t prototypeOrder = 0;
+    for (const SimpleJson::Value& definition : entityDefinitions)
+    {
+        const EntityKind kind =
+            LdtkEntitySemantics::kindFromIdentifier(
+                definition.get("identifier").asStringOr(""));
+        if (kind == EntityKind::Unknown)
+        {
+            continue;
+        }
+
+        const SimpleJson::Value& tile = definition.get("tileRect");
+        const sf::IntRect sourceRect = readTileSourceRect(tile);
+        if (sourceRect.size.x <= 0 || sourceRect.size.y <= 0)
+        {
+            continue;
+        }
+
+        const int tilesetUid = tile.get("tilesetUid").asInt(
+            definition.get("tilesetId").asInt(-1));
+        const sf::Vector2f displaySize{
+            static_cast<float>(
+                definition.get("width").asInt(sourceRect.size.x)),
+            static_cast<float>(
+                definition.get("height").asInt(sourceRect.size.y)),
+        };
+        const sf::Vector2f pivot{
+            static_cast<float>(definition.get("pivotX").asDouble(0.0)),
+            static_cast<float>(definition.get("pivotY").asDouble(0.0)),
+        };
+
+        outScene.entityPrototypes.push_back(
+            buildEntityVisual(
+                {},
+                kind,
+                tilesetUid,
+                sourceRect,
+                displaySize,
+                pivot,
+                prototypeOrder++,
+                outScene,
+                source));
+    }
+
     const std::map<int, int> entityTilesets =
         readEntityDefinitionTilesets(root);
     std::size_t entityOrder = 0;
@@ -474,64 +630,6 @@ bool RenderSceneBuilder::build(
                 fallback != entityTilesets.end()
                     ? fallback->second
                     : -1);
-            const auto tileset = std::find_if(
-                outScene.tilesets.begin(),
-                outScene.tilesets.end(),
-                [tilesetUid](const TilesetAsset& asset)
-                {
-                    return asset.uid == tilesetUid;
-                });
-            const sf::Vector2i textureSize =
-                tileset != outScene.tilesets.end()
-                    ? tileset->pixelSize
-                    : sf::Vector2i{};
-            const EntityAnimationDefinition& animationDefinition =
-                entityAnimationDefinition(kind);
-            const auto ensureAnimationAsset =
-                [&outScene, &source](
-                    const AlternateAnimationAsset* animation)
-            {
-                if (!animation ||
-                    std::any_of(
-                        outScene.tilesets.begin(),
-                        outScene.tilesets.end(),
-                        [animation](const TilesetAsset& asset)
-                        {
-                            return asset.identifier ==
-                                   animation->identifier;
-                        }))
-                {
-                    return;
-                }
-
-                const AsepriteAnimationMetadata* metadata =
-                    asepriteAnimationMetadata(animation->animationId);
-                if (!metadata)
-                {
-                    return;
-                }
-
-                outScene.tilesets.push_back(
-                    {
-                        animation->tilesetUid,
-                        animation->identifier,
-                        source.resolveAssetPath(metadata->exportPath).string(),
-                        metadata->exportSize,
-                    });
-            };
-            ensureAnimationAsset(animationDefinition.moving);
-            ensureAnimationAsset(animationDefinition.attacking);
-            for (const DirectionalAnimationAsset& directional :
-                 animationDefinition.directionalAttacks)
-            {
-                ensureAnimationAsset(directional.animation);
-            }
-            for (const PawnJobAnimationAsset& variant :
-                 animationDefinition.pawnIdleVariants)
-            {
-                ensureAnimationAsset(variant.animation);
-            }
-
             const sf::Vector2f authoredDisplaySize{
                 static_cast<float>(
                     entity.get("width").asInt(sourceRect.size.x)),
@@ -540,32 +638,22 @@ bool RenderSceneBuilder::build(
             };
             const sf::Vector2f authoredPivot =
                 readVector(entity.get("__pivot"));
-            const EntityVisualLayout layout = buildEntityVisualLayout(
-                kind,
-                sourceRect,
-                authoredDisplaySize,
-                authoredPivot,
-                textureSize);
-
             outScene.entities.push_back(
-                {
+                buildEntityVisual(
                     entityId,
                     kind,
                     tilesetUid,
-                    layout.frameSourceRect,
-                    layout.displaySize,
-                    layout.pivot,
-                    layout.partitionRect,
+                    sourceRect,
+                    authoredDisplaySize,
+                    authoredPivot,
                     entityOrder++,
-                    buildEntityAnimationVisual(
-                        kind,
-                        tilesetUid,
-                        outScene.tilesets),
-                });
+                    outScene,
+                    source));
         }
     }
 
     std::cout << "[RenderSceneBuilder] tiles=" << outScene.tiles.size()
+              << " prototypes=" << outScene.entityPrototypes.size()
               << " entities=" << outScene.entities.size()
               << " onRampGroups=" << outScene.onRampTileGroups.size()
               << "\n";

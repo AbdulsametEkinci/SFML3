@@ -1,5 +1,20 @@
 #include "BuildingPlacementSystem.hpp"
 
+#include <cmath>
+
+namespace
+{
+sf::Vector2f snapToPlacementGrid(sf::Vector2f position)
+{
+    constexpr float gridSize =
+        static_cast<float>(Gameplay::buildingPlacementGridSize);
+    return {
+        std::round(position.x / gridSize) * gridSize,
+        std::round(position.y / gridSize) * gridSize,
+    };
+}
+}
+
 namespace Gameplay
 {
 void BuildingPlacementSystem::apply(
@@ -43,7 +58,8 @@ void BuildingPlacementSystem::apply(
             state.phase = BuildingPlacementPhase::ChoosingBuilding;
             state.builder = open->builder;
             state.archetype.reset();
-            state.worldPosition = builder->transform().position;
+            state.worldPosition = snapToPlacementGrid(
+                builder->transform().position);
             state.level = builder->level().current;
             state.placementValid = false;
             continue;
@@ -67,7 +83,8 @@ void BuildingPlacementSystem::apply(
             }
             state.phase = BuildingPlacementPhase::Positioning;
             state.archetype = choose->archetype;
-            state.worldPosition = builder->transform().position;
+            state.worldPosition = snapToPlacementGrid(
+                builder->transform().position);
             state.level = builder->level().current;
             state.placementValid = m_validator.isPlacementValid(
                 world,
@@ -82,7 +99,8 @@ void BuildingPlacementSystem::apply(
         {
             if (state.isPositioning())
             {
-                state.worldPosition = move->worldPosition;
+                state.worldPosition = snapToPlacementGrid(
+                    move->worldPosition);
                 state.placementValid = m_validator.isPlacementValid(
                     world,
                     buildingEntityKind(*state.archetype),
@@ -99,7 +117,8 @@ void BuildingPlacementSystem::apply(
             {
                 continue;
             }
-            state.worldPosition = confirm->worldPosition;
+            state.worldPosition = snapToPlacementGrid(
+                confirm->worldPosition);
             state.placementValid = m_validator.isPlacementValid(
                 world,
                 buildingEntityKind(*state.archetype),
