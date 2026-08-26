@@ -18,6 +18,7 @@ public:
         const CollisionQuery& query) const;
     [[nodiscard]] int collisionLevel(EntityId entity) const;
     void updateBody(const CollisionBodyView& body);
+    void removeBody(EntityId entity);
 
 private:
     [[nodiscard]] bool canOccupy(

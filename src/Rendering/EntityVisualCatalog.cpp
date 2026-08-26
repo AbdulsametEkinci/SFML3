@@ -16,6 +16,8 @@ constexpr int pawnIdleHammerTilesetUid = 110012;
 constexpr int pawnIdlePickaxeTilesetUid = 110013;
 constexpr int pawnRunAxeTilesetUid = 110014;
 constexpr int pawnInteractAxeTilesetUid = 110015;
+constexpr int pawnRunKnifeTilesetUid = 110016;
+constexpr int pawnInteractKnifeTilesetUid = 110017;
 
 const Rendering::AlternateAnimationAsset warriorRun{
     warriorRunTilesetUid,
@@ -87,6 +89,16 @@ const Rendering::AlternateAnimationAsset pawnInteractAxe{
     "Pawn_Interact_Axe",
     Rendering::AsepriteAnimationId::PawnInteractAxe,
 };
+const Rendering::AlternateAnimationAsset pawnRunKnife{
+    pawnRunKnifeTilesetUid,
+    "Pawn_Run_Knife",
+    Rendering::AsepriteAnimationId::PawnRunKnife,
+};
+const Rendering::AlternateAnimationAsset pawnInteractKnife{
+    pawnInteractKnifeTilesetUid,
+    "Pawn_Interact_Knife",
+    Rendering::AsepriteAnimationId::PawnInteractKnife,
+};
 
 const Rendering::EntityAnimationDefinition staticAnimation{};
 const Rendering::EntityAnimationDefinition heroAnimation{
@@ -153,7 +165,12 @@ const Rendering::EntityAnimationDefinition pawnAnimation{
             &pawnRunAxe,
             &pawnInteractAxe,
         },
-        {PawnJob::Butcher, &pawnIdleKnife},
+        {
+            PawnJob::Butcher,
+            &pawnIdleKnife,
+            &pawnRunKnife,
+            &pawnInteractKnife,
+        },
         {PawnJob::Miner, &pawnIdlePickaxe},
     },
 };
@@ -180,13 +197,68 @@ Rendering::SpritePartitionProfile twoLevelPartition(int p1Height)
     };
 }
 
+Rendering::SpritePartitionProfile splitTreeP1Partition(
+    int p1Height,
+    int rootHeight)
+{
+    return {
+        {
+            {
+                Rendering::SpriteSliceEdge::Bottom,
+                rootHeight,
+                0,
+                Rendering::SpriteSortAnchor::EntityPivot,
+                0,
+                Rendering::SpriteVisualTransformPolicy::
+                    IgnoreEntityTransform,
+            },
+            {
+                Rendering::SpriteSliceEdge::Bottom,
+                p1Height - rootHeight,
+                0,
+                Rendering::SpriteSortAnchor::EntityPivot,
+                0,
+            },
+            {
+                Rendering::SpriteSliceEdge::Remaining,
+                0,
+                1,
+                Rendering::SpriteSortAnchor::SliceBottom,
+                1,
+            },
+        },
+    };
+}
+
 const Rendering::SpritePartitionProfile defaultPartition =
     twoLevelPartition(80);
+const Rendering::SpritePartitionProfile singleLevelPartition{
+    {
+        {
+            Rendering::SpriteSliceEdge::Remaining,
+            0,
+            0,
+            Rendering::SpriteSortAnchor::EntityPivot,
+            0,
+        },
+    },
+};
+const Rendering::SpritePartitionProfile tree1Partition =
+    splitTreeP1Partition(80, 32);
 const Rendering::SpritePartitionProfile tree2Partition{
     {
         {
             Rendering::SpriteSliceEdge::Bottom,
-            88,
+            40,
+            0,
+            Rendering::SpriteSortAnchor::EntityPivot,
+            0,
+            Rendering::SpriteVisualTransformPolicy::
+                IgnoreEntityTransform,
+        },
+        {
+            Rendering::SpriteSliceEdge::Bottom,
+            48,
             0,
             Rendering::SpriteSortAnchor::EntityPivot,
             0,
@@ -207,6 +279,8 @@ const Rendering::SpritePartitionProfile tree2Partition{
         },
     },
 };
+const Rendering::SpritePartitionProfile tree3And4Partition =
+    splitTreeP1Partition(80, 32);
 const Rendering::SpritePartitionProfile castlePartition =
     twoLevelPartition(128);
 const Rendering::SpritePartitionProfile barrackPartition =
@@ -232,11 +306,11 @@ const Rendering::EntityVisualDefinition lancerVisual{
 };
 const Rendering::EntityVisualDefinition sheepVisual{
     sheepAnimation,
-    defaultPartition,
+    singleLevelPartition,
 };
 const Rendering::EntityVisualDefinition tree1Visual{
     tree1Animation,
-    defaultPartition,
+    tree1Partition,
 };
 const Rendering::EntityVisualDefinition tree2Visual{
     tree2Animation,
@@ -244,11 +318,11 @@ const Rendering::EntityVisualDefinition tree2Visual{
 };
 const Rendering::EntityVisualDefinition tree3Visual{
     tree3Animation,
-    defaultPartition,
+    tree3And4Partition,
 };
 const Rendering::EntityVisualDefinition tree4Visual{
     tree4Animation,
-    defaultPartition,
+    tree3And4Partition,
 };
 const Rendering::EntityVisualDefinition bush1Visual{
     bush1Animation,

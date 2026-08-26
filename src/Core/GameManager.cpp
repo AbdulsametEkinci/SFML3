@@ -11,6 +11,7 @@ bool GameManager::initialize(const std::filesystem::path& mapPath)
 {
     m_loaded = false;
     m_snapshot = {};
+    m_visualFeedback.reset();
     m_worldUiInteraction.cancel();
     if (!initializeRuntime(mapPath))
     {
@@ -71,6 +72,8 @@ void GameManager::update(float dt, const Input::InputSnapshot& input)
     }
 
     updateSession(dt, input);
+    m_visualFeedback.consume(m_session.events());
+    m_visualFeedback.update(dt);
     rebuildSnapshot();
 }
 
@@ -147,6 +150,7 @@ void GameManager::rebuildSnapshot()
     m_snapshot = Presentation::WorldSnapshotBuilder{}.build(
         m_session.world(),
         snapshotRequest());
+    m_visualFeedback.apply(m_snapshot.render);
     const Gameplay::ResourceStockpile& resources =
         m_session.resources();
     m_snapshot.resources = {

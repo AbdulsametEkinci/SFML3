@@ -1,7 +1,16 @@
 #include "ResourceProfileCatalog.hpp"
 
+#include <algorithm>
+
 namespace
 {
+// Gameplay owns when an impact becomes authoritative. These durations mirror
+// the Aseprite tags validated at startup; rendering still samples every frame
+// from the authored per-frame durations.
+constexpr float pawnInteractAxeDuration = 0.6f;
+constexpr float pawnInteractKnifeDuration = 0.4f;
+constexpr float pawnIdleKnifeDuration = 0.8f;
+
 const Gameplay::ResourceSourceProfile treeSource{
     {30.0f},
     {
@@ -11,21 +20,130 @@ const Gameplay::ResourceSourceProfile treeSource{
     },
 };
 
-const Gameplay::WorkProfile lumberjackWork{
+const Gameplay::ResourceSourceProfile sheepSource{
+    {100.0f},
+    {
+        ResourceKind::Meat,
+        10,
+        {},
+        ResourceDepletionPolicy::RemoveEntity,
+    },
+};
+
+const Gameplay::ResourceWorkStrategy lumberjackWork{
     PawnJob::Lumberjack,
     ResourceKind::Wood,
     512.0f,
-    0.6f,
+    pawnInteractAxeDuration,
+    0.0f,
+    pawnInteractAxeDuration,
+    10.0f,
+};
+
+const Gameplay::ResourceWorkStrategy butcherWork{
+    PawnJob::Butcher,
+    ResourceKind::Meat,
+    512.0f,
+    pawnInteractKnifeDuration,
+    pawnIdleKnifeDuration,
+    pawnInteractKnifeDuration * 0.5f,
     10.0f,
 };
 }
 
 namespace Gameplay
 {
+bool ResourceWorkStrategy::accepts(ResourceKind resource) const
+{
+    return targetResource == resource;
+}
+
+int ResourceWorkStrategy::advanceInteraction(
+    WorkerComponent& worker,
+    float dt) const
+{
+    if (interactionDuration <= 0.0f)
+    {
+        worker.phase = WorkerPhase::Idle;
+        worker.workElapsed = 0.0f;
+        worker.impactTriggered = false;
+        return 0;
+    }
+
+    if (worker.phase != WorkerPhase::Interacting &&
+        worker.phase != WorkerPhase::Recovering)
+    {
+        worker.phase = WorkerPhase::Interacting;
+        worker.workElapsed = 0.0f;
+        worker.impactTriggered = false;
+    }
+
+    float remaining = std::max(dt, 0.0f);
+    int impacts = 0;
+    constexpr float epsilon = 0.00001f;
+    while (remaining > epsilon)
+    {
+        if (worker.phase == WorkerPhase::Recovering)
+        {
+            if (recoveryDuration <= 0.0f)
+            {
+                worker.phase = WorkerPhase::Interacting;
+                worker.workElapsed = 0.0f;
+                worker.impactTriggered = false;
+                continue;
+            }
+
+            const float phaseRemaining = std::max(
+                recoveryDuration - worker.workElapsed,
+                0.0f);
+            const float step = std::min(remaining, phaseRemaining);
+            worker.workElapsed += step;
+            remaining -= step;
+            if (worker.workElapsed + epsilon >= recoveryDuration)
+            {
+                worker.phase = WorkerPhase::Interacting;
+                worker.workElapsed = 0.0f;
+                worker.impactTriggered = false;
+            }
+            continue;
+        }
+
+        const float phaseRemaining = std::max(
+            interactionDuration - worker.workElapsed,
+            0.0f);
+        const float step = std::min(remaining, phaseRemaining);
+        worker.workElapsed += step;
+        remaining -= step;
+
+        const float clampedImpactTime = std::clamp(
+            impactTime,
+            0.0f,
+            interactionDuration);
+        if (!worker.impactTriggered &&
+            worker.workElapsed + epsilon >= clampedImpactTime)
+        {
+            worker.impactTriggered = true;
+            ++impacts;
+        }
+
+        if (worker.workElapsed + epsilon >= interactionDuration)
+        {
+            worker.phase = recoveryDuration > 0.0f
+                               ? WorkerPhase::Recovering
+                               : WorkerPhase::Interacting;
+            worker.workElapsed = 0.0f;
+            worker.impactTriggered = false;
+        }
+    }
+    return impacts;
+}
+
 const ResourceSourceProfile* resourceSourceProfile(EntityKind kind)
 {
     switch (kind)
     {
+    case EntityKind::Sheep:
+        return &sheepSource;
     case EntityKind::Tree1:
     case EntityKind::Tree2:
     case EntityKind::Tree3:
@@ -36,10 +154,16 @@ const ResourceSourceProfile* resourceSourceProfile(EntityKind kind)
     }
 }
 
-const WorkProfile* workProfile(PawnJob job)
+const ResourceWorkStrategy* resourceWorkStrategy(PawnJob job)
 {
-    return job == PawnJob::Lumberjack
-               ? &lumberjackWork
-               : nullptr;
+    switch (job)
+    {
+    case PawnJob::Lumberjack:
+        return &lumberjackWork;
+    case PawnJob::Butcher:
+        return &butcherWork;
+    default:
+        return nullptr;
+    }
 }
 }

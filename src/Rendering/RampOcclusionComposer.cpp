@@ -1,5 +1,8 @@
 #include "RampOcclusionComposer.hpp"
 
+#include <SFML/Graphics/Transform.hpp>
+#include <SFML/System/Angle.hpp>
+
 #include <algorithm>
 #include <iterator>
 #include <utility>
@@ -45,7 +48,17 @@ sf::FloatRect partBounds(
         std::max(part.position.x, opposite.x),
         std::max(part.position.y, opposite.y),
     };
-    return {topLeft, bottomRight - topLeft};
+    const sf::FloatRect bounds{topLeft, bottomRight - topLeft};
+    if (part.rotationDegrees == 0.0f)
+    {
+        return bounds;
+    }
+
+    sf::Transform rotation;
+    rotation.rotate(
+        sf::degrees(part.rotationDegrees),
+        part.rotationPivot);
+    return rotation.transformRect(bounds);
 }
 
 std::vector<Rendering::EntityPartCommand> partsInsideMaskBounds(

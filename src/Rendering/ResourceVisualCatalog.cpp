@@ -24,7 +24,7 @@ const Rendering::DepletedResourceVisualDefinition stump3{
     "Stump_3",
     "Assets/Resources/Wood/Trees/Stump 3.png",
     {192, 256},
-    {96.0f, 236.0f},
+    {96.0f, 224.0f},
 };
 const Rendering::DepletedResourceVisualDefinition stump4{
     EntityKind::Tree4,

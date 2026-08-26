@@ -9,11 +9,19 @@ enum class ResourceSourceState
     Depleted,
 };
 
+enum class ResourceDepletionPolicy
+{
+    RemainInWorld,
+    RemoveEntity,
+};
+
 struct ResourceSourceDefinition
 {
     ResourceKind kind = ResourceKind::Wood;
     int yieldPerHit = 0;
     EllipseCollider depletedCollider;
+    ResourceDepletionPolicy depletionPolicy =
+        ResourceDepletionPolicy::RemainInWorld;
 };
 
 class ResourceSourceComponent
@@ -37,6 +45,11 @@ public:
     [[nodiscard]] const EllipseCollider& depletedCollider() const
     {
         return m_definition.depletedCollider;
+    }
+
+    [[nodiscard]] ResourceDepletionPolicy depletionPolicy() const
+    {
+        return m_definition.depletionPolicy;
     }
 
     [[nodiscard]] ResourceSourceState state() const

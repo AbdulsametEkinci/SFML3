@@ -33,8 +33,9 @@ void PawnWorkSystem::collect(
         }
 
         WorkerComponent& worker = *pawn->worker();
-        const WorkProfile* profile = workProfile(pawn->pawn()->job);
-        if (!profile)
+        const ResourceWorkStrategy* strategy =
+            resourceWorkStrategy(pawn->pawn()->job);
+        if (!strategy)
         {
             worker.reset();
             outIntents.emplace_back(MoveIntent{record.id, {}});
@@ -48,16 +49,16 @@ void PawnWorkSystem::collect(
                 *pawn,
                 worker.target,
                 *target,
-                profile->targetResource,
-                profile->acquisitionRadius,
+                strategy->targetResource,
+                strategy->acquisitionRadius,
                 collisionWorld))
         {
             worker.reset();
             worker.target = targetQuery.findNearest(
                 record.id,
                 *pawn,
-                profile->targetResource,
-                profile->acquisitionRadius,
+                strategy->targetResource,
+                strategy->acquisitionRadius,
                 entities,
                 collisionWorld);
             target = entities.find(worker.target);
@@ -66,6 +67,8 @@ void PawnWorkSystem::collect(
         if (!target)
         {
             worker.phase = WorkerPhase::Idle;
+            worker.workElapsed = 0.0f;
+            worker.impactTriggered = false;
             outIntents.emplace_back(MoveIntent{record.id, {}});
             continue;
         }
@@ -81,19 +84,17 @@ void PawnWorkSystem::collect(
         {
             worker.phase = WorkerPhase::MovingToTarget;
             worker.workElapsed = 0.0f;
+            worker.impactTriggered = false;
             outIntents.emplace_back(
                 MoveIntent{record.id, normalizedDirection(toTarget)});
             continue;
         }
 
-        worker.phase = WorkerPhase::Interacting;
-        worker.workElapsed += dt;
         pawn->facing().face(toTarget);
         outIntents.emplace_back(MoveIntent{record.id, {}});
-        while (profile->hitInterval > 0.0f &&
-               worker.workElapsed >= profile->hitInterval)
+        const int impacts = strategy->advanceInteraction(worker, dt);
+        for (int impact = 0; impact < impacts; ++impact)
         {
-            worker.workElapsed -= profile->hitInterval;
             outIntents.emplace_back(
                 HarvestIntent{record.id, worker.target});
         }

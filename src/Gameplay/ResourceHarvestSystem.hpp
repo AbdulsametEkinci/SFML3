@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameplayEvent.hpp"
 #include "GameplayIntent.hpp"
 #include "ResourceStockpile.hpp"
 #include "../Physics/CollisionWorld.hpp"
@@ -14,6 +15,7 @@ public:
         const IntentBuffer& intents,
         EntityRegistry& entities,
         CollisionWorld& collisionWorld,
-        ResourceStockpile& stockpile) const;
+        ResourceStockpile& stockpile,
+        GameplayEventBuffer& outEvents) const;
 };
 }

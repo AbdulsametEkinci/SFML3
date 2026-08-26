@@ -26,6 +26,7 @@ public:
     [[nodiscard]] const SelectionState& selection() const;
     [[nodiscard]] const BuildingPlacementState& buildingPlacement() const;
     [[nodiscard]] const ResourceStockpile& resources() const;
+    [[nodiscard]] const GameplayEventBuffer& events() const;
     void cancelBuildingPlacement();
 
 private:
@@ -35,6 +36,7 @@ private:
     SelectionState m_selection;
     BuildingPlacementState m_buildingPlacement;
     ResourceStockpile m_resources;
+    GameplayEventBuffer m_frameEvents;
     IntentBuffer m_pendingIntents;
     bool m_loaded = false;
 };

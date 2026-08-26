@@ -209,6 +209,12 @@ SampledEntityFrame EntityAnimationSampler::sample(
                 clip = &*variant->interacting;
                 elapsed = state.workerElapsed;
             }
+            else if (state.workerPhase == WorkerPhase::Recovering)
+            {
+                // Recovery intentionally plays the job-specific idle clip
+                // from its first frame instead of continuing a global timer.
+                elapsed = state.workerElapsed;
+            }
             else if (state.workerPhase ==
                          WorkerPhase::MovingToTarget &&
                      variant->moving)

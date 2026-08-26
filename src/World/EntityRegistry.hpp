@@ -19,6 +19,7 @@ public:
         EntityId id,
         std::unique_ptr<BaseEntity> entity);
     [[nodiscard]] EntityId add(std::unique_ptr<BaseEntity> entity);
+    [[nodiscard]] bool remove(EntityId id);
     void clear();
 
     [[nodiscard]] const std::vector<Record>& records() const;

@@ -33,6 +33,20 @@ EntityId EntityRegistry::add(std::unique_ptr<BaseEntity> entity)
     return id;
 }
 
+bool EntityRegistry::remove(EntityId id)
+{
+    const auto found = std::find_if(
+        m_records.begin(),
+        m_records.end(),
+        [id](const Record& record) { return record.id == id; });
+    if (found == m_records.end())
+    {
+        return false;
+    }
+    m_records.erase(found);
+    return true;
+}
+
 void EntityRegistry::clear()
 {
     m_records.clear();

@@ -12,6 +12,7 @@
 #include "../World/EntityId.hpp"
 #include "../World/RampId.hpp"
 
+#include <SFML/Graphics/Color.hpp>
 #include <SFML/System/Vector2.hpp>
 
 #include <optional>
@@ -19,6 +20,13 @@
 
 namespace Presentation
 {
+struct VisualTransform
+{
+    sf::Vector2f offset;
+    sf::Vector2f scale{1.0f, 1.0f};
+    float rotationDegrees = 0.0f;
+};
+
 struct RenderAnimationState
 {
     Animation::MotionState motion = Animation::MotionState::Idle;
@@ -44,6 +52,8 @@ struct RenderEntityState
     RenderAnimationState animation;
     std::optional<ResourceSourceState> resourceState;
     float opacity = 1.0f;
+    sf::Color tint = sf::Color::White;
+    VisualTransform visualTransform;
 };
 
 struct RenderSnapshot

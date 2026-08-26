@@ -141,6 +141,7 @@
     <ClCompile Include="src\Physics\RampTraversalStateMachine.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Presentation\WorldSnapshotBuilder.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
+    <ClCompile Include="src\Presentation\VisualFeedbackSystem.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
     <ClCompile Include="src\Rendering\AsepriteAnimationValidation.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\AnimationSampling.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityAnimationCatalog.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
@@ -212,6 +213,7 @@
     <ClInclude Include="src\Gameplay\CombatProfileCatalog.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\CollisionBodyAdapter.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\GameplayIntent.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\GameplayEvent.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\InteractionAreaQueries.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\MovementSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\MovementProfileCatalog.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
@@ -269,6 +271,7 @@
     <ClInclude Include="src\Physics\RampTraversalStateMachine.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Presentation\WorldSnapshot.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
+    <ClInclude Include="src\Presentation\VisualFeedbackSystem.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\WorldSnapshotBuilder.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\WorldSnapshotRequest.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Rendering\AsepriteAnimationValidation.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>

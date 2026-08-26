@@ -32,6 +32,8 @@ struct EntityPartCommand
     sf::Vector2f position;
     sf::Vector2f scale{1.0f, 1.0f};
     sf::Color color = sf::Color::White;
+    float rotationDegrees = 0.0f;
+    sf::Vector2f rotationPivot;
 };
 
 struct DrawCommand

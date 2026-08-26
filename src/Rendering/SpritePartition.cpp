@@ -166,6 +166,7 @@ std::vector<SpriteSlice> EntitySpriteSlicer::slice(
                           static_cast<float>(range.top + range.height) *
                               scale.y,
                 rule.stableOrderOffset,
+                rule.visualTransformPolicy,
             });
     }
     return result;

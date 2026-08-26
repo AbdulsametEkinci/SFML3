@@ -26,6 +26,8 @@ enum class AsepriteAnimationId
     PawnRunAxe,
     PawnInteractAxe,
     PawnIdleKnife,
+    PawnRunKnife,
+    PawnInteractKnife,
     PawnIdlePickaxe,
     SheepIdle,
     Tree1,

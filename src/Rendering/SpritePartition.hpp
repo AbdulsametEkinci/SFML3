@@ -20,6 +20,12 @@ enum class SpriteSortAnchor
     SliceBottom
 };
 
+enum class SpriteVisualTransformPolicy
+{
+    InheritEntityTransform,
+    IgnoreEntityTransform
+};
+
 struct SpriteSliceRule
 {
     SpriteSliceEdge edge = SpriteSliceEdge::Remaining;
@@ -27,6 +33,8 @@ struct SpriteSliceRule
     int levelDelta = 0;
     SpriteSortAnchor sortAnchor = SpriteSortAnchor::SliceBottom;
     std::size_t stableOrderOffset = 0;
+    SpriteVisualTransformPolicy visualTransformPolicy =
+        SpriteVisualTransformPolicy::InheritEntityTransform;
 };
 
 struct SpritePartitionProfile
@@ -42,6 +50,8 @@ struct SpriteSlice
     int levelDelta = 0;
     float sortY = 0.0f;
     std::size_t stableOrderOffset = 0;
+    SpriteVisualTransformPolicy visualTransformPolicy =
+        SpriteVisualTransformPolicy::InheritEntityTransform;
 };
 
 [[nodiscard]] const SpritePartitionProfile& spritePartitionProfile(

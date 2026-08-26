@@ -4,6 +4,7 @@
 #include "../Input/InputSnapshot.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
 #include "../Presentation/WorldSnapshotRequest.hpp"
+#include "../Presentation/VisualFeedbackSystem.hpp"
 #include "../Rendering/RenderScene.hpp"
 #include "../Rendering/WorldDebugRenderer.hpp"
 #include "../Rendering/WorldRenderer.hpp"
@@ -50,6 +51,7 @@ private:
         float presentationTime) const;
 
     Gameplay::GameSession m_session;
+    Presentation::VisualFeedbackSystem m_visualFeedback;
     Rendering::WorldRenderer m_renderer;
     Rendering::WorldDebugRenderer m_debugRenderer;
     UI::WorldUiRenderer m_worldUiRenderer;

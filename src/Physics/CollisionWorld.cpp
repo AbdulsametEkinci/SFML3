@@ -173,6 +173,19 @@ void CollisionWorld::updateBody(const CollisionBodyView& body)
     }
 }
 
+void CollisionWorld::removeBody(EntityId entity)
+{
+    m_bodies.erase(
+        std::remove_if(
+            m_bodies.begin(),
+            m_bodies.end(),
+            [entity](const CollisionBodyView& body)
+            {
+                return body.id == entity;
+            }),
+        m_bodies.end());
+}
+
 const CollisionBodyView* CollisionWorld::findBody(EntityId entity) const
 {
     const auto found = std::find_if(

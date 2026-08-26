@@ -3,6 +3,7 @@
 #include "AiIntentSystem.hpp"
 #include "ControlAssignments.hpp"
 #include "BuildingPlacementState.hpp"
+#include "GameplayEvent.hpp"
 #include "PlayerIntentSystem.hpp"
 #include "SelectionState.hpp"
 #include "ResourceStockpile.hpp"
@@ -30,6 +31,7 @@ struct SimulationSessionState
     SelectionState& selection;
     BuildingPlacementState& buildingPlacement;
     ResourceStockpile& resources;
+    GameplayEventBuffer& events;
 };
 
 // Defines the authoritative order of one simulation frame.

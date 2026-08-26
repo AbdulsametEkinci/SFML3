@@ -6,6 +6,7 @@
 #include <SFML/Graphics/RenderStates.hpp>
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/StencilMode.hpp>
+#include <SFML/System/Angle.hpp>
 
 namespace Rendering
 {
@@ -34,9 +35,17 @@ void RenderCommandExecutor::draw(
         sprite.setScale(part.scale);
         sprite.setColor(part.color);
 
+        sf::RenderStates states;
+        if (part.rotationDegrees != 0.0f)
+        {
+            states.transform.rotate(
+                sf::degrees(part.rotationDegrees),
+                part.rotationPivot);
+        }
+
         if (!rampMask || maskMode == RampMaskMode::None)
         {
-            target.draw(sprite);
+            target.draw(sprite, states);
             return;
         }
 
@@ -47,13 +56,12 @@ void RenderCommandExecutor::draw(
             // when no stencil bit is available, avoiding a duplicate replay.
             if (maskMode == RampMaskMode::Outside)
             {
-                target.draw(sprite);
+                target.draw(sprite, states);
             }
             return;
         }
 
         const bool inside = maskMode == RampMaskMode::Inside;
-        sf::RenderStates states;
         states.stencilMode = {
             sf::StencilComparison::Equal,
             sf::StencilUpdateOperation::Keep,

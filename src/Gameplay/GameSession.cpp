@@ -11,6 +11,7 @@ bool GameSession::initialize(World::GameWorld world)
     m_selection = {};
     m_buildingPlacement = {};
     m_resources = {};
+    m_frameEvents.clear();
     m_pendingIntents.clear();
     m_world = std::move(world);
 
@@ -40,6 +41,7 @@ void GameSession::update(
         return;
     }
 
+    m_frameEvents.clear();
     m_simulation.update(
         m_world,
         {
@@ -52,6 +54,7 @@ void GameSession::update(
             m_selection,
             m_buildingPlacement,
             m_resources,
+            m_frameEvents,
         });
     m_pendingIntents.clear();
 }
@@ -92,6 +95,11 @@ const BuildingPlacementState& GameSession::buildingPlacement() const
 const ResourceStockpile& GameSession::resources() const
 {
     return m_resources;
+}
+
+const GameplayEventBuffer& GameSession::events() const
+{
+    return m_frameEvents;
 }
 
 void GameSession::cancelBuildingPlacement()

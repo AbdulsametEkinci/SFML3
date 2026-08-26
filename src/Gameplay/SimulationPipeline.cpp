@@ -59,7 +59,8 @@ void SimulationPipeline::update(
         intents,
         entities,
         collisionWorld,
-        state.resources);
+        state.resources,
+        state.events);
     const ActionSystem actions(collisionWorld, entities, world.map());
     actions.applyLevelOverrides(intents);
     actions.startAttacks(intents);

@@ -18,23 +18,49 @@ Rendering::EntityPartCommand makeEntityPart(
     sf::Vector2f position,
     sf::Vector2f scale,
     bool flipHorizontally,
-    sf::Color color)
+    sf::Color color,
+    sf::Vector2f entityPivot,
+    const Presentation::VisualTransform& visualTransform)
 {
+    const sf::Vector2f relative = position - entityPivot;
+    position = entityPivot + visualTransform.offset +
+               sf::Vector2f{
+                   relative.x * visualTransform.scale.x,
+                   relative.y * visualTransform.scale.y,
+               };
+    scale = {
+        scale.x * visualTransform.scale.x,
+        scale.y * visualTransform.scale.y,
+    };
     if (flipHorizontally)
     {
         position.x +=
             static_cast<float>(sourceRect.size.x) * scale.x;
         scale.x = -scale.x;
     }
-    return {tilesetUid, sourceRect, position, scale, color};
+    return {
+        tilesetUid,
+        sourceRect,
+        position,
+        scale,
+        color,
+        visualTransform.rotationDegrees,
+        entityPivot + visualTransform.offset,
+    };
 }
 
 sf::Color entityColor(
     const Presentation::RenderEntityState& entity)
 {
+    const float opacity = std::clamp(entity.opacity, 0.0f, 1.0f);
     const auto alpha = static_cast<std::uint8_t>(std::lround(
-        std::clamp(entity.opacity, 0.0f, 1.0f) * 255.0f));
-    return sf::Color{255, 255, 255, alpha};
+        opacity * static_cast<float>(entity.tint.a)));
+    return {
+        entity.tint.r,
+        entity.tint.g,
+        entity.tint.b,
+        alpha,
+    };
 }
 
 const Rendering::RenderRampGeometry* findActiveRamp(
@@ -108,7 +134,9 @@ void appendStandardEntityItems(
                     topLeft,
                     scale,
                     frame.flipHorizontally,
-                    color));
+                    color,
+                    actor.position,
+                    actor.visualTransform));
 
             const Rendering::OnRampTileGroup* overlay =
                 scene.findOnRampTiles(*activeRampId);
@@ -152,6 +180,12 @@ void appendStandardEntityItems(
                 actor.position);
         for (const Rendering::SpriteSlice& slice : slices)
         {
+            const Presentation::VisualTransform visualTransform =
+                slice.visualTransformPolicy ==
+                        Rendering::SpriteVisualTransformPolicy::
+                            InheritEntityTransform
+                    ? actor.visualTransform
+                    : Presentation::VisualTransform{};
             plan.entityItems.push_back(
                 {
                     actor.level + slice.levelDelta,
@@ -165,7 +199,9 @@ void appendStandardEntityItems(
                             slice.position,
                             slice.scale,
                             frame.flipHorizontally,
-                            color),
+                            color,
+                            actor.position,
+                            visualTransform),
                     },
                     actor.id,
                     actor.position,
