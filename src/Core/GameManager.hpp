@@ -1,6 +1,7 @@
 #pragma once
 
-#include "GamePresentation.hpp"
+#include "GameLoader.hpp"
+#include "GamePresenter.hpp"
 #include "WorldInteractionController.hpp"
 #include "../Gameplay/GameSession.hpp"
 #include "../Input/InputSnapshot.hpp"
@@ -33,12 +34,11 @@ public:
     resourceStockpile() const;
 
 private:
-    [[nodiscard]] bool initializeRuntime(
-        const std::filesystem::path& mapPath);
     void updateSession(float dt, const Input::InputSnapshot& input);
 
+    GameLoader m_loader;
     Gameplay::GameSession m_session;
-    GamePresentation m_presentation;
+    GamePresenter m_presenter;
     WorldInteractionController m_worldInteraction;
     bool m_showDebug = false;
     bool m_loaded = false;

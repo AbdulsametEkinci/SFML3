@@ -107,7 +107,8 @@
     <ClCompile Include="src\Bootstrap\TerrainCollisionBuilder.cpp"><Filter>Source Files\Bootstrap</Filter></ClCompile>
     <ClCompile Include="src\Application\ApplicationController.cpp"><Filter>Source Files\Application</Filter></ClCompile>
     <ClCompile Include="src\Application\GameApplication.cpp"><Filter>Source Files\Application</Filter></ClCompile>
-    <ClCompile Include="src\Core\GamePresentation.cpp"><Filter>Source Files\Core</Filter></ClCompile>
+    <ClCompile Include="src\Core\GameLoader.cpp"><Filter>Source Files\Core</Filter></ClCompile>
+    <ClCompile Include="src\Core\GamePresenter.cpp"><Filter>Source Files\Core</Filter></ClCompile>
     <ClCompile Include="src\Core\GameManager.cpp"><Filter>Source Files\Core</Filter></ClCompile>
     <ClCompile Include="src\Core\WorldInteractionController.cpp"><Filter>Source Files\Core</Filter></ClCompile>
     <ClCompile Include="src\Input\SfmlInputAdapter.cpp"><Filter>Source Files\Input</Filter></ClCompile>
@@ -220,7 +221,8 @@
     <ClInclude Include="src\Bootstrap\TerrainCollisionBuilder.hpp"><Filter>Header Files\Bootstrap</Filter></ClInclude>
     <ClInclude Include="src\Application\ApplicationState.hpp"><Filter>Header Files\Application</Filter></ClInclude>
     <ClInclude Include="src\Application\GameApplication.hpp"><Filter>Header Files\Application</Filter></ClInclude>
-    <ClInclude Include="src\Core\GamePresentation.hpp"><Filter>Header Files\Core</Filter></ClInclude>
+    <ClInclude Include="src\Core\GameLoader.hpp"><Filter>Header Files\Core</Filter></ClInclude>
+    <ClInclude Include="src\Core\GamePresenter.hpp"><Filter>Header Files\Core</Filter></ClInclude>
     <ClInclude Include="src\Core\GameManager.hpp"><Filter>Header Files\Core</Filter></ClInclude>
     <ClInclude Include="src\Core\WorldInteractionController.hpp"><Filter>Header Files\Core</Filter></ClInclude>
     <ClInclude Include="src\Input\InputBindings.hpp"><Filter>Header Files\Input</Filter></ClInclude>

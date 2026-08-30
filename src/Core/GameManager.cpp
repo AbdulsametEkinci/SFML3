@@ -1,7 +1,6 @@
 #include "GameManager.hpp"
 
 #include "../Bootstrap/WorldBootstrap.hpp"
-#include "../Map/LdtkWorldLoader.hpp"
 
 #include <iostream>
 #include <utility>
@@ -9,41 +8,11 @@
 bool GameManager::initialize(const std::filesystem::path& mapPath)
 {
     m_loaded = false;
-    m_presentation.reset();
+    m_presenter.reset();
     m_worldInteraction.reset();
-    if (!initializeRuntime(mapPath))
-    {
-        return false;
-    }
-
-    m_loaded = true;
-    m_presentation.rebuild(m_session);
-    return true;
-}
-
-bool GameManager::initializeRuntime(
-    const std::filesystem::path& mapPath)
-{
-    LdtkProjectSource projectSource;
-    if (!LdtkProjectLoader{}.loadFromFile(
-            mapPath.string(),
-            projectSource))
-    {
-        return false;
-    }
-
-    AuthoredWorldDto authored;
-    if (!LdtkWorldLoader{}.build(
-            projectSource,
-            authored))
-    {
-        return false;
-    }
 
     Bootstrap::WorldBootstrapResult bootstrap;
-    if (!Bootstrap::WorldBootstrap{}.build(
-            std::move(authored),
-            bootstrap))
+    if (!m_loader.loadWorld(mapPath, bootstrap))
     {
         return false;
     }
@@ -51,11 +20,13 @@ bool GameManager::initializeRuntime(
     {
         return false;
     }
-    if (!m_presentation.initialize(
-            std::move(bootstrap.renderScene)))
+    if (!m_presenter.initialize(std::move(bootstrap.renderScene)))
     {
         return false;
     }
+
+    m_loaded = true;
+    m_presenter.rebuild(m_session);
     return true;
 }
 
@@ -67,7 +38,7 @@ void GameManager::update(float dt, const Input::InputSnapshot& input)
     }
 
     updateSession(dt, input);
-    m_presentation.update(dt, m_session);
+    m_presenter.update(dt, m_session);
 }
 
 void GameManager::updateSession(
@@ -91,7 +62,7 @@ void GameManager::render(
     {
         return;
     }
-    m_presentation.draw(
+    m_presenter.draw(
         target,
         presentationTime,
         m_session.world(),
@@ -100,23 +71,23 @@ void GameManager::render(
 
 int GameManager::scenePixelWidth() const
 {
-    return m_presentation.scenePixelWidth(m_session.world());
+    return m_presenter.scenePixelWidth(m_session.world());
 }
 
 int GameManager::scenePixelHeight() const
 {
-    return m_presentation.scenePixelHeight(m_session.world());
+    return m_presenter.scenePixelHeight(m_session.world());
 }
 
 const Presentation::CameraTarget& GameManager::cameraTarget() const
 {
-    return m_presentation.snapshot().camera;
+    return m_presenter.snapshot().camera;
 }
 
 const Presentation::ResourceStockpileState&
 GameManager::resourceStockpile() const
 {
-    return m_presentation.snapshot().resources;
+    return m_presenter.snapshot().resources;
 }
 
 bool GameManager::worldPointerPressed(sf::Vector2f position)
@@ -127,7 +98,7 @@ bool GameManager::worldPointerPressed(sf::Vector2f position)
     }
     return m_worldInteraction.pointerPressed(
         position,
-        m_presentation.snapshot().worldUi,
+        m_presenter.snapshot().worldUi,
         m_session);
 }
 
@@ -140,7 +111,7 @@ bool GameManager::worldPointerReleased(sf::Vector2f position)
 
     return m_worldInteraction.pointerReleased(
         position,
-        m_presentation.snapshot().worldUi,
+        m_presenter.snapshot().worldUi,
         m_session);
 }
 
@@ -163,7 +134,7 @@ bool GameManager::isWorldUiInteractive(sf::Vector2f position) const
     return m_loaded &&
            m_worldInteraction.isInteractiveAt(
                position,
-               m_presentation.snapshot().worldUi,
+               m_presenter.snapshot().worldUi,
                m_session);
 }
 

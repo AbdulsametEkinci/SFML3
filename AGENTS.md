@@ -42,6 +42,10 @@ architecture or safety rules.
    dependency merely to make one feature look more abstract.
 7. Do not couple a reusable system to `Pawn`, `Hero`, or one `EntityKind` when
    the behavior is actually a capability shared by units.
+8. Visual Studio project XML uses LF line endings. For `SFML3.vcxproj` and
+   `SFML3.vcxproj.filters`, avoid fragile multi-line exact-string replacements:
+   re-read the current local context and apply the smallest anchored patch. If
+   a patch misses, re-read the file instead of retrying the same `oldString`.
 
 ## Fast start for every task
 
@@ -61,8 +65,6 @@ When adding `.cpp` or `.hpp` files, also add them to both:
 - `SFML3.vcxproj.filters`
 
 ## Build, validation, and run commands
-
-You may not build because OpenCode is running on WSL. So don't try so hard.
 
 The checked-in project currently points to SFML at
 `C:\SFML-3.1.0\SFML-3.1.0`. If that installation differs, report the

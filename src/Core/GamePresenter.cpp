@@ -1,16 +1,16 @@
-#include "GamePresentation.hpp"
+#include "GamePresenter.hpp"
 
 #include "../Presentation/WorldSnapshotBuilder.hpp"
 
 #include <utility>
 
-void GamePresentation::reset()
+void GamePresenter::reset()
 {
     m_snapshot = {};
     m_visualFeedback.reset();
 }
 
-bool GamePresentation::initialize(Rendering::RenderScene scene)
+bool GamePresenter::initialize(Rendering::RenderScene scene)
 {
     if (!m_renderer.initialize(std::move(scene)))
     {
@@ -19,7 +19,7 @@ bool GamePresentation::initialize(Rendering::RenderScene scene)
     return m_worldUiRenderer.initialize();
 }
 
-void GamePresentation::update(
+void GamePresenter::update(
     float dt,
     const Gameplay::GameSession& session)
 {
@@ -28,7 +28,7 @@ void GamePresentation::update(
     rebuild(session);
 }
 
-void GamePresentation::rebuild(
+void GamePresenter::rebuild(
     const Gameplay::GameSession& session)
 {
     m_snapshot = Presentation::WorldSnapshotBuilder{}.build(
@@ -45,7 +45,7 @@ void GamePresentation::rebuild(
     };
 }
 
-void GamePresentation::draw(
+void GamePresenter::draw(
     sf::RenderTarget& target,
     float presentationTime,
     const World::GameWorld& world,
@@ -66,7 +66,7 @@ void GamePresentation::draw(
     }
 }
 
-int GamePresentation::scenePixelWidth(
+int GamePresenter::scenePixelWidth(
     const World::GameWorld& world) const
 {
     return m_renderer.pixelWidth() > 0
@@ -74,7 +74,7 @@ int GamePresentation::scenePixelWidth(
                : world.map().width * world.map().gridSize;
 }
 
-int GamePresentation::scenePixelHeight(
+int GamePresenter::scenePixelHeight(
     const World::GameWorld& world) const
 {
     return m_renderer.pixelHeight() > 0
@@ -83,13 +83,13 @@ int GamePresentation::scenePixelHeight(
 }
 
 const Presentation::WorldSnapshot&
-GamePresentation::snapshot() const
+GamePresenter::snapshot() const
 {
     return m_snapshot;
 }
 
 Presentation::WorldSnapshotRequest
-GamePresentation::snapshotRequest(
+GamePresenter::snapshotRequest(
     const Gameplay::GameSession& session)
 {
     Presentation::WorldSnapshotRequest request;

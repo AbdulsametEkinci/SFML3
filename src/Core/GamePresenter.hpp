@@ -13,7 +13,7 @@
 
 // Coordinates the read-only simulation-to-presentation boundary. It builds
 // immutable snapshots and owns presentation-only feedback and renderers.
-class GamePresentation
+class GamePresenter
 {
 public:
     void reset();

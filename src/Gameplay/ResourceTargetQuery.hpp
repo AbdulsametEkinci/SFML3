@@ -14,7 +14,7 @@ namespace Gameplay
 namespace ResourceTargetQueries
 {
 #ifndef MAX_TARGET_CANDIDATES_PER_WORKER
-#define MAX_TARGET_CANDIDATES_PER_WORKER 3
+#define MAX_TARGET_CANDIDATES_PER_WORKER 2
 #endif
 
 // Candidate for coarse target filtering (shortlist)

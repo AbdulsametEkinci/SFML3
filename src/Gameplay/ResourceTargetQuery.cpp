@@ -81,28 +81,21 @@ std::vector<TargetCandidate> findNearestCandidates(
             rampOverrides);
         if (route.found)
         {
-            // Insert candidate in sorted order (by estimated cost)
             TargetCandidate candidate{record.id, route.estimatedCost};
-            
-            // Find insertion point to keep vector sorted by cost (ascending)
-            auto it = std::lower_bound(
-                candidates.begin(), 
+
+            const auto insertion = std::lower_bound(
+                candidates.begin(),
                 candidates.end(),
                 candidate,
-                [](const TargetCandidate& a, const TargetCandidate& b) {
+                [](const TargetCandidate& a, const TargetCandidate& b)
+                {
                     return a.estimatedCost < b.estimatedCost;
                 });
-            
-            // Insert if we haven't exceeded the limit
-            if (it == candidates.end() || candidates.size() < MAX_TARGET_CANDIDATES_PER_WORKER)
+
+            candidates.insert(insertion, candidate);
+            if (candidates.size() > MAX_TARGET_CANDIDATES_PER_WORKER)
             {
-                candidates.insert(it, candidate);
-                
-                // Trim to max size if needed
-                if (candidates.size() > MAX_TARGET_CANDIDATES_PER_WORKER)
-                {
-                    candidates.pop_back(); // Remove the worst (highest cost)
-                }
+                candidates.pop_back();
             }
         }
     }
