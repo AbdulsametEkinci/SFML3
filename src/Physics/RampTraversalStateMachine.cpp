@@ -20,6 +20,22 @@ sf::Vector2f colliderCenter(
     const EllipseCollider* collider = ellipse(body);
     return collider ? collider->centerAt(position) : position;
 }
+
+bool overlapsGeometry(
+    const RampTraversalGeometry& ramp,
+    sf::Vector2f center,
+    sf::Vector2f radii)
+{
+    return RampGeometryQueries::containsCorridorPoint(ramp, center) ||
+           RampGeometryQueries::segmentIntersectsEllipse(
+               ramp.lowerPortal,
+               center,
+               radii) ||
+           RampGeometryQueries::segmentIntersectsEllipse(
+               ramp.upperPortal,
+               center,
+               radii);
+}
 }
 
 RampTraversalStateMachine::RampTraversalStateMachine(
@@ -47,15 +63,64 @@ RampTraversalStateMachine::activeRampForBody(
     {
         return nullptr;
     }
+    return rampById(*body.activeRampId);
+}
 
+const RampTraversalGeometry*
+RampTraversalStateMachine::rampById(RampId id) const
+{
     const auto found = std::find_if(
         m_ramps.begin(),
         m_ramps.end(),
-        [&body](const RampTraversalGeometry& ramp)
+        [id](const RampTraversalGeometry& ramp)
         {
-            return ramp.id == *body.activeRampId;
+            return ramp.id == id;
         });
     return found != m_ramps.end() ? &*found : nullptr;
+}
+
+bool RampTraversalStateMachine::overlapsRamp(
+    const CollisionBodyView& body,
+    sf::Vector2f position) const
+{
+    const EllipseCollider* collider = ellipse(body);
+    if (!collider)
+    {
+        return false;
+    }
+
+    const sf::Vector2f center = colliderCenter(body, position);
+    const sf::Vector2f radii = collider->size * 0.5f;
+    return std::any_of(
+        m_ramps.begin(),
+        m_ramps.end(),
+        [&body, center, radii](const RampTraversalGeometry& ramp)
+        {
+            if (body.level != ramp.lowerLevel &&
+                body.level != ramp.lowerLevel + 1)
+            {
+                return false;
+            }
+            return overlapsGeometry(ramp, center, radii);
+        });
+}
+
+bool RampTraversalStateMachine::overlapsRamp(
+    const CollisionBodyView& body,
+    sf::Vector2f position,
+    RampId rampId) const
+{
+    const EllipseCollider* collider = ellipse(body);
+    const RampTraversalGeometry* ramp = rampById(rampId);
+    if (!collider || !ramp)
+    {
+        return false;
+    }
+
+    return overlapsGeometry(
+        *ramp,
+        colliderCenter(body, position),
+        collider->size * 0.5f);
 }
 
 RampTransition RampTraversalStateMachine::transitionAfterAccepted(

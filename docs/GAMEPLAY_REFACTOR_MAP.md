@@ -295,7 +295,7 @@ by dependency and risk, not by design-pattern category.
 
 Before moving code, record the behavior that must survive:
 
-- WASD controls Hero; arrows control the current Lancer test actor.
+- WASD controls Hero; arrows control the current Warrior test actor.
 - Attack input locks authored movement for the action duration.
 - Collision projection provides wall/entity sliding.
 - Two entities can occupy and traverse a ramp according to their own state.

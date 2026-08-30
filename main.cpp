@@ -2,6 +2,7 @@
 #include "src/Bootstrap/WorldBootstrap.hpp"
 #include "src/Map/LdtkWorldLoader.hpp"
 #include "src/Rendering/AsepriteAnimationValidation.hpp"
+#include "src/Validation/GameplayValidation.hpp"
 
 #include <filesystem>
 #include <string>
@@ -12,13 +13,14 @@ int main(int argc, char** argv)
     const std::string command = argc > 1 ? argv[1] : "";
     const std::filesystem::path mapPath =
         argc > 2 ? argv[2] : "Assets/map.ldtk";
-    if (!Rendering::validateAsepriteAnimationAssets())
+
+    if (command == "--validate-gameplay")
     {
-        return 1;
+        return Validation::validateGameplayCore() ? 0 : 1;
     }
     if (command == "--validate-animations")
     {
-        return 0;
+        return Rendering::validateAsepriteAnimationAssets() ? 0 : 1;
     }
     if (command == "--validate-map")
     {
@@ -31,7 +33,7 @@ int main(int argc, char** argv)
             return 1;
         }
         if (!LdtkWorldLoader{}.build(
-                std::move(projectSource),
+                projectSource,
                 authored))
         {
             return 1;
@@ -42,6 +44,10 @@ int main(int argc, char** argv)
                    bootstrap)
                    ? 0
                    : 1;
+    }
+    if (!Rendering::validateAsepriteAnimationAssets())
+    {
+        return 1;
     }
     const std::filesystem::path gameplayMap =
         argc > 1 ? argv[1] : "Assets/map.ldtk";

@@ -31,6 +31,14 @@ Rendering::AnimationClipVisual buildAlternateClip(
         animation.animationId,
         resolveTilesetUid(animation, tilesets));
 }
+
+Rendering::AsepriteAnimationId idleAnimationId(
+    const Rendering::EntityAnimationDefinition& definition)
+{
+    return definition.idleAsset
+               ? definition.idleAsset->animationId
+               : definition.idleAnimation;
+}
 }
 
 namespace Rendering
@@ -48,9 +56,13 @@ EntityAnimationVisual buildEntityAnimationVisual(
     const EntityAnimationDefinition& definition =
         entityAnimationDefinition(kind);
     EntityAnimationVisual result;
-    result.idle = asepriteAnimationClip(
-        definition.idleAnimation,
-        defaultTilesetUid);
+    result.idle = definition.idleAsset
+                      ? buildAlternateClip(
+                            *definition.idleAsset,
+                            tilesets)
+                      : asepriteAnimationClip(
+                            definition.idleAnimation,
+                            defaultTilesetUid);
     if (definition.moving)
     {
         result.moving = buildAlternateClip(
@@ -125,7 +137,7 @@ EntityVisualLayout buildEntityVisualLayout(
     const EntityAnimationDefinition& definition =
         entityAnimationDefinition(kind);
     const AsepriteAnimationMetadata* metadata =
-        asepriteAnimationMetadata(definition.idleAnimation);
+        asepriteAnimationMetadata(idleAnimationId(definition));
     const int frameWidth = metadata ? metadata->frameWidth : 0;
     const int frameHeight = metadata
                                 ? metadata->frameHeight
@@ -217,6 +229,7 @@ SampledEntityFrame EntityAnimationSampler::sample(
             }
             else if (state.workerPhase ==
                          WorkerPhase::MovingToTarget &&
+                     state.motion == Animation::MotionState::Moving &&
                      variant->moving)
             {
                 clip = &*variant->moving;

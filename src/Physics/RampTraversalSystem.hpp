@@ -19,6 +19,15 @@ public:
         const CollisionBodyView& body) const;
     [[nodiscard]] const RampTraversalGeometry* activeRampForBody(
         const CollisionBodyView& body) const;
+    [[nodiscard]] const RampTraversalGeometry* rampById(
+        RampId id) const;
+    [[nodiscard]] bool overlapsRamp(
+        const CollisionBodyView& body,
+        sf::Vector2f position) const;
+    [[nodiscard]] bool overlapsRamp(
+        const CollisionBodyView& body,
+        sf::Vector2f position,
+        RampId ramp) const;
     [[nodiscard]] bool allowsPosition(
         const CollisionBodyView& body,
         sf::Vector2f position,

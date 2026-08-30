@@ -10,6 +10,7 @@ namespace
 constexpr float pawnInteractAxeDuration = 0.6f;
 constexpr float pawnInteractKnifeDuration = 0.4f;
 constexpr float pawnIdleKnifeDuration = 0.8f;
+constexpr float pawnInteractPickaxeDuration = 0.6f;
 
 const Gameplay::ResourceSourceProfile treeSource{
     {30.0f},
@@ -30,10 +31,20 @@ const Gameplay::ResourceSourceProfile sheepSource{
     },
 };
 
+const Gameplay::ResourceSourceProfile goldSource{
+    {100.0f},
+    {
+        ResourceKind::Gold,
+        10,
+        {},
+        ResourceDepletionPolicy::RemoveEntity,
+    },
+};
+
 const Gameplay::ResourceWorkStrategy lumberjackWork{
     PawnJob::Lumberjack,
     ResourceKind::Wood,
-    512.0f,
+    768.0f,
     pawnInteractAxeDuration,
     0.0f,
     pawnInteractAxeDuration,
@@ -43,10 +54,20 @@ const Gameplay::ResourceWorkStrategy lumberjackWork{
 const Gameplay::ResourceWorkStrategy butcherWork{
     PawnJob::Butcher,
     ResourceKind::Meat,
-    512.0f,
+    768.0f,
     pawnInteractKnifeDuration,
     pawnIdleKnifeDuration,
     pawnInteractKnifeDuration * 0.5f,
+    10.0f,
+};
+
+const Gameplay::ResourceWorkStrategy minerWork{
+    PawnJob::Miner,
+    ResourceKind::Gold,
+    768.0f,
+    pawnInteractPickaxeDuration,
+    0.0f,
+    pawnInteractPickaxeDuration,
     10.0f,
 };
 }
@@ -149,6 +170,13 @@ const ResourceSourceProfile* resourceSourceProfile(EntityKind kind)
     case EntityKind::Tree3:
     case EntityKind::Tree4:
         return &treeSource;
+    case EntityKind::Gold1:
+    case EntityKind::Gold2:
+    case EntityKind::Gold3:
+    case EntityKind::Gold4:
+    case EntityKind::Gold5:
+    case EntityKind::Gold6:
+        return &goldSource;
     default:
         return nullptr;
     }
@@ -162,6 +190,8 @@ const ResourceWorkStrategy* resourceWorkStrategy(PawnJob job)
         return &lumberjackWork;
     case PawnJob::Butcher:
         return &butcherWork;
+    case PawnJob::Miner:
+        return &minerWork;
     default:
         return nullptr;
     }

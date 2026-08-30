@@ -18,6 +18,14 @@ constexpr int pawnRunAxeTilesetUid = 110014;
 constexpr int pawnInteractAxeTilesetUid = 110015;
 constexpr int pawnRunKnifeTilesetUid = 110016;
 constexpr int pawnInteractKnifeTilesetUid = 110017;
+constexpr int pawnRunPickaxeTilesetUid = 110018;
+constexpr int pawnInteractPickaxeTilesetUid = 110019;
+constexpr int gold1TilesetUid = 120101;
+constexpr int gold2TilesetUid = 120102;
+constexpr int gold3TilesetUid = 120103;
+constexpr int gold4TilesetUid = 120104;
+constexpr int gold5TilesetUid = 120105;
+constexpr int gold6TilesetUid = 120106;
 
 const Rendering::AlternateAnimationAsset warriorRun{
     warriorRunTilesetUid,
@@ -99,6 +107,46 @@ const Rendering::AlternateAnimationAsset pawnInteractKnife{
     "Pawn_Interact_Knife",
     Rendering::AsepriteAnimationId::PawnInteractKnife,
 };
+const Rendering::AlternateAnimationAsset pawnRunPickaxe{
+    pawnRunPickaxeTilesetUid,
+    "Pawn_Run_Pickaxe",
+    Rendering::AsepriteAnimationId::PawnRunPickaxe,
+};
+const Rendering::AlternateAnimationAsset pawnInteractPickaxe{
+    pawnInteractPickaxeTilesetUid,
+    "Pawn_Interact_Pickaxe",
+    Rendering::AsepriteAnimationId::PawnInteractPickaxe,
+};
+const Rendering::AlternateAnimationAsset gold1Idle{
+    gold1TilesetUid,
+    "Gold_Stone_1_Highlight",
+    Rendering::AsepriteAnimationId::GoldStone1Highlight,
+};
+const Rendering::AlternateAnimationAsset gold2Idle{
+    gold2TilesetUid,
+    "Gold_Stone_2_Highlight",
+    Rendering::AsepriteAnimationId::GoldStone2Highlight,
+};
+const Rendering::AlternateAnimationAsset gold3Idle{
+    gold3TilesetUid,
+    "Gold_Stone_3_Highlight",
+    Rendering::AsepriteAnimationId::GoldStone3Highlight,
+};
+const Rendering::AlternateAnimationAsset gold4Idle{
+    gold4TilesetUid,
+    "Gold_Stone_4_Highlight",
+    Rendering::AsepriteAnimationId::GoldStone4Highlight,
+};
+const Rendering::AlternateAnimationAsset gold5Idle{
+    gold5TilesetUid,
+    "Gold_Stone_5_Highlight",
+    Rendering::AsepriteAnimationId::GoldStone5Highlight,
+};
+const Rendering::AlternateAnimationAsset gold6Idle{
+    gold6TilesetUid,
+    "Gold_Stone_6_Highlight",
+    Rendering::AsepriteAnimationId::GoldStone6Highlight,
+};
 
 const Rendering::EntityAnimationDefinition staticAnimation{};
 const Rendering::EntityAnimationDefinition heroAnimation{
@@ -171,7 +219,12 @@ const Rendering::EntityAnimationDefinition pawnAnimation{
             &pawnRunKnife,
             &pawnInteractKnife,
         },
-        {PawnJob::Miner, &pawnIdlePickaxe},
+        {
+            PawnJob::Miner,
+            &pawnIdlePickaxe,
+            &pawnRunPickaxe,
+            &pawnInteractPickaxe,
+        },
     },
 };
 
@@ -324,6 +377,27 @@ const Rendering::EntityVisualDefinition tree4Visual{
     tree4Animation,
     tree3And4Partition,
 };
+
+Rendering::EntityVisualDefinition animatedSingleLevelVisual(
+    const Rendering::AlternateAnimationAsset& idle)
+{
+    Rendering::EntityAnimationDefinition animation;
+    animation.idleAsset = &idle;
+    return {animation, singleLevelPartition};
+}
+
+const Rendering::EntityVisualDefinition gold1Visual =
+    animatedSingleLevelVisual(gold1Idle);
+const Rendering::EntityVisualDefinition gold2Visual =
+    animatedSingleLevelVisual(gold2Idle);
+const Rendering::EntityVisualDefinition gold3Visual =
+    animatedSingleLevelVisual(gold3Idle);
+const Rendering::EntityVisualDefinition gold4Visual =
+    animatedSingleLevelVisual(gold4Idle);
+const Rendering::EntityVisualDefinition gold5Visual =
+    animatedSingleLevelVisual(gold5Idle);
+const Rendering::EntityVisualDefinition gold6Visual =
+    animatedSingleLevelVisual(gold6Idle);
 const Rendering::EntityVisualDefinition bush1Visual{
     bush1Animation,
     defaultPartition,
@@ -380,6 +454,18 @@ const EntityVisualDefinition& entityVisualDefinition(EntityKind kind)
         return tree3Visual;
     case EntityKind::Tree4:
         return tree4Visual;
+    case EntityKind::Gold1:
+        return gold1Visual;
+    case EntityKind::Gold2:
+        return gold2Visual;
+    case EntityKind::Gold3:
+        return gold3Visual;
+    case EntityKind::Gold4:
+        return gold4Visual;
+    case EntityKind::Gold5:
+        return gold5Visual;
+    case EntityKind::Gold6:
+        return gold6Visual;
     case EntityKind::Bushe1:
         return bush1Visual;
     case EntityKind::Bushe2:

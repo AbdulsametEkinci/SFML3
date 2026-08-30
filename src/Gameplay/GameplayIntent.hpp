@@ -74,7 +74,10 @@ struct CancelBuildingPlacementIntent
 {
 };
 
-struct HarvestIntent
+// One authoritative resource-work impact emitted by the worker FSM at the
+// authored animation hit time. It is a transient command, not a persistent
+// assignment and not an economy deposit.
+struct ResourceHitIntent
 {
     EntityId worker;
     EntityId source;
@@ -92,6 +95,6 @@ using Intent = std::variant<
     MoveBuildingPlacementIntent,
     ConfirmBuildingPlacementIntent,
     CancelBuildingPlacementIntent,
-    HarvestIntent>;
+    ResourceHitIntent>;
 using IntentBuffer = std::vector<Intent>;
 }

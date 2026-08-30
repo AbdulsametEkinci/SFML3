@@ -35,6 +35,27 @@ const RampTraversalGeometry* RampTraversalSystem::activeRampForBody(
     return m_stateMachine.activeRampForBody(body);
 }
 
+const RampTraversalGeometry* RampTraversalSystem::rampById(
+    RampId id) const
+{
+    return m_stateMachine.rampById(id);
+}
+
+bool RampTraversalSystem::overlapsRamp(
+    const CollisionBodyView& body,
+    sf::Vector2f position) const
+{
+    return m_stateMachine.overlapsRamp(body, position);
+}
+
+bool RampTraversalSystem::overlapsRamp(
+    const CollisionBodyView& body,
+    sf::Vector2f position,
+    RampId ramp) const
+{
+    return m_stateMachine.overlapsRamp(body, position, ramp);
+}
+
 bool RampTraversalSystem::allowsPosition(
     const CollisionBodyView& body,
     sf::Vector2f position,

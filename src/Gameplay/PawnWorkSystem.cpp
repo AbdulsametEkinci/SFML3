@@ -1,103 +1,83 @@
 #include "PawnWorkSystem.hpp"
 
-#include "ResourceProfileCatalog.hpp"
-#include "ResourceTargetQuery.hpp"
-
-#include <cmath>
-
-namespace
-{
-sf::Vector2f normalizedDirection(sf::Vector2f delta)
-{
-    const float length = std::sqrt(
-        delta.x * delta.x + delta.y * delta.y);
-    return length > 0.001f ? delta / length : sf::Vector2f{};
-}
-}
+#include "ResourceOrderAcquirer.hpp"
+#include "WorkerOrderExecutor.hpp"
 
 namespace Gameplay
 {
 void PawnWorkSystem::collect(
     EntityRegistry& entities,
+    const Navigation::Grid& navigationGrid,
     const CollisionWorld& collisionWorld,
+    Navigation::System& navigation,
     float dt,
+    ResourceAssignmentState& assignment,
     IntentBuffer& outIntents) const
 {
-    const ResourceTargetQuery targetQuery;
+    WorkerOrderExecutionContext execution{
+        entities,
+        navigationGrid,
+        collisionWorld,
+        navigation,
+        dt,
+        assignment,
+        outIntents,
+    };
+    const WorkerOrderExecutor executor;
+
+    // Target discovery/re-evaluation is intentionally staggered: at most one
+    // worker performs the registry/ramp-cost scan in a frame. A worker that
+    // is physically committed to a ramp keeps its order until it clears it.
     for (const EntityRegistry::Record& record : entities.records())
     {
-        BaseEntity* pawn = record.entity.get();
-        if (!pawn || !pawn->pawn() || !pawn->worker())
+        BaseEntity* worker = record.entity.get();
+        if (!worker || !worker->pawn() || !worker->worker() ||
+            !worker->orders())
         {
             continue;
         }
 
-        WorkerComponent& worker = *pawn->worker();
-        const ResourceWorkStrategy* strategy =
-            resourceWorkStrategy(pawn->pawn()->job);
-        if (!strategy)
+        if (worker->navigationAgent())
         {
-            worker.reset();
-            outIntents.emplace_back(MoveIntent{record.id, {}});
-            continue;
+            worker->navigationAgent()->update(dt);
         }
 
-        BaseEntity* target = entities.find(worker.target);
-        if (!target ||
-            !targetQuery.isEligible(
-                record.id,
-                *pawn,
-                worker.target,
-                *target,
-                strategy->targetResource,
-                strategy->acquisitionRadius,
-                collisionWorld))
+        worker->worker()->updateTargetRecheck(dt);
+        const bool hasOrder = !worker->orders()->empty();
+        const bool mayRetarget =
+            hasOrder &&
+            worker->worker()->phase == WorkerPhase::MovingToTarget &&
+            worker->worker()->targetRecheckRemaining <= 0.0f &&
+            !worker->rampTraversal().activeRampId &&
+            (!worker->navigationAgent() ||
+             !worker->navigationAgent()->isRampTransitioning());
+        if (!hasOrder || mayRetarget)
         {
-            worker.reset();
-            worker.target = targetQuery.findNearest(
-                record.id,
-                *pawn,
-                strategy->targetResource,
-                strategy->acquisitionRadius,
-                entities,
-                collisionWorld);
-            target = entities.find(worker.target);
-        }
-
-        if (!target)
-        {
-            worker.phase = WorkerPhase::Idle;
-            worker.workElapsed = 0.0f;
-            worker.impactTriggered = false;
-            outIntents.emplace_back(MoveIntent{record.id, {}});
-            continue;
-        }
-
-        const sf::Vector2f toTarget =
-            target->transform().position - pawn->transform().position;
-        if (!targetQuery.attackRangeOverlaps(
-                record.id,
-                *pawn,
-                worker.target,
-                *target,
-                collisionWorld))
-        {
-            worker.phase = WorkerPhase::MovingToTarget;
-            worker.workElapsed = 0.0f;
-            worker.impactTriggered = false;
-            outIntents.emplace_back(
-                MoveIntent{record.id, normalizedDirection(toTarget)});
-            continue;
-        }
-
-        pawn->facing().face(toTarget);
-        outIntents.emplace_back(MoveIntent{record.id, {}});
-        const int impacts = strategy->advanceInteraction(worker, dt);
-        for (int impact = 0; impact < impacts; ++impact)
-        {
-            outIntents.emplace_back(
-                HarvestIntent{record.id, worker.target});
+            assignment.enqueue(record.id);
         }
     }
+
+    (void)ResourceOrderAcquirer{}.acquireNext(
+        entities,
+        navigationGrid,
+        collisionWorld,
+        assignment);
+
+    for (const EntityRegistry::Record& record : entities.records())
+    {
+        BaseEntity* worker = record.entity.get();
+        if (!worker || !worker->pawn() || !worker->worker() ||
+            !worker->orders())
+        {
+            continue;
+        }
+
+        if (executor.execute(record.id, *worker, execution) ==
+            WorkerOrderExecutionResult::NeedsAcquisition)
+        {
+            assignment.enqueue(record.id);
+        }
+    }
+
 }
 }

@@ -13,6 +13,7 @@ bool GameSession::initialize(World::GameWorld world)
     m_resources = {};
     m_frameEvents.clear();
     m_pendingIntents.clear();
+    m_resourceAssignment = {};
     m_world = std::move(world);
 
     const EntityRegistry& entities = m_world.entities();
@@ -55,6 +56,7 @@ void GameSession::update(
             m_buildingPlacement,
             m_resources,
             m_frameEvents,
+            m_resourceAssignment,
         });
     m_pendingIntents.clear();
 }

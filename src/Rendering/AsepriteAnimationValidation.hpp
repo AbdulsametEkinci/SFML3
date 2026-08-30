@@ -29,6 +29,8 @@ enum class AsepriteAnimationId
     PawnRunKnife,
     PawnInteractKnife,
     PawnIdlePickaxe,
+    PawnRunPickaxe,
+    PawnInteractPickaxe,
     SheepIdle,
     Tree1,
     Tree2,
@@ -40,6 +42,12 @@ enum class AsepriteAnimationId
     Bush4,
     WaterFoam,
     GoldHighlight,
+    GoldStone1Highlight,
+    GoldStone2Highlight,
+    GoldStone3Highlight,
+    GoldStone4Highlight,
+    GoldStone5Highlight,
+    GoldStone6Highlight,
 };
 
 struct AsepriteAnimationMetadata

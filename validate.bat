@@ -14,6 +14,22 @@ if errorlevel 1 (
     exit /b 1
 )
 
+echo [validate] Running gameplay characterization checks...
+"%APP%" --validate-gameplay
+if errorlevel 1 (
+    echo [validate] Gameplay characterization checks failed.
+    popd
+    exit /b 1
+)
+
+echo [validate] Running animation validation...
+"%APP%" --validate-animations
+if errorlevel 1 (
+    echo [validate] Animation validation failed.
+    popd
+    exit /b 1
+)
+
 echo [validate] Running map validation...
 "%APP%" --validate-map
 if errorlevel 1 (

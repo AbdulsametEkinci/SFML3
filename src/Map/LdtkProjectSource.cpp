@@ -15,6 +15,11 @@ const std::filesystem::path& LdtkProjectSource::path() const
     return m_path;
 }
 
+const std::filesystem::path& LdtkProjectSource::projectRoot() const
+{
+    return m_projectRoot;
+}
+
 std::filesystem::path LdtkProjectSource::resolveAssetPath(
     const std::string& relativePath) const
 {

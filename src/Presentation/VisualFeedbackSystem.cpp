@@ -10,6 +10,7 @@ namespace
 constexpr float treeSwayDuration = 0.28f;
 constexpr float treeSwayDegrees = 3.5f;
 constexpr float sheepBounceDuration = 0.24f;
+constexpr float goldImpactDuration = 0.10f;
 constexpr float pi = 3.14159265358979323846f;
 
 bool isTree(EntityKind kind)
@@ -18,6 +19,16 @@ bool isTree(EntityKind kind)
            kind == EntityKind::Tree2 ||
            kind == EntityKind::Tree3 ||
            kind == EntityKind::Tree4;
+}
+
+bool isGoldStone(EntityKind kind)
+{
+    return kind == EntityKind::Gold1 ||
+           kind == EntityKind::Gold2 ||
+           kind == EntityKind::Gold3 ||
+           kind == EntityKind::Gold4 ||
+           kind == EntityKind::Gold5 ||
+           kind == EntityKind::Gold6;
 }
 
 Presentation::VisualTransform sampleTreeSway(
@@ -55,6 +66,43 @@ Presentation::VisualTransform sampleSheepBounce(float elapsed)
         1.0f + 0.18f * bounce,
     };
     return result;
+}
+
+float smoothStep(float value)
+{
+    const float clamped = std::clamp(value, 0.0f, 1.0f);
+    return clamped * clamped * (3.0f - 2.0f * clamped);
+}
+
+float goldImpactStrength(float elapsed)
+{
+    const float normalized = std::clamp(
+        elapsed / goldImpactDuration,
+        0.0f,
+        1.0f);
+    return normalized < 0.5f
+               ? smoothStep(normalized * 2.0f)
+               : 1.0f - smoothStep((normalized - 0.5f) * 2.0f);
+}
+
+Presentation::VisualTransform sampleGoldImpact(float elapsed)
+{
+    const float strength = goldImpactStrength(elapsed);
+
+    Presentation::VisualTransform result;
+    result.scale = {
+        1.0f + 0.0225f * strength,
+        1.0f - 0.0625f * strength,
+    };
+    return result;
+}
+
+sf::Color sampleGoldImpactTint(float elapsed)
+{
+    const float strength = goldImpactStrength(elapsed);
+    const auto greenBlue = static_cast<std::uint8_t>(std::lround(
+        255.0f - 38.0f * strength));
+    return {255, greenBlue, greenBlue, 255};
 }
 
 sf::Color sampleDamageTint(float elapsed)
@@ -98,6 +146,10 @@ void VisualFeedbackSystem::consume(
         {
             style = HitReactionStyle::SheepBounce;
         }
+        else if (isGoldStone(damaged->targetKind))
+        {
+            style = HitReactionStyle::GoldImpact;
+        }
         if (!style)
         {
             continue;
@@ -137,10 +189,15 @@ void VisualFeedbackSystem::update(float dt)
             m_hitReactions.end(),
             [](const HitReaction& reaction)
             {
-                const float duration =
-                    reaction.style == HitReactionStyle::TreeSway
-                        ? treeSwayDuration
-                        : sheepBounceDuration;
+                float duration = sheepBounceDuration;
+                if (reaction.style == HitReactionStyle::TreeSway)
+                {
+                    duration = treeSwayDuration;
+                }
+                else if (reaction.style == HitReactionStyle::GoldImpact)
+                {
+                    duration = goldImpactDuration;
+                }
                 return reaction.elapsed >= duration;
             }),
         m_hitReactions.end());
@@ -168,11 +225,17 @@ void VisualFeedbackSystem::apply(RenderSnapshot& snapshot) const
                 active->elapsed,
                 active->directionSign);
         }
-        else
+        else if (active->style == HitReactionStyle::SheepBounce)
         {
             entity.visualTransform =
                 sampleSheepBounce(active->elapsed);
             entity.tint = sampleDamageTint(active->elapsed);
+        }
+        else
+        {
+            entity.visualTransform =
+                sampleGoldImpact(active->elapsed);
+            entity.tint = sampleGoldImpactTint(active->elapsed);
         }
     }
 }

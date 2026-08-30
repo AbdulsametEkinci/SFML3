@@ -17,6 +17,9 @@ bool GameWorld::initialize(
     m_entities.clear();
     m_map = std::move(map);
     m_terrainCollision = std::move(terrainCollision);
+    m_navigationGrid = Navigation::Grid{
+        m_terrainCollision,
+        m_map.ramps};
     m_entityProfiles = std::move(entityProfiles);
 
     for (const EntitySpawn& spawn : m_map.entitySpawns)
@@ -48,6 +51,11 @@ const MapRuntime& GameWorld::map() const
 const TerrainCollisionMap& GameWorld::terrainCollision() const
 {
     return m_terrainCollision;
+}
+
+const Navigation::Grid& GameWorld::navigationGrid() const
+{
+    return m_navigationGrid;
 }
 
 EntityRegistry& GameWorld::entities()

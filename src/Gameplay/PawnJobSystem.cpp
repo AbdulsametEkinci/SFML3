@@ -1,5 +1,7 @@
 #include "PawnJobSystem.hpp"
 
+#include "WorkerOrderState.hpp"
+
 namespace Gameplay
 {
 void PawnJobSystem::apply(
@@ -23,7 +25,9 @@ void PawnJobSystem::apply(
             if (entity->pawn()->job != assignment->job &&
                 entity->worker())
             {
-                entity->worker()->reset();
+                resetWorkerOrderState(
+                    *entity,
+                    WorkerNavigationReset::Preserve);
             }
             entity->pawn()->job = assignment->job;
             selection.pawnToolPaletteOpen = false;

@@ -4,6 +4,7 @@
 #include "TerrainCollisionMap.hpp"
 #include "../Entity/EntityAssemblyProfile.hpp"
 #include "../Map/MapRuntime.hpp"
+#include "../Navigation/NavigationGrid.hpp"
 
 #include <vector>
 
@@ -21,6 +22,7 @@ public:
 
     [[nodiscard]] const MapRuntime& map() const;
     [[nodiscard]] const TerrainCollisionMap& terrainCollision() const;
+    [[nodiscard]] const Navigation::Grid& navigationGrid() const;
     [[nodiscard]] EntityRegistry& entities();
     [[nodiscard]] const EntityRegistry& entities() const;
     [[nodiscard]] const EntityPrefabGeometry* prefabGeometry(
@@ -35,6 +37,7 @@ public:
 private:
     MapRuntime m_map;
     TerrainCollisionMap m_terrainCollision;
+    Navigation::Grid m_navigationGrid;
     std::vector<EntityAssemblyProfile> m_entityProfiles;
     EntityRegistry m_entities;
 };

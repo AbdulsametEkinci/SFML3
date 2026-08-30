@@ -10,7 +10,7 @@
 
 namespace
 {
-constexpr std::array<EntityKind, 19> entityKinds{
+constexpr std::array<EntityKind, 25> entityKinds{
     EntityKind::Unknown,
     EntityKind::Hero,
     EntityKind::Warrior,
@@ -20,6 +20,12 @@ constexpr std::array<EntityKind, 19> entityKinds{
     EntityKind::Tree2,
     EntityKind::Tree3,
     EntityKind::Tree4,
+    EntityKind::Gold1,
+    EntityKind::Gold2,
+    EntityKind::Gold3,
+    EntityKind::Gold4,
+    EntityKind::Gold5,
+    EntityKind::Gold6,
     EntityKind::Bushe1,
     EntityKind::Bushe2,
     EntityKind::Bushe3,
@@ -62,6 +68,8 @@ void applyRuntimeDefinition(EntityAssemblyProfile& profile)
     case EntityKind::Pawn:
         profile.pawn = true;
         profile.worker = true;
+        profile.navigationAgent = true;
+        profile.agentOrders = true;
         break;
     case EntityKind::House:
         profile.health = HealthComponentDefinition{100.0f};

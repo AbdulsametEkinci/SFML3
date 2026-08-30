@@ -1,6 +1,6 @@
 #pragma once
 
-#include "LdtkProjectSource.hpp"
+#include "AuthoredRenderData.hpp"
 #include "MapRuntime.hpp"
 
 #include <string>
@@ -44,13 +44,12 @@ struct AuthoredRampDto
     return (portalCenter + corridorCenter) * 0.5f;
 }
 
-// Complete output of the LDtk adapter. Raw project data remains available only
-// during bootstrap so rendering definitions can be translated without
-// leaking LDtk objects into the runtime world.
+// Complete typed output of the LDtk adapter. Raw JSON and project-source
+// objects do not cross this boundary.
 struct AuthoredWorldDto
 {
-    LdtkProjectSource project;
     MapRuntime world;
+    AuthoredRenderData render;
     std::vector<AuthoredEntityDto> entities;
     std::vector<AuthoredRampDto> ramps;
 };

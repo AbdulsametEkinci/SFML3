@@ -126,6 +126,10 @@ void appendStandardEntityItems(
             findActiveRamp(scene, actor);
         if (activeRampId)
         {
+            const int rampRenderLevel =
+                activeRamp
+                    ? activeRamp->lowerLevel + 1
+                    : actor.level;
             std::vector<Rendering::EntityPartCommand> onRampParts;
             onRampParts.push_back(
                 makeEntityPart(
@@ -137,7 +141,6 @@ void appendStandardEntityItems(
                     color,
                     actor.position,
                     actor.visualTransform));
-
             const Rendering::OnRampTileGroup* overlay =
                 scene.findOnRampTiles(*activeRampId);
             if (overlay)
@@ -155,12 +158,13 @@ void appendStandardEntityItems(
                 }
             }
 
-            // A Ramp rider is one atomic P1 item. Its entire sprite uses the
-            // gameplay level and pivot offset of P1, and OnRampP1 is drawn
-            // immediately above it without another item entering between.
+            // A Ramp rider is one atomic P1 item. Keep it on the Ramp's upper
+            // render plane until traversal ends; the collision side may
+            // change at the vertical boundary while the rider is still on
+            // the Ramp. OnRampP1 is drawn immediately above the sprite.
             plan.entityItems.push_back(
                 {
-                    actor.level,
+                    rampRenderLevel,
                     actor.position.y,
                     visual->stableOrder * 2,
                     std::move(onRampParts),

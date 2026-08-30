@@ -4,8 +4,8 @@ namespace UI
 {
 const MainMenuProfile& mainMenuProfile()
 {
-    // Authored from the LDtk Level_1 menu template. The template supplies
-    // design measurements; runtime UI owns the actual composition.
+    // Measurements were copied from an LDtk menu mockup. Runtime never loads
+    // that reference level; this profile owns the actual UI composition.
     static const MainMenuProfile profile{
         {
             SkinId::SpecialPaper,

@@ -20,6 +20,7 @@ private:
     {
         TreeSway,
         SheepBounce,
+        GoldImpact,
     };
 
     struct HitReaction

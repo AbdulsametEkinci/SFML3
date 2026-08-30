@@ -50,17 +50,32 @@ void SimulationPipeline::update(
         world.terrainCollision(),
         world.map().ramps,
         CollisionBodyAdapter::fromRegistry(entities));
+    m_navigation.beginFrame(collisionWorld);
     PawnWorkSystem{}.collect(
         entities,
+        world.navigationGrid(),
         collisionWorld,
+        m_navigation,
         frame.dt,
+        state.resourceAssignment,
         intents);
+    std::vector<EntityId> interruptedWorkers;
     ResourceHarvestSystem{}.apply(
         intents,
         entities,
         collisionWorld,
         state.resources,
-        state.events);
+        state.events,
+        state.resourceAssignment,
+        interruptedWorkers);
+    for (const EntityId worker : interruptedWorkers)
+    {
+        // The harvested source was depleted and its target changed this
+        // frame. Cancel the stale in-flight route so the next frame's
+        // beginFrame does not spend its pathfinding budget on it. The source
+        // reservation is released inside the harvest system.
+        m_navigation.cancel(worker);
+    }
     const ActionSystem actions(collisionWorld, entities, world.map());
     actions.applyLevelOverrides(intents);
     actions.startAttacks(intents);

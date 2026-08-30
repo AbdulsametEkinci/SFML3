@@ -1,15 +1,9 @@
 #pragma once
 
+#include "GamePresentation.hpp"
+#include "WorldInteractionController.hpp"
 #include "../Gameplay/GameSession.hpp"
 #include "../Input/InputSnapshot.hpp"
-#include "../Presentation/WorldSnapshot.hpp"
-#include "../Presentation/WorldSnapshotRequest.hpp"
-#include "../Presentation/VisualFeedbackSystem.hpp"
-#include "../Rendering/RenderScene.hpp"
-#include "../Rendering/WorldDebugRenderer.hpp"
-#include "../Rendering/WorldRenderer.hpp"
-#include "../UI/WorldUiRenderer.hpp"
-#include "../UI/WorldUiInteraction.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/System/Vector2.hpp>
@@ -42,21 +36,10 @@ private:
     [[nodiscard]] bool initializeRuntime(
         const std::filesystem::path& mapPath);
     void updateSession(float dt, const Input::InputSnapshot& input);
-    void enqueueWorldUiAction(const UI::WorldUiAction& action);
-    [[nodiscard]] Presentation::WorldSnapshotRequest
-    snapshotRequest() const;
-    void rebuildSnapshot();
-    void drawPresentation(
-        sf::RenderTarget& target,
-        float presentationTime) const;
 
     Gameplay::GameSession m_session;
-    Presentation::VisualFeedbackSystem m_visualFeedback;
-    Rendering::WorldRenderer m_renderer;
-    Rendering::WorldDebugRenderer m_debugRenderer;
-    UI::WorldUiRenderer m_worldUiRenderer;
-    UI::WorldUiInteraction m_worldUiInteraction;
-    Presentation::WorldSnapshot m_snapshot;
+    GamePresentation m_presentation;
+    WorldInteractionController m_worldInteraction;
     bool m_showDebug = false;
     bool m_loaded = false;
 };

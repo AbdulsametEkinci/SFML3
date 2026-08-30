@@ -361,6 +361,14 @@ const std::vector<AnimationExpectation>& expectations()
          "Idle Pickaxe", 56,
          "Assets/Units/Blue Units/Pawn/Pawn_Idle Pickaxe.png",
          192, 192},
+        {Id::PawnRunPickaxe, "Pawn Run Pickaxe", pawnSource,
+         "Run Pickaxe", 106,
+         "Assets/Units/Blue Units/Pawn/Pawn_Run Pickaxe.png",
+         192, 192},
+        {Id::PawnInteractPickaxe, "Pawn Interact Pickaxe", pawnSource,
+         "Interact Pickaxe", 125,
+         "Assets/Units/Blue Units/Pawn/Pawn_Interact Pickaxe.png",
+         192, 192},
         {Id::SheepIdle, "Sheep Idle",
          "Assets/Decorations/Sheep/Sheep.aseprite",
          "Idle", 0, "Assets/Decorations/Sheep/Sheep_Idle.png",
@@ -397,6 +405,42 @@ const std::vector<AnimationExpectation>& expectations()
          "Highlight", 1,
          "Assets/Resources/Gold/Gold Resource/"
          "Gold_Resource_Highlight.png",
+         128, 128},
+        {Id::GoldStone1Highlight, "Gold Stone 1 Highlight",
+         "Assets/Resources/Gold/Gold Stones/Gold Stones.aseprite",
+         "Highlight", 1,
+         "Assets/Resources/Gold/Gold Stones/"
+         "Gold Stone 1_Highlight.png",
+         128, 128},
+        {Id::GoldStone2Highlight, "Gold Stone 2 Highlight",
+         "Assets/Resources/Gold/Gold Stones/Gold Stones.aseprite",
+         "Highlight", 8,
+         "Assets/Resources/Gold/Gold Stones/"
+         "Gold Stone 2_Highlight.png",
+         128, 128},
+        {Id::GoldStone3Highlight, "Gold Stone 3 Highlight",
+         "Assets/Resources/Gold/Gold Stones/Gold Stones.aseprite",
+         "Highlight", 15,
+         "Assets/Resources/Gold/Gold Stones/"
+         "Gold Stone 3_Highlight.png",
+         128, 128},
+        {Id::GoldStone4Highlight, "Gold Stone 4 Highlight",
+         "Assets/Resources/Gold/Gold Stones/Gold Stones.aseprite",
+         "Highlight", 22,
+         "Assets/Resources/Gold/Gold Stones/"
+         "Gold Stone 4_Highlight.png",
+         128, 128},
+        {Id::GoldStone5Highlight, "Gold Stone 5 Highlight",
+         "Assets/Resources/Gold/Gold Stones/Gold Stones.aseprite",
+         "Highlight", 29,
+         "Assets/Resources/Gold/Gold Stones/"
+         "Gold Stone 5_Highlight.png",
+         128, 128},
+        {Id::GoldStone6Highlight, "Gold Stone 6 Highlight",
+         "Assets/Resources/Gold/Gold Stones/Gold Stones.aseprite",
+         "Highlight", 36,
+         "Assets/Resources/Gold/Gold Stones/"
+         "Gold Stone 6_Highlight.png",
          128, 128},
     };
     return result;

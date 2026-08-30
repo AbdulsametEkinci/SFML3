@@ -5,9 +5,11 @@
 #include "BuildingPlacementState.hpp"
 #include "GameplayEvent.hpp"
 #include "PlayerIntentSystem.hpp"
-#include "SelectionState.hpp"
+#include "ResourceAssignmentState.hpp"
 #include "ResourceStockpile.hpp"
+#include "SelectionState.hpp"
 #include "../Input/InputSnapshot.hpp"
+#include "../Navigation/NavigationSystem.hpp"
 #include "../World/GameWorld.hpp"
 
 namespace Gameplay
@@ -32,6 +34,7 @@ struct SimulationSessionState
     BuildingPlacementState& buildingPlacement;
     ResourceStockpile& resources;
     GameplayEventBuffer& events;
+    ResourceAssignmentState& resourceAssignment;
 };
 
 // Defines the authoritative order of one simulation frame.
@@ -47,5 +50,6 @@ public:
 private:
     PlayerIntentSystem m_playerIntents;
     AiIntentSystem m_aiIntents;
+    Navigation::System m_navigation;
 };
 }

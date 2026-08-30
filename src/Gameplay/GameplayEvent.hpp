@@ -21,6 +21,18 @@ struct EntityDamagedEvent
     sf::Vector2f direction;
 };
 
-using GameplayEvent = std::variant<EntityDamagedEvent>;
+// An entity's health reached zero and it is being defeated (felled / killed /
+// removed). Presentation and other read-model consumers may react to it.
+struct EntityDefeatedEvent
+{
+    EntityId target;
+    EntityKind targetKind = EntityKind::Unknown;
+    sf::Vector2f position;
+    int level = 0;
+};
+
+using GameplayEvent = std::variant<
+    EntityDamagedEvent,
+    EntityDefeatedEvent>;
 using GameplayEventBuffer = std::vector<GameplayEvent>;
 }

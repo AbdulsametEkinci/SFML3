@@ -10,6 +10,7 @@ class LdtkProjectSource
 public:
     [[nodiscard]] const SimpleJson::Value& root() const;
     [[nodiscard]] const std::filesystem::path& path() const;
+    [[nodiscard]] const std::filesystem::path& projectRoot() const;
     [[nodiscard]] std::filesystem::path resolveAssetPath(
         const std::string& relativePath) const;
 

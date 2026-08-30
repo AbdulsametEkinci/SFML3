@@ -3,6 +3,7 @@
 #include "CollisionBodyAdapter.hpp"
 #include "ResourceProfileCatalog.hpp"
 #include "ResourceTargetQuery.hpp"
+#include "WorkerOrderState.hpp"
 
 #include <cmath>
 #include <vector>
@@ -34,23 +35,29 @@ void ResourceHarvestSystem::apply(
     EntityRegistry& entities,
     CollisionWorld& collisionWorld,
     ResourceStockpile& stockpile,
-    GameplayEventBuffer& outEvents) const
+    GameplayEventBuffer& outEvents,
+    ResourceAssignmentState& assignment,
+    std::vector<EntityId>& outInterrupted) const
 {
-    const ResourceTargetQuery targetQuery;
+    outInterrupted.clear();
     std::vector<EntityId> pendingRemovals;
     for (const Intent& intent : intents)
     {
-        const auto* harvest = std::get_if<HarvestIntent>(&intent);
-        if (!harvest)
+        const auto* hit = std::get_if<ResourceHitIntent>(&intent);
+        if (!hit)
         {
             continue;
         }
 
-        BaseEntity* workerEntity = entities.find(harvest->worker);
-        BaseEntity* sourceEntity = entities.find(harvest->source);
+        BaseEntity* workerEntity = entities.find(hit->worker);
+        BaseEntity* sourceEntity = entities.find(hit->source);
+        const GatherResourceOrder* order =
+            workerEntity && workerEntity->orders()
+                ? workerEntity->orders()->get<GatherResourceOrder>()
+                : nullptr;
         if (!workerEntity || !sourceEntity ||
             !workerEntity->pawn() || !workerEntity->worker() ||
-            workerEntity->worker()->target != harvest->source ||
+            !order || order->source != hit->source ||
             !sourceEntity->resourceSource() ||
             !sourceEntity->resourceSource()->available() ||
             !sourceEntity->health())
@@ -63,10 +70,10 @@ void ResourceHarvestSystem::apply(
         if (!strategy ||
             !strategy->accepts(
                 sourceEntity->resourceSource()->kind()) ||
-            !targetQuery.attackRangeOverlaps(
-                harvest->worker,
+            !ResourceTargetQueries::attackRangeOverlaps(
+                hit->worker,
                 *workerEntity,
-                harvest->source,
+                hit->source,
                 *sourceEntity,
                 collisionWorld))
         {
@@ -83,8 +90,8 @@ void ResourceHarvestSystem::apply(
 
         outEvents.emplace_back(
             EntityDamagedEvent{
-                harvest->worker,
-                harvest->source,
+                hit->worker,
+                hit->source,
                 sourceEntity->identity().kind,
                 appliedDamage,
                 damageDirection(*workerEntity, *sourceEntity),
@@ -99,20 +106,41 @@ void ResourceHarvestSystem::apply(
         }
 
         sourceEntity->resourceSource()->deplete();
+        outEvents.emplace_back(
+            EntityDefeatedEvent{
+                hit->source,
+                sourceEntity->identity().kind,
+                sourceEntity->transform().position,
+                sourceEntity->level().current,
+            });
 
-        for (const EntityRegistry::Record& record : entities.records())
+        // Interrupt the workers reserved on this source (O(workers)) rather
+        // than scanning the whole registry, and release their reservations so
+        // the depleted source is no longer assigned.
+        for (const EntityId workerId :
+             assignment.workersOnSource(hit->source))
         {
-            if (record.entity && record.entity->worker() &&
-                record.entity->worker()->target == harvest->source)
+            BaseEntity* workerEntity = entities.find(workerId);
+            const GatherResourceOrder* order =
+                workerEntity && workerEntity->orders()
+                    ? workerEntity->orders()->get<GatherResourceOrder>()
+                    : nullptr;
+            if (!workerEntity || !workerEntity->worker() ||
+                !order || order->source != hit->source)
             {
-                record.entity->worker()->reset();
+                continue;
             }
+            resetWorkerOrderState(
+                *workerEntity,
+                WorkerNavigationReset::ClearAll);
+            outInterrupted.push_back(workerId);
         }
+        assignment.releaseSource(hit->source);
 
         if (sourceEntity->resourceSource()->depletionPolicy() ==
             ResourceDepletionPolicy::RemoveEntity)
         {
-            pendingRemovals.push_back(harvest->source);
+            pendingRemovals.push_back(hit->source);
             continue;
         }
 
@@ -121,7 +149,7 @@ void ResourceHarvestSystem::apply(
         sourceEntity->collision().tileMask.reset();
         collisionWorld.updateBody(
             CollisionBodyAdapter::fromEntity(
-                harvest->source,
+                hit->source,
                 *sourceEntity));
     }
 

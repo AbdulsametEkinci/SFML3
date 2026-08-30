@@ -35,3 +35,8 @@ const TerrainCollisionGrid* TerrainCollisionMap::findLevel(int level) const
         });
     return found != m_levels.end() ? &*found : nullptr;
 }
+
+const std::vector<TerrainCollisionGrid>& TerrainCollisionMap::levels() const
+{
+    return m_levels;
+}

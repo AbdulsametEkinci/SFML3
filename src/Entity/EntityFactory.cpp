@@ -55,6 +55,14 @@ void applyProfile(
     {
         entity.worker().emplace();
     }
+    if (profile.navigationAgent)
+    {
+        entity.navigationAgent().emplace();
+    }
+    if (profile.agentOrders)
+    {
+        entity.orders().emplace();
+    }
 }
 }
 

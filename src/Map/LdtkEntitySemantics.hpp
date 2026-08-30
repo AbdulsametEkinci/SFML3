@@ -40,6 +40,30 @@ inline EntityKind kindFromIdentifier(std::string_view identifier)
     {
         return EntityKind::Tree4;
     }
+    if (identifier == "Gold_1")
+    {
+        return EntityKind::Gold1;
+    }
+    if (identifier == "Gold_2")
+    {
+        return EntityKind::Gold2;
+    }
+    if (identifier == "Gold_3")
+    {
+        return EntityKind::Gold3;
+    }
+    if (identifier == "Gold_4")
+    {
+        return EntityKind::Gold4;
+    }
+    if (identifier == "Gold_5")
+    {
+        return EntityKind::Gold5;
+    }
+    if (identifier == "Gold_6")
+    {
+        return EntityKind::Gold6;
+    }
     if (identifier == "Bushe1")
     {
         return EntityKind::Bushe1;

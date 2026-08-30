@@ -27,6 +27,7 @@ public:
         std::vector<TerrainCollisionGrid> levels);
 
     [[nodiscard]] const TerrainCollisionGrid* findLevel(int level) const;
+    [[nodiscard]] const std::vector<TerrainCollisionGrid>& levels() const;
 
 private:
     std::vector<TerrainCollisionGrid> m_levels;

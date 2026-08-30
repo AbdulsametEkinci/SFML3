@@ -88,6 +88,22 @@ const std::optional<WorkerComponent>& BaseEntity::worker() const
 {
     return m_worker;
 }
+std::optional<NavigationAgentComponent>& BaseEntity::navigationAgent()
+{
+    return m_navigationAgent;
+}
+const std::optional<NavigationAgentComponent>& BaseEntity::navigationAgent() const
+{
+    return m_navigationAgent;
+}
+std::optional<OrderComponent>& BaseEntity::orders()
+{
+    return m_orders;
+}
+const std::optional<OrderComponent>& BaseEntity::orders() const
+{
+    return m_orders;
+}
 RampTraversalComponent& BaseEntity::rampTraversal()
 {
     return m_rampTraversal;

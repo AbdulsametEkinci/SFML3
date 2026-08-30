@@ -12,6 +12,8 @@
 #include "KnockbackComponent.hpp"
 #include "LevelComponent.hpp"
 #include "MotionComponent.hpp"
+#include "NavigationAgentComponent.hpp"
+#include "OrderComponent.hpp"
 #include "PawnComponent.hpp"
 #include "RampTraversalComponent.hpp"
 #include "ResourceSourceComponent.hpp"
@@ -58,6 +60,10 @@ public:
     [[nodiscard]] const std::optional<ResourceSourceComponent>& resourceSource() const;
     [[nodiscard]] std::optional<WorkerComponent>& worker();
     [[nodiscard]] const std::optional<WorkerComponent>& worker() const;
+    [[nodiscard]] std::optional<NavigationAgentComponent>& navigationAgent();
+    [[nodiscard]] const std::optional<NavigationAgentComponent>& navigationAgent() const;
+    [[nodiscard]] std::optional<OrderComponent>& orders();
+    [[nodiscard]] const std::optional<OrderComponent>& orders() const;
     [[nodiscard]] RampTraversalComponent& rampTraversal();
     [[nodiscard]] const RampTraversalComponent& rampTraversal() const;
     [[nodiscard]] FacingComponent& facing();
@@ -81,6 +87,8 @@ private:
     std::optional<PawnComponent> m_pawn;
     std::optional<ResourceSourceComponent> m_resourceSource;
     std::optional<WorkerComponent> m_worker;
+    std::optional<NavigationAgentComponent> m_navigationAgent;
+    std::optional<OrderComponent> m_orders;
     RampTraversalComponent m_rampTraversal;
     FacingComponent m_facing;
     Animation::Playback m_animation;

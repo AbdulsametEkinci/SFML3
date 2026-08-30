@@ -2,6 +2,7 @@
 
 #include "ControlAssignments.hpp"
 #include "BuildingPlacementState.hpp"
+#include "ResourceAssignmentState.hpp"
 #include "SimulationPipeline.hpp"
 #include "SelectionState.hpp"
 #include "ResourceStockpile.hpp"
@@ -38,6 +39,7 @@ private:
     ResourceStockpile m_resources;
     GameplayEventBuffer m_frameEvents;
     IntentBuffer m_pendingIntents;
+    ResourceAssignmentState m_resourceAssignment;
     bool m_loaded = false;
 };
 }

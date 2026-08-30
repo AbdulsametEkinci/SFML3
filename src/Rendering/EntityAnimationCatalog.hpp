@@ -35,6 +35,7 @@ struct EntityAnimationDefinition
     const AlternateAnimationAsset* attacking = nullptr;
     std::vector<DirectionalAnimationAsset> directionalAttacks;
     std::vector<PawnJobAnimationSetAsset> pawnJobVariants;
+    const AlternateAnimationAsset* idleAsset = nullptr;
 };
 
 struct EntityVisualLayout

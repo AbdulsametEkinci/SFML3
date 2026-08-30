@@ -1,11 +1,12 @@
 #pragma once
 
 #include "AuthoredWorldDto.hpp"
+#include "LdtkProjectSource.hpp"
 
 class LdtkWorldLoader
 {
 public:
     [[nodiscard]] bool build(
-        LdtkProjectSource source,
+        const LdtkProjectSource& source,
         AuthoredWorldDto& outWorld) const;
 };

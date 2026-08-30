@@ -28,4 +28,6 @@ struct EntityAssemblyProfile
         AreaOrientationPolicy::Fixed;
     bool pawn = false;
     bool worker = false;
+    bool navigationAgent = false;
+    bool agentOrders = false;
 };
