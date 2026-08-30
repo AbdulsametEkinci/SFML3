@@ -13,6 +13,7 @@ EntityId EntityRegistry::add(
     }
 
     m_records.push_back({id, std::move(entity)});
+    m_idIndex[id.value] = m_records.size() - 1;
     m_nextEntityId = std::max(m_nextEntityId, id.value + 1);
     return id;
 }
@@ -30,20 +31,24 @@ EntityId EntityRegistry::add(std::unique_ptr<BaseEntity> entity)
     }
     const EntityId id{m_nextEntityId++};
     m_records.push_back({id, std::move(entity)});
+    m_idIndex[id.value] = m_records.size() - 1;
     return id;
 }
 
 bool EntityRegistry::remove(EntityId id)
 {
-    const auto found = std::find_if(
-        m_records.begin(),
-        m_records.end(),
-        [id](const Record& record) { return record.id == id; });
-    if (found == m_records.end())
+    auto indexIt = m_idIndex.find(id.value);
+    if (indexIt == m_idIndex.end())
     {
         return false;
     }
-    m_records.erase(found);
+
+    std::size_t removeIdx = indexIt->second;
+    auto& lastRecord = m_records.back();
+    m_records[removeIdx] = std::move(lastRecord);
+    m_idIndex[lastRecord.id.value] = removeIdx;
+    m_records.pop_back();
+    m_idIndex.erase(indexIt);
     return true;
 }
 
@@ -65,20 +70,18 @@ std::vector<EntityRegistry::Record>& EntityRegistry::records()
 
 BaseEntity* EntityRegistry::find(EntityId id)
 {
-    const auto found = std::find_if(
-        m_records.begin(),
-        m_records.end(),
-        [id](const Record& record) { return record.id == id; });
-    return found != m_records.end() ? found->entity.get() : nullptr;
+    auto it = m_idIndex.find(id.value);
+    if (it == m_idIndex.end())
+        return nullptr;
+    return m_records[it->second].entity.get();
 }
 
 const BaseEntity* EntityRegistry::find(EntityId id) const
 {
-    const auto found = std::find_if(
-        m_records.begin(),
-        m_records.end(),
-        [id](const Record& record) { return record.id == id; });
-    return found != m_records.end() ? found->entity.get() : nullptr;
+    auto it = m_idIndex.find(id.value);
+    if (it == m_idIndex.end())
+        return nullptr;
+    return m_records[it->second].entity.get();
 }
 
 EntityId EntityRegistry::findFirstId(EntityKind kind) const

@@ -62,6 +62,8 @@ When adding `.cpp` or `.hpp` files, also add them to both:
 
 ## Build, validation, and run commands
 
+You may not build because OpenCode is running on WSL. So don't try so hard.
+
 The checked-in project currently points to SFML at
 `C:\SFML-3.1.0\SFML-3.1.0`. If that installation differs, report the
 environment mismatch rather than hardcoding another user's path into source.
