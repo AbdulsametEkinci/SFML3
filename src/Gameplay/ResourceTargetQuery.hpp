@@ -7,6 +7,7 @@
 #include "../Physics/CollisionWorld.hpp"
 #include "../World/EntityRegistry.hpp"
 
+#include <optional>
 #include <vector>
 
 namespace Gameplay
@@ -48,6 +49,17 @@ struct TargetCandidate
     float acquisitionRadius);
 
 [[nodiscard]] bool attackRangeOverlaps(
+    EntityId workerId,
+    const BaseEntity& worker,
+    EntityId targetId,
+    const BaseEntity& target,
+    const CollisionWorld& collisionWorld);
+
+// Returns an authored attack-area orientation that overlaps the target at
+// the actors' current positions and effective collision levels. Interaction
+// legality must not depend on whether navigation has reached a goal-cell
+// state; this is especially important while an actor is crossing a ramp.
+[[nodiscard]] std::optional<HorizontalFacing> attackFacingForOverlap(
     EntityId workerId,
     const BaseEntity& worker,
     EntityId targetId,

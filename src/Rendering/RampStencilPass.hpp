@@ -16,6 +16,7 @@ class RampStencilPass
 public:
     [[nodiscard]] RampMaskBits prepare(
         sf::RenderTarget& target,
-        const RenderQueue& queue) const;
+        const RenderQueue& queue,
+        const RenderScene& scene) const;
 };
 }

@@ -7,6 +7,16 @@
 
 namespace Rendering
 {
+enum class RampRenderBand
+{
+    BehindRiders,
+    Riders,
+    BeforeOverlay,
+    OverlayPlane,
+    AfterOverlay,
+    Foreground
+};
+
 struct PlannedEntityRenderItem
 {
     int level = 0;
@@ -21,6 +31,10 @@ struct PlannedEntityRenderItem
     const RenderRampGeometry* rampMask = nullptr;
     RampMaskMode rampMaskMode = RampMaskMode::None;
     bool rampMaskEligible = true;
+    sf::FloatRect orderingBounds;
+    const RenderRampGeometry* rampOrderGroup = nullptr;
+    RampRenderBand rampRenderBand =
+        RampRenderBand::BehindRiders;
 };
 
 using WallAttachmentMap = std::map<

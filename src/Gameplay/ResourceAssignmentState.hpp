@@ -1,6 +1,9 @@
 #pragma once
 
+#include "../Entity/NavigationAgentComponent.hpp"
 #include "../World/EntityId.hpp"
+
+#include <SFML/System/Vector2.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -11,6 +14,24 @@
 
 namespace Gameplay
 {
+struct PendingResourceRouteValidation
+{
+    EntityId target;
+    std::vector<EntityId> attemptedTargets;
+    NavigationAgentComponent probeAgent;
+    sf::Vector2f startPosition;
+    int startLevel = 0;
+    std::optional<RampId> startRamp;
+
+    [[nodiscard]] bool attempted(EntityId candidate) const
+    {
+        return std::find(
+                   attemptedTargets.begin(),
+                   attemptedTargets.end(),
+                   candidate) != attemptedTargets.end();
+    }
+};
+
 // Persistent across frames. Limits resource target acquisition to one pawn
 // per frame (round-robin) and reserves each source to a bounded set of
 // workers so the frame does not burst several identical A* searches onto the
@@ -26,6 +47,12 @@ struct ResourceAssignmentState
     // Reserved sources (keyed by .value), each holding up to workersPerSource
     // assigned workers.
     std::map<std::uint32_t, std::vector<EntityId>> sourceToWorker;
+    // A worker may validate one candidate route before an order/reservation
+    // is committed. The probe agent keeps candidate planning separate from
+    // the worker's currently executable route; the resumable A* job remains
+    // owned by Navigation::System.
+    std::map<std::uint32_t, PendingResourceRouteValidation>
+        pendingTargetValidations;
 
     void enqueue(EntityId worker)
     {
@@ -62,6 +89,7 @@ struct ResourceAssignmentState
 
     void releaseWorker(EntityId worker)
     {
+        pendingTargetValidations.erase(worker.value);
         for (auto it = sourceToWorker.begin();
              it != sourceToWorker.end();)
         {
@@ -78,6 +106,70 @@ struct ResourceAssignmentState
                 ++it;
             }
         }
+    }
+
+    [[nodiscard]] PendingResourceRouteValidation* targetValidation(
+        EntityId worker)
+    {
+        const auto found = pendingTargetValidations.find(worker.value);
+        return found != pendingTargetValidations.end()
+                   ? &found->second
+                   : nullptr;
+    }
+
+    [[nodiscard]] const PendingResourceRouteValidation* targetValidation(
+        EntityId worker) const
+    {
+        const auto found = pendingTargetValidations.find(worker.value);
+        return found != pendingTargetValidations.end()
+                   ? &found->second
+                   : nullptr;
+    }
+
+    [[nodiscard]] bool isValidatingTarget(EntityId worker) const
+    {
+        return pendingTargetValidations.find(worker.value) !=
+            pendingTargetValidations.end();
+    }
+
+    PendingResourceRouteValidation& beginTargetValidation(
+        EntityId worker,
+        EntityId target,
+        const NavigationAgentComponent& sourceAgent,
+        sf::Vector2f startPosition,
+        int startLevel,
+        std::optional<RampId> startRamp)
+    {
+        PendingResourceRouteValidation& validation =
+            pendingTargetValidations[worker.value];
+        validation.target = target;
+        validation.probeAgent = sourceAgent;
+        validation.probeAgent.clearRoute();
+        validation.startPosition = startPosition;
+        validation.startLevel = startLevel;
+        validation.startRamp = startRamp;
+        return validation;
+    }
+
+    void rejectValidationTarget(EntityId worker)
+    {
+        PendingResourceRouteValidation* validation =
+            targetValidation(worker);
+        if (!validation || !validation->target)
+        {
+            return;
+        }
+        if (!validation->attempted(validation->target))
+        {
+            validation->attemptedTargets.push_back(validation->target);
+        }
+        validation->target = {};
+        validation->probeAgent.clearRoute();
+    }
+
+    void clearTargetValidation(EntityId worker)
+    {
+        pendingTargetValidations.erase(worker.value);
     }
 
     // True when `source` is already full and `worker` is not among the ones

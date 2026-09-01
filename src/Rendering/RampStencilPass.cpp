@@ -1,6 +1,7 @@
 #include "RampStencilPass.hpp"
 
 #include <SFML/Graphics/ConvexShape.hpp>
+#include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderStates.hpp>
 #include <SFML/Graphics/StencilMode.hpp>
 
@@ -13,7 +14,8 @@ namespace Rendering
 {
 RampMaskBits RampStencilPass::prepare(
     sf::RenderTarget& target,
-    const RenderQueue& queue) const
+    const RenderQueue& queue,
+    const RenderScene& scene) const
 {
     RampMaskBits result;
     for (const DrawCommand& command : queue.commands)
@@ -55,6 +57,38 @@ RampMaskBits RampStencilPass::prepare(
             true,
         };
         target.draw(polygon, states);
+
+        const OnRampTileGroup* overlay =
+            scene.findOnRampTiles(ramp->id);
+        if (!overlay)
+        {
+            continue;
+        }
+
+        sf::RenderStates cutoutStates;
+        cutoutStates.stencilMode = {
+            sf::StencilComparison::Always,
+            sf::StencilUpdateOperation::Zero,
+            sf::StencilValue{0u},
+            sf::StencilValue{bit},
+            true,
+        };
+        for (const TerrainTileVisual& tile : overlay->tiles)
+        {
+            if (tile.sourceRect.size.x <= 0 ||
+                tile.sourceRect.size.y <= 0)
+            {
+                continue;
+            }
+
+            sf::RectangleShape cutout(
+                {
+                    static_cast<float>(tile.sourceRect.size.x),
+                    static_cast<float>(tile.sourceRect.size.y),
+                });
+            cutout.setPosition(tile.position);
+            target.draw(cutout, cutoutStates);
+        }
     }
     return result;
 }

@@ -25,6 +25,7 @@ struct WorkerOrderExecutionContext
     const Navigation::Grid& navigationGrid;
     const CollisionWorld& collisionWorld;
     Navigation::System& navigation;
+    Navigation::System& routeQualification;
     float dt = 0.0f;
     ResourceAssignmentState& assignment;
     IntentBuffer& outIntents;

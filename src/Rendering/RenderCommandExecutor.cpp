@@ -8,8 +8,242 @@
 #include <SFML/Graphics/StencilMode.hpp>
 #include <SFML/System/Angle.hpp>
 
+#include <algorithm>
+
+namespace
+{
+bool sameRect(const sf::IntRect& lhs, const sf::IntRect& rhs)
+{
+    return lhs.position == rhs.position && lhs.size == rhs.size;
+}
+}
+
 namespace Rendering
 {
+void RenderCommandExecutor::prepareTerrainBatches(
+    const RenderScene& scene)
+{
+    m_terrainBatches.clear();
+    m_terrainBatchStarts.clear();
+    m_terrainBatches.reserve(scene.tiles.size());
+
+    int maximumLevel = 0;
+    for (const TerrainTileVisual& tile : scene.tiles)
+    {
+        maximumLevel = std::max(maximumLevel, tile.level);
+    }
+
+    for (int level = 0; level <= maximumLevel; ++level)
+    {
+        TerrainBatch* currentBatch = nullptr;
+        for (const TerrainTileVisual& tile : scene.tiles)
+        {
+            if (tile.level != level || tile.wall)
+            {
+                continue;
+            }
+
+            if (!currentBatch ||
+                currentBatch->tilesetUid != tile.tilesetUid)
+            {
+                const std::size_t batchIndex =
+                    m_terrainBatches.size();
+                m_terrainBatches.emplace_back();
+                currentBatch = &m_terrainBatches.back();
+                currentBatch->tilesetUid = tile.tilesetUid;
+                m_terrainBatchStarts.emplace(&tile, batchIndex);
+            }
+
+            appendTerrainTile(*currentBatch, tile);
+        }
+    }
+
+    if (!sf::VertexBuffer::isAvailable())
+    {
+        return;
+    }
+
+    for (TerrainBatch& batch : m_terrainBatches)
+    {
+        batch.vertexBuffer.setPrimitiveType(
+            sf::PrimitiveType::Triangles);
+        batch.vertexBuffer.setUsage(
+            batch.animated
+                ? sf::VertexBuffer::Usage::Dynamic
+                : sf::VertexBuffer::Usage::Static);
+        batch.vertexBufferReady =
+            batch.vertexBuffer.create(batch.vertices.size()) &&
+            batch.vertexBuffer.update(batch.vertices.data());
+    }
+}
+
+void RenderCommandExecutor::appendTerrainTile(
+    TerrainBatch& batch,
+    const TerrainTileVisual& tile)
+{
+    const sf::IntRect sourceRect = tile.animation
+                                       ? animationSourceRect(
+                                             tile.sourceRect,
+                                             *tile.animation,
+                                             0.0f)
+                                       : tile.sourceRect;
+    const std::size_t tileIndex = batch.tiles.size();
+    const std::size_t vertexIndex = batch.vertices.size();
+    const sf::Vector2f size{
+        static_cast<float>(sourceRect.size.x),
+        static_cast<float>(sourceRect.size.y),
+    };
+    const sf::Vector2f bottomRight = tile.position + size;
+
+    batch.tiles.push_back(&tile);
+    batch.sampledSourceRects.push_back(sourceRect);
+    batch.animated = batch.animated || tile.animation.has_value();
+    batch.vertices.resize(vertexIndex + 6);
+    batch.vertices[vertexIndex + 0] = {
+        tile.position,
+        sf::Color::White,
+        {},
+    };
+    batch.vertices[vertexIndex + 1] = {
+        {tile.position.x, bottomRight.y},
+        sf::Color::White,
+        {},
+    };
+    batch.vertices[vertexIndex + 2] = {
+        bottomRight,
+        sf::Color::White,
+        {},
+    };
+    batch.vertices[vertexIndex + 3] = {
+        tile.position,
+        sf::Color::White,
+        {},
+    };
+    batch.vertices[vertexIndex + 4] = {
+        bottomRight,
+        sf::Color::White,
+        {},
+    };
+    batch.vertices[vertexIndex + 5] = {
+        {bottomRight.x, tile.position.y},
+        sf::Color::White,
+        {},
+    };
+    updateTerrainTextureCoordinates(batch, tileIndex, sourceRect);
+}
+
+void RenderCommandExecutor::updateTerrainTextureCoordinates(
+    TerrainBatch& batch,
+    std::size_t tileIndex,
+    const sf::IntRect& sourceRect)
+{
+    const std::size_t vertexIndex = tileIndex * 6;
+    const sf::Vector2f textureTopLeft{
+        static_cast<float>(sourceRect.position.x),
+        static_cast<float>(sourceRect.position.y),
+    };
+    const sf::Vector2f textureBottomRight{
+        static_cast<float>(sourceRect.position.x + sourceRect.size.x),
+        static_cast<float>(sourceRect.position.y + sourceRect.size.y),
+    };
+
+    batch.vertices[vertexIndex + 0].texCoords = textureTopLeft;
+    batch.vertices[vertexIndex + 1].texCoords = {
+        textureTopLeft.x,
+        textureBottomRight.y,
+    };
+    batch.vertices[vertexIndex + 2].texCoords = textureBottomRight;
+    batch.vertices[vertexIndex + 3].texCoords = textureTopLeft;
+    batch.vertices[vertexIndex + 4].texCoords = textureBottomRight;
+    batch.vertices[vertexIndex + 5].texCoords = {
+        textureBottomRight.x,
+        textureTopLeft.y,
+    };
+}
+
+bool RenderCommandExecutor::queueMatchesTerrainBatch(
+    const RenderQueue& queue,
+    std::size_t commandIndex,
+    const TerrainBatch& batch)
+{
+    if (commandIndex + batch.tiles.size() > queue.commands.size())
+    {
+        return false;
+    }
+
+    for (std::size_t index = 0; index < batch.tiles.size(); ++index)
+    {
+        const DrawCommand& command =
+            queue.commands[commandIndex + index];
+        if (command.kind != DrawCommandKind::TerrainTile ||
+            command.tile != batch.tiles[index] ||
+            !command.entityParts.empty())
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+void RenderCommandExecutor::drawTerrainBatch(
+    sf::RenderTarget& target,
+    TerrainBatch& batch,
+    const WorldTextureStore& textures,
+    float animationTime) const
+{
+    const sf::Texture* texture = textures.find(batch.tilesetUid);
+    if (!texture)
+    {
+        return;
+    }
+
+    bool animationChanged = false;
+    if (batch.animated)
+    {
+        for (std::size_t index = 0; index < batch.tiles.size(); ++index)
+        {
+            const TerrainTileVisual& tile = *batch.tiles[index];
+            if (!tile.animation)
+            {
+                continue;
+            }
+
+            const sf::IntRect sourceRect = animationSourceRect(
+                tile.sourceRect,
+                *tile.animation,
+                animationTime);
+            if (sameRect(batch.sampledSourceRects[index], sourceRect))
+            {
+                continue;
+            }
+
+            batch.sampledSourceRects[index] = sourceRect;
+            updateTerrainTextureCoordinates(batch, index, sourceRect);
+            animationChanged = true;
+        }
+    }
+
+    if (animationChanged && batch.vertexBufferReady &&
+        !batch.vertexBuffer.update(batch.vertices.data()))
+    {
+        batch.vertexBufferReady = false;
+    }
+
+    const sf::RenderStates states{texture};
+    if (batch.vertexBufferReady)
+    {
+        target.draw(batch.vertexBuffer, states);
+    }
+    else
+    {
+        target.draw(
+            batch.vertices.data(),
+            batch.vertices.size(),
+            sf::PrimitiveType::Triangles,
+            states);
+    }
+}
+
 void RenderCommandExecutor::draw(
     sf::RenderTarget& target,
     const RenderQueue& queue,
@@ -72,14 +306,38 @@ void RenderCommandExecutor::draw(
         target.draw(sprite, states);
     };
 
-    for (const DrawCommand& command : queue.commands)
+    for (std::size_t commandIndex = 0;
+         commandIndex < queue.commands.size();)
     {
+        const DrawCommand& command = queue.commands[commandIndex];
         if (command.kind == DrawCommandKind::TerrainTile && command.tile)
         {
+            const auto batchFound =
+                m_terrainBatchStarts.find(command.tile);
+            if (batchFound != m_terrainBatchStarts.end())
+            {
+                TerrainBatch& batch =
+                    m_terrainBatches[batchFound->second];
+                if (queueMatchesTerrainBatch(
+                        queue,
+                        commandIndex,
+                        batch))
+                {
+                    drawTerrainBatch(
+                        target,
+                        batch,
+                        textures,
+                        animationTime);
+                    commandIndex += batch.tiles.size();
+                    continue;
+                }
+            }
+
             const sf::Texture* texture =
                 textures.find(command.tile->tilesetUid);
             if (!texture)
             {
+                ++commandIndex;
                 continue;
             }
 
@@ -98,6 +356,7 @@ void RenderCommandExecutor::draw(
         {
             drawEntityPart(part, command.rampMask, command.rampMaskMode);
         }
+        ++commandIndex;
     }
 }
 }

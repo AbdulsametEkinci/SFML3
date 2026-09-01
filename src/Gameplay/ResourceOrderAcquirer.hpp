@@ -5,20 +5,26 @@
 #include "../Physics/CollisionWorld.hpp"
 #include "../World/EntityRegistry.hpp"
 
+namespace Navigation
+{
+class System;
+}
+
 namespace Gameplay
 {
 enum class ResourceOrderAcquisitionResult
 {
     NoPendingWorker,
     NoWorkAvailable,
+    PendingSearch,
     OrderAcquired,
     OrderRetained,
     OrderRetargeted,
 };
 
 // Evaluates at most one queued autonomous worker per frame. It owns initial
-// target discovery, bounded retargeting and reservation, but never advances
-// worker execution.
+// target discovery, budgeted route validation, bounded retargeting and
+// reservation, but never emits worker movement or interaction intents.
 class ResourceOrderAcquirer
 {
 public:
@@ -26,6 +32,9 @@ public:
         EntityRegistry& entities,
         const Navigation::Grid& navigationGrid,
         const CollisionWorld& collisionWorld,
+        Navigation::System& navigation,
+        Navigation::System& routeQualification,
+        float dt,
         ResourceAssignmentState& assignment) const;
 };
 }

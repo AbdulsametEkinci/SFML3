@@ -15,9 +15,67 @@
 
 namespace Gameplay
 {
+namespace
+{
+void prewarmNavigationSurfaces(
+    const World::GameWorld& world,
+    const CollisionWorld& collisionWorld,
+    Navigation::NavigationSurfaceCache& surfaces)
+{
+    const Navigation::Grid& navigationGrid = world.navigationGrid();
+    for (const EntityRegistry::Record& record : world.entities().records())
+    {
+        if (!record.entity || !record.entity->navigationAgent())
+        {
+            continue;
+        }
+
+        CollisionBodyView probe = CollisionBodyAdapter::fromEntity(
+            record.id,
+            *record.entity);
+        if (!probe.collision || !probe.collision->ellipse)
+        {
+            continue;
+        }
+
+        for (const TerrainCollisionGrid& terrainLevel :
+             world.terrainCollision().levels())
+        {
+            const Navigation::LevelGrid* level =
+                navigationGrid.findLevel(terrainLevel.level);
+            if (!level)
+            {
+                continue;
+            }
+
+            probe.level = level->level;
+            probe.activeRampId.reset();
+            (void)surfaces.obtain(*level, probe, collisionWorld);
+        }
+    }
+}
+}
+
 void SimulationPipeline::initialize(const World::GameWorld& world)
 {
     m_aiIntents.configure(world);
+    m_navigation.clear();
+    m_resourceRouteQualification.clear();
+    m_navigationSurfaces.clear();
+
+    const CollisionWorld collisionWorld(
+        world.terrainCollision(),
+        world.map().ramps,
+        CollisionBodyAdapter::fromRegistry(world.entities()));
+    prewarmNavigationSurfaces(
+        world,
+        collisionWorld,
+        m_navigationSurfaces);
+
+    // Preserve the historical global expansion budget while allowing route
+    // qualification and live movement searches to progress independently.
+    m_navigation.setPathfindingNodesPerFrame(128);
+    m_resourceRouteQualification.setPathfindingNodesPerFrame(128);
 }
 
 void SimulationPipeline::update(
@@ -51,11 +109,13 @@ void SimulationPipeline::update(
         world.map().ramps,
         CollisionBodyAdapter::fromRegistry(entities));
     m_navigation.beginFrame(collisionWorld);
+    m_resourceRouteQualification.beginFrame(collisionWorld);
     PawnWorkSystem{}.collect(
         entities,
         world.navigationGrid(),
         collisionWorld,
         m_navigation,
+        m_resourceRouteQualification,
         frame.dt,
         state.resourceAssignment,
         intents);
@@ -75,6 +135,7 @@ void SimulationPipeline::update(
         // beginFrame does not spend its pathfinding budget on it. The source
         // reservation is released inside the harvest system.
         m_navigation.cancel(worker);
+        m_resourceRouteQualification.cancel(worker);
     }
     const ActionSystem actions(collisionWorld, entities, world.map());
     actions.applyLevelOverrides(intents);

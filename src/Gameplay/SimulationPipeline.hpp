@@ -50,6 +50,8 @@ public:
 private:
     PlayerIntentSystem m_playerIntents;
     AiIntentSystem m_aiIntents;
-    Navigation::System m_navigation;
+    Navigation::NavigationSurfaceCache m_navigationSurfaces;
+    Navigation::System m_navigation{m_navigationSurfaces};
+    Navigation::System m_resourceRouteQualification{m_navigationSurfaces};
 };
 }

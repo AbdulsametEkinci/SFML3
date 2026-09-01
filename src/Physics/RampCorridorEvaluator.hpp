@@ -18,5 +18,6 @@ public:
         const CollisionWorld& world,
         const CollisionBodyView& agent,
         const RampTraversalGeometry& ramp,
-        RampTraversalDirection direction) const;
+        RampTraversalDirection direction,
+        EntityId ignoredOccupant) const;
 };

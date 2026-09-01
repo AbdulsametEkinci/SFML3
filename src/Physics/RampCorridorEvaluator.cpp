@@ -58,6 +58,7 @@ float distanceToSegment(
 bool anyOccupantInCapsule(
     const CollisionWorld& world,
     EntityId self,
+    EntityId ignoredOccupant,
     sf::Vector2f segmentStart,
     sf::Vector2f segmentEnd,
     int zoneLevel)
@@ -65,6 +66,7 @@ bool anyOccupantInCapsule(
     for (const CollisionBodyView& candidate : world.bodies())
     {
         if (candidate.id == self ||
+            candidate.id == ignoredOccupant ||
             !candidate.collision ||
             !candidate.collision->ellipse ||
             world.collisionLevel(candidate.id) != zoneLevel)
@@ -133,7 +135,8 @@ RampBlockage RampCorridorEvaluator::evaluate(
     const CollisionWorld& world,
     const CollisionBodyView& agent,
     const RampTraversalGeometry& ramp,
-    RampTraversalDirection traversalDirection) const
+    RampTraversalDirection traversalDirection,
+    EntityId ignoredOccupant) const
 {
     if (!agent.collision || !agent.collision->ellipse)
     {
@@ -168,6 +171,7 @@ RampBlockage RampCorridorEvaluator::evaluate(
     if (anyOccupantInCapsule(
             world,
             agent.id,
+            ignoredOccupant,
             entrancePortal,
             entrancePortal - direction * outwardClearance,
             entranceLevel))
@@ -190,6 +194,7 @@ RampBlockage RampCorridorEvaluator::evaluate(
     if (anyOccupantInCapsule(
             world,
             agent.id,
+            ignoredOccupant,
             exitPortal,
             exitPortal + direction * outwardClearance,
             exitLevel))

@@ -10,6 +10,7 @@ void PawnWorkSystem::collect(
     const Navigation::Grid& navigationGrid,
     const CollisionWorld& collisionWorld,
     Navigation::System& navigation,
+    Navigation::System& routeQualification,
     float dt,
     ResourceAssignmentState& assignment,
     IntentBuffer& outIntents) const
@@ -19,6 +20,7 @@ void PawnWorkSystem::collect(
         navigationGrid,
         collisionWorld,
         navigation,
+        routeQualification,
         dt,
         assignment,
         outIntents,
@@ -41,6 +43,11 @@ void PawnWorkSystem::collect(
         {
             worker->navigationAgent()->update(dt);
         }
+        if (PendingResourceRouteValidation* validation =
+                assignment.targetValidation(record.id))
+        {
+            validation->probeAgent.update(dt);
+        }
 
         worker->worker()->updateTargetRecheck(dt);
         const bool hasOrder = !worker->orders()->empty();
@@ -51,7 +58,11 @@ void PawnWorkSystem::collect(
             !worker->rampTraversal().activeRampId &&
             (!worker->navigationAgent() ||
              !worker->navigationAgent()->isRampTransitioning());
-        if (!hasOrder || mayRetarget)
+        const bool mayAcquire =
+            !hasOrder &&
+            worker->worker()->targetRecheckRemaining <= 0.0f;
+        if (assignment.isValidatingTarget(record.id) ||
+            mayAcquire || mayRetarget)
         {
             assignment.enqueue(record.id);
         }
@@ -61,6 +72,9 @@ void PawnWorkSystem::collect(
         entities,
         navigationGrid,
         collisionWorld,
+        navigation,
+        routeQualification,
+        dt,
         assignment);
 
     for (const EntityRegistry::Record& record : entities.records())
@@ -73,7 +87,8 @@ void PawnWorkSystem::collect(
         }
 
         if (executor.execute(record.id, *worker, execution) ==
-            WorkerOrderExecutionResult::NeedsAcquisition)
+                WorkerOrderExecutionResult::NeedsAcquisition &&
+            worker->worker()->targetRecheckRemaining <= 0.0f)
         {
             assignment.enqueue(record.id);
         }

@@ -6,8 +6,9 @@
 
 namespace Navigation
 {
-    System::System()
-        : m_hierarchicalPlanner(m_routePlanner)
+    System::System(NavigationSurfaceCache& surfaceCache)
+        : m_routePlanner(surfaceCache),
+          m_hierarchicalPlanner(m_routePlanner)
     {
     }
 
@@ -195,7 +196,12 @@ RouteSearchStatus System::plan(
         return RouteSearchStatus::Unreachable;
     }
 
-    refreshRampOverrides(grid, collisionWorld, agentBody, agent);
+    refreshRampOverrides(
+        grid,
+        collisionWorld,
+        agentBody,
+        request.destination,
+        agent);
 
     const int effectiveLevel =
         resolveEffectiveLevel(collisionWorld, agentBody);
@@ -295,6 +301,8 @@ bool System::prepareDestination(
             request.level))
     {
         cancel(agentBody.id);
+        agent.routeCandidate.reset();
+        agent.rejectedRouteCandidates.clear();
         if (agent.isRampTransitioning())
         {
             // The goal may change while crossing, but the committed physical
@@ -649,13 +657,19 @@ System::validateRampRouteCandidate(
         agent.isApproachingRamp() && agent.routeRamp &&
         rampRoute.steps.front().ramp == *agent.routeRamp &&
         rampRoute.steps.front().entrance == agent.rampEntrance;
+    const bool hasCommittedApproach =
+        agent.isApproachingRamp() && agent.routeRamp;
+    const bool committedApproachBlocked =
+        hasCommittedApproach && agent.isRampBlocked(*agent.routeRamp);
     if (followsCommittedApproach && !agent.isRampBlocked(*agent.routeRamp))
     {
         return std::nullopt;
     }
     if (!agent.canRequestPath())
     {
-        return RouteSearchStatus::Pending;
+        return hasCommittedApproach && agent.hasRemainingPath()
+                   ? RouteSearchStatus::Found
+                   : RouteSearchStatus::Pending;
     }
 
     RouteCandidate fresh = m_hierarchicalPlanner.buildCandidate(
@@ -663,6 +677,28 @@ System::validateRampRouteCandidate(
         request,
         rampRoute,
         agentBody);
+    if (fresh.status == RouteFailureReason::StaticUnreachable ||
+        fresh.stableSignature == 0)
+    {
+        cancel(agentBody.id);
+        agent.routeCandidate.reset();
+        return RouteSearchStatus::Unreachable;
+    }
+    if (agent.rejectsRouteCandidate(fresh.stableSignature))
+    {
+        cancel(agentBody.id);
+        agent.routeCandidate.reset();
+        if (!hasCommittedApproach)
+        {
+            agent.clearPath();
+            agent.pathState = NavigationPathState::Failed;
+            agent.routeStage = NavigationRouteStage::Idle;
+            agent.routeRamp.reset();
+            agent.clearRampRouteObservation();
+        }
+        return RouteSearchStatus::Unreachable;
+    }
+
     const bool candidateChanged = !agent.routeCandidate ||
         agent.routeCandidate->stableSignature != fresh.stableSignature;
     if (candidateChanged)
@@ -680,16 +716,22 @@ System::validateRampRouteCandidate(
             request);
     if (status == RouteSearchStatus::Pending)
     {
+        if (hasCommittedApproach && agent.hasRemainingPath())
+        {
+            return RouteSearchStatus::Found;
+        }
         agent.pathState = NavigationPathState::Searching;
-        return status;
+        return RouteSearchStatus::Pending;
     }
     if (status == RouteSearchStatus::Found &&
         m_hierarchicalPlanner.isCandidateReady(candidate))
     {
+        agent.rejectedRouteCandidates.clear();
         agent.pathState = NavigationPathState::Idle;
         return std::nullopt;
     }
 
+    agent.rejectRouteCandidate(candidate.stableSignature);
     for (const auto& legVariant : candidate.legs)
     {
         const LocalRouteLeg* leg =
@@ -708,15 +750,20 @@ System::validateRampRouteCandidate(
 
     cancel(agentBody.id);
     agent.routeCandidate.reset();
+    if (hasCommittedApproach)
+    {
+        return !committedApproachBlocked &&
+                       (agent.hasRemainingPath() || agent.arrived())
+                   ? RouteSearchStatus::Found
+                   : RouteSearchStatus::Pending;
+    }
+
     agent.clearPath();
     agent.pathRetryRemaining = failedPathRetryDelay;
     agent.pathState = NavigationPathState::Failed;
-    if (!agent.isRampTransitioning())
-    {
-        agent.routeStage = NavigationRouteStage::Idle;
-        agent.routeRamp.reset();
-        agent.clearRampRouteObservation();
-    }
+    agent.routeStage = NavigationRouteStage::Idle;
+    agent.routeRamp.reset();
+    agent.clearRampRouteObservation();
     return RouteSearchStatus::Pending;
 }
 
@@ -763,6 +810,12 @@ RouteSearchStatus System::planRampApproach(
             agentBody,
             agent))
     {
+        if (agent.routeCandidate)
+        {
+            agent.rejectRouteCandidate(
+                agent.routeCandidate->stableSignature);
+            agent.routeCandidate.reset();
+        }
         agent.blockRamp(
             ramp->id,
             RampBlockedZone::Entrance,
@@ -779,6 +832,12 @@ RouteSearchStatus System::planRampApproach(
         // a futile entry attempt that would immediately stall and reverse.
         if (agent.isRampBlocked(ramp->id))
         {
+            if (agent.routeCandidate)
+            {
+                agent.rejectRouteCandidate(
+                    agent.routeCandidate->stableSignature);
+                agent.routeCandidate.reset();
+            }
             agent.routeStage = NavigationRouteStage::WaitingForRamp;
             return RouteSearchStatus::Pending;
         }
@@ -827,6 +886,12 @@ RouteSearchStatus System::planRampApproach(
         ramp->id,
         RampBlockedZone::Entrance,
         rampRecheckDelay);
+    if (agent.routeCandidate)
+    {
+        agent.rejectRouteCandidate(
+            agent.routeCandidate->stableSignature);
+        agent.routeCandidate.reset();
+    }
     cancel(agentBody.id);
     agent.clearPath();
     agent.routeStage = NavigationRouteStage::WaitingForRamp;
@@ -1042,8 +1107,11 @@ void System::refreshRampOverrides(
     const Grid& grid,
     const CollisionWorld& collisionWorld,
     const CollisionBodyView& agentBody,
+    EntityId destination,
     NavigationAgentComponent& agent)
 {
+    const int effectiveLevel =
+        resolveEffectiveLevel(collisionWorld, agentBody);
     for (const RampLink& link : grid.ramps())
     {
         const RampTraversalGeometry* ramp =
@@ -1052,14 +1120,28 @@ void System::refreshRampOverrides(
         {
             continue;
         }
+        const bool followsSelectedRamp =
+            agent.routeRamp && *agent.routeRamp == link.id;
+        if (!followsSelectedRamp &&
+            effectiveLevel != link.lower.level &&
+            effectiveLevel != link.upper.level)
+        {
+            continue;
+        }
+        const RampTraversalDirection direction = followsSelectedRamp
+            ? (agent.rampEntrance == RampEndpointSide::Lower
+                   ? RampTraversalDirection::LowerToUpper
+                   : RampTraversalDirection::UpperToLower)
+            : (effectiveLevel == link.upper.level
+                   ? RampTraversalDirection::UpperToLower
+                   : RampTraversalDirection::LowerToUpper);
         const RampBlockage blockage =
             m_rampEvaluator.evaluate(
                 collisionWorld,
                 agentBody,
                 *ramp,
-                agent.rampEntrance == RampEndpointSide::Lower
-                    ? RampTraversalDirection::LowerToUpper
-                    : RampTraversalDirection::UpperToLower);
+                direction,
+                destination);
         if (blockage.blocked())
         {
             agent.blockRamp(
@@ -1124,37 +1206,5 @@ bool System::nextWaypointIsTraversable(
                 agentBody,
                 agent.waypoints[agent.nextWaypoint]);
 }
-
-// Helper to check if normal target A* is allowed based on ramp state.
-// Normal target A* is allowed when:
-//   - No physics overlap with any ramp (!agentBody.activeRampId)
-//   - No footprint overlap with selected ramp
-//   (per the fundamental invariant in DYNAMIC_MULTI_LEVEL_PATHFINDING_REFACTOR_PLAN.md)
-        [[nodiscard]] bool System::isNormalTargetAllowed(
-            const CollisionWorld& collisionWorld,
-            const CollisionBodyView& agentBody,
-            const NavigationAgentComponent& agent) const
-        {
-            // Check for physics overlap with any ramp
-            if (agentBody.activeRampId)
-            {
-                return false;
-            }
-            
-            // Check for footprint overlap with selected ramp
-            if (agent.routeRamp)
-            {
-                // Check if we overlap the selected ramp we're navigating
-                if (collisionWorld.overlapsRamp(
-                        agentBody,
-                        agentBody.position,
-                        *agent.routeRamp))
-                {
-                    return false;
-                }
-            }
-            
-return true;
-    }
 
 } // namespace Navigation

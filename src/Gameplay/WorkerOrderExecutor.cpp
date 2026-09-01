@@ -94,6 +94,7 @@ void abandonOrder(
 {
     context.assignment.releaseWorker(workerId);
     context.navigation.cancel(workerId);
+    context.routeQualification.cancel(workerId);
     resetWorkerOrderState(
         worker,
         WorkerNavigationReset::ClearRoute);
@@ -106,6 +107,7 @@ void settleWithoutWork(
     WorkerOrderExecutionContext& context)
 {
     context.assignment.releaseWorker(workerId);
+    context.routeQualification.cancel(workerId);
     resetWorkerOrderState(
         worker,
         WorkerNavigationReset::Preserve);
@@ -161,7 +163,10 @@ void standIdle(
     BaseEntity& worker,
     WorkerOrderExecutionContext& context)
 {
-    worker.worker()->reset();
+    WorkerComponent& state = *worker.worker();
+    state.phase = WorkerPhase::Idle;
+    state.workElapsed = 0.0f;
+    state.impactTriggered = false;
     NavigationAgentComponent* agent = navigationAgent(worker);
     if (agent && worker.motion())
     {
@@ -217,6 +222,13 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
     WorkerComponent& workerState = *worker.worker();
     NavigationAgentComponent* agent = navigationAgent(worker);
     const GatherResourceOrder* order = gatherOrder(worker);
+    if (!order && context.assignment.isValidatingTarget(workerId))
+    {
+        workerState.reset();
+        context.outIntents.emplace_back(MoveIntent{workerId, {}});
+        return WorkerOrderExecutionResult::Handled;
+    }
+
     const EntityId targetId = order ? order->source : EntityId{};
     BaseEntity* target = context.entities.find(targetId);
     if (!target || !order ||
@@ -233,6 +245,7 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
             static_cast<bool>(targetId) ||
             (agent && static_cast<bool>(agent->destination));
         context.assignment.releaseWorker(workerId);
+        context.routeQualification.cancel(workerId);
         if (wasTrackingTarget)
         {
             context.navigation.cancel(workerId);
@@ -268,12 +281,12 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
         return WorkerOrderExecutionResult::Handled;
     }
 
-const InteractionSlot* activeSlot = nullptr;
+    const InteractionSlot* activeSlot = nullptr;
     if (agent && agent->goalCell &&
-            agent->matches(
-                targetId,
-                target->transform().position,
-                targetLevel) &&
+        agent->matches(
+            targetId,
+            target->transform().position,
+            targetLevel) &&
         agent->routeStage == Navigation::NavigationRouteStage::ToDestination &&
         agent->arrived())
     {
@@ -293,16 +306,27 @@ const InteractionSlot* activeSlot = nullptr;
                 : sf::Vector2f{1.0f, 0.0f});
     }
 
-    if (!ResourceTargetQueries::attackRangeOverlaps(
+    const std::optional<HorizontalFacing> attackFacing =
+        ResourceTargetQueries::attackFacingForOverlap(
             workerId,
             worker,
             targetId,
             *target,
-            context.collisionWorld))
+            context.collisionWorld);
+    if (attackFacing)
+    {
+        worker.facing().face(
+            *attackFacing == HorizontalFacing::Left
+                ? sf::Vector2f{-1.0f, 0.0f}
+                : sf::Vector2f{1.0f, 0.0f});
+    }
+
+    if (!attackFacing)
     {
         workerState.phase = WorkerPhase::MovingToTarget;
         workerState.workElapsed = 0.0f;
         workerState.impactTriggered = false;
+
         if (!agent || !worker.motion())
         {
             context.outIntents.emplace_back(
@@ -351,12 +375,9 @@ const InteractionSlot* activeSlot = nullptr;
         return WorkerOrderExecutionResult::Handled;
     }
 
+    context.routeQualification.cancel(workerId);
+    context.assignment.clearTargetValidation(workerId);
     clearNavigation(context.navigation, workerId, agent);
-    if (!activeSlot)
-    {
-        worker.facing().face(
-            target->transform().position - worker.transform().position);
-    }
     context.outIntents.emplace_back(MoveIntent{workerId, {}});
     const int impacts =
         strategy->advanceInteraction(workerState, context.dt);

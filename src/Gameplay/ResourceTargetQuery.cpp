@@ -135,16 +135,58 @@ bool attackRangeOverlaps(
     const BaseEntity& target,
     const CollisionWorld& collisionWorld)
 {
-    return worker.attackRange() && target.interaction() &&
-           collisionWorld.collisionLevel(workerId) ==
-               collisionWorld.collisionLevel(targetId) &&
-           InteractionAreaQueries::overlap(
-               *worker.attackRange(),
-               worker.transform().position,
-               worker.facing().horizontal(),
-               *target.interaction(),
-               target.transform().position,
-               target.facing().horizontal());
+    if (!worker.attackRange() || !target.interaction() ||
+        collisionWorld.collisionLevel(workerId) !=
+            collisionWorld.collisionLevel(targetId))
+    {
+        return false;
+    }
+
+    return InteractionAreaQueries::overlap(
+        *worker.attackRange(),
+        worker.transform().position,
+        worker.facing().horizontal(),
+        *target.interaction(),
+        target.transform().position,
+        target.facing().horizontal());
+}
+
+std::optional<HorizontalFacing> attackFacingForOverlap(
+    EntityId workerId,
+    const BaseEntity& worker,
+    EntityId targetId,
+    const BaseEntity& target,
+    const CollisionWorld& collisionWorld)
+{
+    if (!worker.attackRange() || !target.interaction() ||
+        collisionWorld.collisionLevel(workerId) !=
+            collisionWorld.collisionLevel(targetId))
+    {
+        return std::nullopt;
+    }
+
+    const HorizontalFacing currentFacing =
+        worker.facing().horizontal();
+    const std::array<HorizontalFacing, 2> facings{
+        currentFacing,
+        currentFacing == HorizontalFacing::Left
+            ? HorizontalFacing::Right
+            : HorizontalFacing::Left,
+    };
+    for (const HorizontalFacing facing : facings)
+    {
+        if (InteractionAreaQueries::overlap(
+                *worker.attackRange(),
+                worker.transform().position,
+                facing,
+                *target.interaction(),
+                target.transform().position,
+                target.facing().horizontal()))
+        {
+            return facing;
+        }
+    }
+    return std::nullopt;
 }
 
 void approachSlots(

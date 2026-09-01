@@ -7,7 +7,13 @@ namespace Rendering
 bool WorldRenderer::initialize(RenderScene scene)
 {
     m_scene = std::move(scene);
-    return m_textures.loadRequiredTextures(m_scene);
+    if (!m_textures.loadRequiredTextures(m_scene))
+    {
+        return false;
+    }
+
+    m_commandExecutor.prepareTerrainBatches(m_scene);
+    return true;
 }
 
 void WorldRenderer::draw(
@@ -17,7 +23,7 @@ void WorldRenderer::draw(
 {
     const RenderQueue queue = RenderQueueBuilder{}.build(m_scene, snapshot);
     const RampMaskBits rampMaskBits =
-        m_rampStencilPass.prepare(target, queue);
+        m_rampStencilPass.prepare(target, queue, m_scene);
     m_commandExecutor.draw(
         target,
         queue,

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -51,12 +52,15 @@ struct NavigationAgentComponent
     float rampRouteSwitchCooldownRemaining = 0.0f;
     bool observesRampRouteProgress = false;
 
-    // ==== DYNAMIC MULTI-LEVEL PATHFINDING REFACTOR ====
     // Current portal-chain candidate. Alternatives are generated lazily by
     // demoting a rejected edge and asking the static graph again.
     std::optional<Navigation::RouteCandidate> routeCandidate;
+    // Candidate signatures rejected while resolving the current destination.
+    // This makes alternative-ramp search finite even when the coarse graph's
+    // only fallback is a previously failed portal chain.
+    std::vector<std::uint64_t> rejectedRouteCandidates;
 
-[[nodiscard]] bool tracks(
+    [[nodiscard]] bool tracks(
         EntityId target,
         sf::Vector2f targetPosition,
         int targetLevel) const
@@ -100,6 +104,23 @@ struct NavigationAgentComponent
             {
                 return override.id == ramp;
             });
+    }
+
+    [[nodiscard]] bool rejectsRouteCandidate(
+        std::uint64_t signature) const
+    {
+        return std::find(
+                   rejectedRouteCandidates.begin(),
+                   rejectedRouteCandidates.end(),
+                   signature) != rejectedRouteCandidates.end();
+    }
+
+    void rejectRouteCandidate(std::uint64_t signature)
+    {
+        if (signature != 0 && !rejectsRouteCandidate(signature))
+        {
+            rejectedRouteCandidates.push_back(signature);
+        }
     }
 
     [[nodiscard]] bool canRequestPath() const
@@ -285,6 +306,8 @@ struct NavigationAgentComponent
         destinationPosition = {};
         destinationLevel = 0;
         requiresRampTraversal = false;
+        routeCandidate.reset();
+        rejectedRouteCandidates.clear();
     }
 
     void clearRoute()
@@ -300,7 +323,6 @@ struct NavigationAgentComponent
         observesRampProgress = false;
         rampRouteSwitchCooldownRemaining = 0.0f;
         clearRampRouteObservation();
-        routeCandidate.reset();
         clearPath();
     }
 

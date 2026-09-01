@@ -68,6 +68,24 @@ struct SurfaceKeyHash
     }
 };
 
+// Session-owned cache shared by every route-planning queue. Static surfaces
+// depend only on authored terrain/ramp topology and the agent footprint, so
+// qualification and live movement must not build duplicate copies.
+class NavigationSurfaceCache
+{
+public:
+    [[nodiscard]] const NavigationSurface* obtain(
+        const LevelGrid& grid,
+        const CollisionBodyView& agentBody,
+        const CollisionWorld& collisionWorld);
+
+    void clear();
+
+private:
+    std::unordered_map<SurfaceKey, NavigationSurface, SurfaceKeyHash>
+        m_surfaces;
+};
+
 // Owns resumable, single-level A* searches. Target selection stays in
 // gameplay; this class only converts one grid path into world waypoints.
 class RoutePlanner
@@ -75,7 +93,7 @@ class RoutePlanner
 public:
     struct ActiveSearch;
 
-    RoutePlanner();
+    explicit RoutePlanner(NavigationSurfaceCache& surfaceCache);
     ~RoutePlanner();
 
     RoutePlanner(const RoutePlanner&) = delete;
@@ -121,12 +139,6 @@ private:
     // Removes and returns the pooled job for `agentId`, or nullptr.
     [[nodiscard]] std::unique_ptr<PathSearchJob> takeJob(
         std::uint32_t agentId);
-    // Returns a cached (or freshly built) static surface for the agent's
-    // footprint on the request level.
-    [[nodiscard]] const NavigationSurface* obtainSurface(
-        const LevelGrid& grid,
-        const CollisionBodyView& agentBody,
-        const CollisionWorld& collisionWorld);
     [[nodiscard]] RouteSearchResult requestImpl(
         const Grid& grid,
         const CollisionWorld& collisionWorld,
@@ -135,6 +147,7 @@ private:
         bool requireLiveLevel);
 
     AStarPathfinder m_pathfinder;
+    NavigationSurfaceCache& m_surfaceCache;
     std::vector<std::unique_ptr<ActiveSearch>> m_searches;
     // Idle PathSearchJobs kept per agent (keyed by EntityId::value) so their
     // large per-cell A* buffers are reused (not reallocated) on target change.
@@ -143,10 +156,6 @@ private:
     // LRU order of m_jobPool keys (front = least recently used) so eviction
     // does not need to scan arbitrary agents.
     std::vector<std::uint32_t> m_jobPoolOrder;
-    // Static per-(level, footprint) surfaces keyed by footprint identity,
-    // reused across searches so A* runs bitmask lookups instead of projection.
-    std::unordered_map<SurfaceKey, NavigationSurface, SurfaceKeyHash>
-        m_surfaces;
     std::size_t m_nextSearch = 0;
     std::size_t m_searchQuantum = 64;
 };

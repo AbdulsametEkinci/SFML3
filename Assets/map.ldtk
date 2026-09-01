@@ -7105,7 +7105,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 18,
-			"enumTags": [ { "enumValueId": "Interaction_Range", "tileIds": [5384,5385,5386,5389,5390,5391,5576,5577,5578,5581,5582,5583] }, { "enumValueId": "Collision", "tileIds": [] } ],
+			"enumTags": [ { "enumValueId": "Interaction_Range", "tileIds": [5384,5391,5576,5583] }, { "enumValueId": "Collision", "tileIds": [] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7186,7 +7186,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 18,
-			"enumTags": [ { "enumValueId": "Interaction_Range", "tileIds": [3849,3850,3853,3854] }, { "enumValueId": "Collision", "tileIds": [] } ],
+			"enumTags": [ { "enumValueId": "Interaction_Range", "tileIds": [3849,3854] }, { "enumValueId": "Collision", "tileIds": [] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7208,7 +7208,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 18,
-			"enumTags": [ { "enumValueId": "Interaction_Range", "tileIds": [5576,5577,5578,5581,5582,5583,5768,5769,5770,5773,5774,5775] }, { "enumValueId": "Collision", "tileIds": [] } ],
+			"enumTags": [ { "enumValueId": "Interaction_Range", "tileIds": [5576,5583,5768,5775] }, { "enumValueId": "Collision", "tileIds": [] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -7397,7 +7397,7 @@
 			"padding": 0,
 			"tags": [],
 			"tagsSourceEnumUid": 18,
-			"enumTags": [ { "enumValueId": "Interaction_Range", "tileIds": [3849,3850,3853,3854] }, { "enumValueId": "Collision", "tileIds": [] } ],
+			"enumTags": [ { "enumValueId": "Interaction_Range", "tileIds": [3849,3854] }, { "enumValueId": "Collision", "tileIds": [] } ],
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
@@ -8835,7 +8835,7 @@
 					"entityInstances": [
 						{
 							"__identifier": "Sheep",
-							"__grid": [37,11],
+							"__grid": [34,14],
 							"__pivot": [0.5,0.792],
 							"__tags": [],
 							"__tile": { "tilesetUid": 1819, "x": 40, "y": 36, "w": 48, "h": 48 },
@@ -8844,10 +8844,10 @@
 							"width": 48,
 							"height": 48,
 							"defUid": 1818,
-							"px": [592,176],
+							"px": [544,224],
 							"fieldInstances": [{ "__identifier": "MovesTo", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 1903, "realEditorValues": [] }],
-							"__worldX": 592,
-							"__worldY": 176
+							"__worldX": 544,
+							"__worldY": 224
 						}
 					]
 				},
@@ -9117,6 +9117,22 @@
 							"fieldInstances": [],
 							"__worldX": 620,
 							"__worldY": 351
+						},
+						{
+							"__identifier": "Tree2",
+							"__grid": [210,51],
+							"__pivot": [0.5,0.906],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1911, "x": 40, "y": 0, "w": 112, "h": 256 },
+							"__smartColor": "#3E8948",
+							"iid": "d8e54820-96d0-11f1-a940-01132f7325af",
+							"width": 112,
+							"height": 256,
+							"defUid": 1912,
+							"px": [1684,415],
+							"fieldInstances": [],
+							"__worldX": 1684,
+							"__worldY": 415
 						}
 					]
 				},
@@ -9685,7 +9701,7 @@
 						},
 						{
 							"__identifier": "Tree2",
-							"__grid": [17,82],
+							"__grid": [25,69],
 							"__pivot": [0.5,0.906],
 							"__tags": [],
 							"__tile": { "tilesetUid": 1911, "x": 40, "y": 0, "w": 112, "h": 256 },
@@ -9694,10 +9710,10 @@
 							"width": 112,
 							"height": 256,
 							"defUid": 1912,
-							"px": [140,663],
+							"px": [204,559],
 							"fieldInstances": [],
-							"__worldX": 140,
-							"__worldY": 663
+							"__worldX": 204,
+							"__worldY": 559
 						},
 						{
 							"__identifier": "Tree2",
@@ -9954,6 +9970,54 @@
 							"fieldInstances": [],
 							"__worldX": 116,
 							"__worldY": 303
+						},
+						{
+							"__identifier": "Tree2",
+							"__grid": [68,57],
+							"__pivot": [0.5,0.906],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1911, "x": 40, "y": 0, "w": 112, "h": 256 },
+							"__smartColor": "#3E8948",
+							"iid": "8a468d20-96d0-11f1-a940-4bb75d961a9c",
+							"width": 112,
+							"height": 256,
+							"defUid": 1912,
+							"px": [548,463],
+							"fieldInstances": [],
+							"__worldX": 548,
+							"__worldY": 463
+						},
+						{
+							"__identifier": "Tree2",
+							"__grid": [75,66],
+							"__pivot": [0.5,0.906],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1911, "x": 40, "y": 0, "w": 112, "h": 256 },
+							"__smartColor": "#3E8948",
+							"iid": "928e2650-96d0-11f1-a940-1b4a6f2b2844",
+							"width": 112,
+							"height": 256,
+							"defUid": 1912,
+							"px": [604,535],
+							"fieldInstances": [],
+							"__worldX": 604,
+							"__worldY": 535
+						},
+						{
+							"__identifier": "Tree2",
+							"__grid": [189,65],
+							"__pivot": [0.5,0.906],
+							"__tags": [],
+							"__tile": { "tilesetUid": 1911, "x": 40, "y": 0, "w": 112, "h": 256 },
+							"__smartColor": "#3E8948",
+							"iid": "ededa640-96d0-11f1-b4ab-f9c45de5e19e",
+							"width": 112,
+							"height": 256,
+							"defUid": 1912,
+							"px": [1516,527],
+							"fieldInstances": [],
+							"__worldX": 1516,
+							"__worldY": 527
 						}
 					]
 				},

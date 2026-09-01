@@ -2,7 +2,7 @@
 
 #include "EntityRenderPlanner.hpp"
 #include "LevelRenderComposer.hpp"
-#include "RampOcclusionComposer.hpp"
+#include "RampRenderPlanner.hpp"
 
 namespace Rendering
 {
@@ -11,7 +11,7 @@ RenderQueue RenderQueueBuilder::build(
     const Presentation::RenderSnapshot& snapshot) const
 {
     RenderPlan plan = EntityRenderPlanner{}.build(scene, snapshot);
-    RampOcclusionComposer{}.apply(plan);
+    RampRenderPlanner{}.apply(scene, plan);
     return LevelRenderComposer{}.compose(scene, plan);
 }
 }

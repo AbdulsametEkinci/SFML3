@@ -21,12 +21,20 @@ struct BoundaryItem
     std::vector<Rendering::EntityPartCommand> parts;
     EntityId owner;
     sf::Vector2f ownerPosition;
-    int ownerLevel = 0;
     EntityKind entityKind = EntityKind::Unknown;
-    const Rendering::RenderRampGeometry* activeRamp = nullptr;
     const Rendering::RenderRampGeometry* rampMask = nullptr;
     Rendering::RampMaskMode rampMaskMode =
         Rendering::RampMaskMode::None;
+    const Rendering::RenderRampGeometry* rampOrderGroup = nullptr;
+    Rendering::RampRenderBand rampRenderBand =
+        Rendering::RampRenderBand::BehindRiders;
+};
+
+struct RampOrderSlots
+{
+    const Rendering::RenderRampGeometry* ramp = nullptr;
+    bool hasRider = false;
+    std::vector<std::size_t> slots;
 };
 
 bool normalEntityLess(const BoundaryItem& lhs, const BoundaryItem& rhs)
@@ -38,68 +46,93 @@ bool normalEntityLess(const BoundaryItem& lhs, const BoundaryItem& rhs)
     return lhs.stableOrder < rhs.stableOrder;
 }
 
-void applyRampEntityPolicy(std::vector<BoundaryItem>& boundary)
+RampOrderSlots* findSlots(
+    std::vector<RampOrderSlots>& groups,
+    const Rendering::RenderRampGeometry* ramp)
 {
-    const auto activeFound = std::find_if(
-        boundary.begin(),
-        boundary.end(),
-        [](const BoundaryItem& item)
+    const auto found = std::find_if(
+        groups.begin(),
+        groups.end(),
+        [ramp](const RampOrderSlots& group)
         {
-            return item.kind == BoundaryItem::Kind::Entity &&
-                   item.owner && item.activeRamp;
+            return group.ramp == ramp;
         });
-    if (activeFound == boundary.end())
-    {
-        return;
-    }
+    return found != groups.end() ? &*found : nullptr;
+}
 
-    const EntityId activeOwner = activeFound->owner;
-    const float rampBoundaryY = activeFound->activeRamp->renderPivot.y;
-
-    std::vector<std::size_t> participantSlots;
-    std::vector<BoundaryItem> normalSide;
-    std::vector<BoundaryItem> belowRampPivot;
+void applyPreparedRampOrder(std::vector<BoundaryItem>& boundary)
+{
+    // RampRenderPlanner owns membership and depth policy. This pass only
+    // applies its typed order bands to disjoint slots in the normal boundary.
+    std::vector<RampOrderSlots> groups;
     for (std::size_t index = 0; index < boundary.size(); ++index)
     {
         const BoundaryItem& item = boundary[index];
-        if (item.kind != BoundaryItem::Kind::Entity || !item.owner)
+        if (!item.rampOrderGroup)
         {
             continue;
         }
 
-        participantSlots.push_back(index);
-        if (item.owner != activeOwner &&
-            item.ownerPosition.y > rampBoundaryY)
+        RampOrderSlots* group = findSlots(
+            groups,
+            item.rampOrderGroup);
+        if (!group)
         {
-            belowRampPivot.push_back(item);
+            groups.push_back({item.rampOrderGroup});
+            group = &groups.back();
         }
-        else
-        {
-            normalSide.push_back(item);
-        }
-    }
-
-    if (belowRampPivot.empty())
-    {
-        return;
+        group->slots.push_back(index);
+        group->hasRider = group->hasRider ||
+            item.rampRenderBand == Rendering::RampRenderBand::Riders;
     }
 
     std::stable_sort(
-        normalSide.begin(),
-        normalSide.end(),
-        normalEntityLess);
-    std::stable_sort(
-        belowRampPivot.begin(),
-        belowRampPivot.end(),
-        normalEntityLess);
-    normalSide.insert(
-        normalSide.end(),
-        belowRampPivot.begin(),
-        belowRampPivot.end());
+        groups.begin(),
+        groups.end(),
+        [](const RampOrderSlots& lhs, const RampOrderSlots& rhs)
+        {
+            return lhs.ramp->id.value < rhs.ramp->id.value;
+        });
 
-    for (std::size_t index = 0; index < participantSlots.size(); ++index)
+    for (RampOrderSlots& group : groups)
     {
-        boundary[participantSlots[index]] = std::move(normalSide[index]);
+        if (!group.hasRider)
+        {
+            continue;
+        }
+
+        std::sort(group.slots.begin(), group.slots.end());
+        std::vector<BoundaryItem> ordered;
+        ordered.reserve(group.slots.size());
+        for (const std::size_t slot : group.slots)
+        {
+            ordered.push_back(boundary[slot]);
+        }
+
+        std::stable_sort(
+            ordered.begin(),
+            ordered.end(),
+            [](const BoundaryItem& lhs, const BoundaryItem& rhs)
+            {
+                if (lhs.rampRenderBand != rhs.rampRenderBand)
+                {
+                    return lhs.rampRenderBand < rhs.rampRenderBand;
+                }
+                if (lhs.rampRenderBand ==
+                        Rendering::RampRenderBand::Riders &&
+                    lhs.ownerPosition.y != rhs.ownerPosition.y)
+                {
+                    return lhs.ownerPosition.y < rhs.ownerPosition.y;
+                }
+                return normalEntityLess(lhs, rhs);
+            });
+
+        for (std::size_t index = 0;
+             index < group.slots.size(); ++index)
+        {
+            boundary[group.slots[index]] =
+                std::move(ordered[index]);
+        }
     }
 }
 }
@@ -151,11 +184,11 @@ RenderQueue LevelRenderComposer::compose(
                     item.parts,
                     item.owner,
                     item.ownerPosition,
-                    item.ownerLevel,
                     item.entityKind,
-                    item.activeRamp,
                     item.rampMask,
                     item.rampMaskMode,
+                    item.rampOrderGroup,
+                    item.rampRenderBand,
                 });
         }
 
@@ -177,10 +210,6 @@ RenderQueue LevelRenderComposer::compose(
                     attachments != plan.wallAttachments.end()
                         ? attachments->second
                         : std::vector<EntityPartCommand>{},
-                    {},
-                    {},
-                    0,
-                    EntityKind::Unknown,
                 });
         }
 
@@ -207,7 +236,7 @@ RenderQueue LevelRenderComposer::compose(
                 }
                 return lhs.stableOrder < rhs.stableOrder;
             });
-        applyRampEntityPolicy(boundary);
+        applyPreparedRampOrder(boundary);
 
         for (const BoundaryItem& item : boundary)
         {

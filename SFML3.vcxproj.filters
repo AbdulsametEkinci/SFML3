@@ -174,7 +174,7 @@
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\LevelRenderComposer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\RenderQueue.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
-    <ClCompile Include="src\Rendering\RampOcclusionComposer.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\RampRenderPlanner.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\RampRenderBuilder.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\RampStencilPass.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\RenderCommandExecutor.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
@@ -329,7 +329,7 @@
     <ClInclude Include="src\Rendering\LevelRenderComposer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\RenderPlan.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\RenderQueue.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
-    <ClInclude Include="src\Rendering\RampOcclusionComposer.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\RampRenderPlanner.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\RampRenderBuilder.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\RampStencilPass.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\RenderCommandExecutor.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>

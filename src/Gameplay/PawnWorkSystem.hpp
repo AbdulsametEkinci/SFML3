@@ -21,6 +21,7 @@ public:
         const Navigation::Grid& navigationGrid,
         const CollisionWorld& collisionWorld,
         Navigation::System& navigation,
+        Navigation::System& routeQualification,
         float dt,
         ResourceAssignmentState& assignment,
         IntentBuffer& outIntents) const;

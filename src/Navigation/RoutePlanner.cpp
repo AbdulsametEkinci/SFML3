@@ -19,6 +19,8 @@ public:
     AgentObstacleMask(
         const LevelGrid& grid,
         const CollisionBodyView& agent,
+        EntityId destination,
+        const std::vector<GridCell>& destinationGoals,
         const std::vector<CollisionBodyView>& bodies,
         const CollisionWorld& collisionWorld)
         : m_grid(grid),
@@ -33,6 +35,7 @@ public:
 
         m_agentCollider = &*agent.collision->ellipse;
         m_agentRadii = m_agentCollider->size * 0.5f;
+        const CollisionBodyView* destinationBody = nullptr;
         for (const CollisionBodyView& obstacle : bodies)
         {
             if (obstacle.id == agent.id ||
@@ -41,19 +44,41 @@ public:
                 continue;
             }
 
-            if (obstacle.collision->ellipse)
+            if (obstacle.id == destination)
             {
-                markEllipse(
-                    *obstacle.collision->ellipse,
-                    obstacle.position);
+                destinationBody = &obstacle;
+                continue;
             }
-            if (obstacle.collision->tileMask)
+
+            markBody(obstacle);
+        }
+
+        if (!destinationBody)
+        {
+            return;
+        }
+
+        std::vector<std::uint8_t> blockedByOther;
+        blockedByOther.reserve(destinationGoals.size());
+        for (const GridCell goal : destinationGoals)
+        {
+            blockedByOther.push_back(
+                m_grid.inside(goal) &&
+                m_blocked[m_grid.index(goal)] != 0);
+        }
+
+        // The target remains an obstacle everywhere except its authored
+        // terminal approach cells. This preserves narrow interaction
+        // goals without making the target body transparent to transit.
+        markBody(*destinationBody);
+        for (std::size_t index = 0;
+             index < destinationGoals.size();
+             ++index)
+        {
+            const GridCell goal = destinationGoals[index];
+            if (m_grid.inside(goal) && !blockedByOther[index])
             {
-                for (const RectangleCollider& cell :
-                     obstacle.collision->tileMask->cells)
-                {
-                    markRectangle(cell.boundsAt(obstacle.position));
-                }
+                m_blocked[m_grid.index(goal)] = 0;
             }
         }
     }
@@ -65,6 +90,28 @@ public:
     }
 
 private:
+    void markBody(const CollisionBodyView& obstacle)
+    {
+        if (!obstacle.collision)
+        {
+            return;
+        }
+        if (obstacle.collision->ellipse)
+        {
+            markEllipse(
+                *obstacle.collision->ellipse,
+                obstacle.position);
+        }
+        if (obstacle.collision->tileMask)
+        {
+            for (const RectangleCollider& cell :
+                 obstacle.collision->tileMask->cells)
+            {
+                markRectangle(cell.boundsAt(obstacle.position));
+            }
+        }
+    }
+
     template <typename OverlapQuery>
     void markCells(
         const sf::FloatRect& pivotBounds,
@@ -219,10 +266,7 @@ void finishSearch(RoutePlanner::ActiveSearch& search)
 }
 }
 
-RoutePlanner::RoutePlanner() = default;
-RoutePlanner::~RoutePlanner() = default;
-
-const NavigationSurface* RoutePlanner::obtainSurface(
+const NavigationSurface* NavigationSurfaceCache::obtain(
     const LevelGrid& grid,
     const CollisionBodyView& agentBody,
     const CollisionWorld& collisionWorld)
@@ -261,6 +305,18 @@ const NavigationSurface* RoutePlanner::obtainSurface(
     const auto emplaced = m_surfaces.emplace(key, std::move(surface));
     return &emplaced.first->second;
 }
+
+void NavigationSurfaceCache::clear()
+{
+    m_surfaces.clear();
+}
+
+RoutePlanner::RoutePlanner(NavigationSurfaceCache& surfaceCache)
+    : m_surfaceCache(surfaceCache)
+{
+}
+
+RoutePlanner::~RoutePlanner() = default;
 
 void RoutePlanner::setSearchQuantum(std::size_t quantum)
 {
@@ -404,13 +460,15 @@ RouteSearchResult RoutePlanner::requestImpl(
     search->body = agentBody;
     search->grid = levelGrid;
     search->startCell = startCell;
-    search->surface = obtainSurface(
+    search->surface = m_surfaceCache.obtain(
         *levelGrid,
         agentBody,
         collisionWorld);
 search->obstacles = std::make_unique<AgentObstacleMask>(
     *levelGrid,
     search->body,
+    request.destination,
+    request.goals,
     collisionWorld.bodies(),
     collisionWorld);
     const auto canTraverse =
@@ -559,7 +617,6 @@ void RoutePlanner::clear()
     m_searches.clear();
     m_jobPool.clear();
     m_jobPoolOrder.clear();
-    m_surfaces.clear();
     m_nextSearch = 0;
 }
 }

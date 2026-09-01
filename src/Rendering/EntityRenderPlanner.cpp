@@ -49,6 +49,26 @@ Rendering::EntityPartCommand makeEntityPart(
     };
 }
 
+sf::FloatRect orderingBounds(
+    sf::Vector2f position,
+    sf::IntRect sourceRect,
+    sf::Vector2f scale)
+{
+    const sf::Vector2f opposite{
+        position.x + static_cast<float>(sourceRect.size.x) * scale.x,
+        position.y + static_cast<float>(sourceRect.size.y) * scale.y,
+    };
+    const sf::Vector2f topLeft{
+        std::min(position.x, opposite.x),
+        std::min(position.y, opposite.y),
+    };
+    const sf::Vector2f bottomRight{
+        std::max(position.x, opposite.x),
+        std::max(position.y, opposite.y),
+    };
+    return {topLeft, bottomRight - topLeft};
+}
+
 sf::Color entityColor(
     const Presentation::RenderEntityState& entity)
 {
@@ -130,8 +150,8 @@ void appendStandardEntityItems(
                 activeRamp
                     ? activeRamp->lowerLevel + 1
                     : actor.level;
-            std::vector<Rendering::EntityPartCommand> onRampParts;
-            onRampParts.push_back(
+            std::vector<Rendering::EntityPartCommand> riderParts;
+            riderParts.push_back(
                 makeEntityPart(
                     frame.tilesetUid,
                     frame.sourceRect,
@@ -141,39 +161,29 @@ void appendStandardEntityItems(
                     color,
                     actor.position,
                     actor.visualTransform));
-            const Rendering::OnRampTileGroup* overlay =
-                scene.findOnRampTiles(*activeRampId);
-            if (overlay)
-            {
-                for (const Rendering::TerrainTileVisual& tile :
-                     overlay->tiles)
-                {
-                    onRampParts.push_back(
-                        {
-                            tile.tilesetUid,
-                            tile.sourceRect,
-                            tile.position,
-                            {1.0f, 1.0f},
-                        });
-                }
-            }
 
-            // A Ramp rider is one atomic P1 item. Keep it on the Ramp's upper
-            // render plane until traversal ends; the collision side may
-            // change at the vertical boundary while the rider is still on
-            // the Ramp. OnRampP1 is drawn immediately above the sprite.
-            plan.entityItems.push_back(
-                {
-                    rampRenderLevel,
-                    actor.position.y,
-                    visual->stableOrder * 2,
-                    std::move(onRampParts),
-                    actor.id,
-                    actor.position,
-                    actor.level,
-                    visual->kind,
-                    activeRamp,
-                });
+            // Keep the rider on the Ramp's upper render plane and fixed
+            // depth anchor until traversal ends. OnRampP1 is a separate,
+            // Ramp-owned overlay so unrelated entities retain their own
+            // partition ordering.
+            Rendering::PlannedEntityRenderItem riderItem{
+                rampRenderLevel,
+                activeRamp
+                    ? activeRamp->renderPivot.y
+                    : actor.position.y,
+                visual->stableOrder * 2,
+                std::move(riderParts),
+                actor.id,
+                actor.position,
+                actor.level,
+                visual->kind,
+                activeRamp,
+            };
+            riderItem.orderingBounds = orderingBounds(
+                topLeft,
+                frame.sourceRect,
+                scale);
+            plan.entityItems.push_back(std::move(riderItem));
             continue;
         }
 
@@ -190,29 +200,33 @@ void appendStandardEntityItems(
                             InheritEntityTransform
                     ? actor.visualTransform
                     : Presentation::VisualTransform{};
-            plan.entityItems.push_back(
+            Rendering::PlannedEntityRenderItem sliceItem{
+                actor.level + slice.levelDelta,
+                slice.sortY,
+                visual->stableOrder * 2 +
+                    slice.stableOrderOffset,
                 {
-                    actor.level + slice.levelDelta,
-                    slice.sortY,
-                    visual->stableOrder * 2 +
-                        slice.stableOrderOffset,
-                    {
-                        makeEntityPart(
-                            frame.tilesetUid,
-                            slice.sourceRect,
-                            slice.position,
-                            slice.scale,
-                            frame.flipHorizontally,
-                            color,
-                            actor.position,
-                            visualTransform),
-                    },
-                    actor.id,
-                    actor.position,
-                    actor.level,
-                    visual->kind,
-                    nullptr,
-                });
+                    makeEntityPart(
+                        frame.tilesetUid,
+                        slice.sourceRect,
+                        slice.position,
+                        slice.scale,
+                        frame.flipHorizontally,
+                        color,
+                        actor.position,
+                        visualTransform),
+                },
+                actor.id,
+                actor.position,
+                actor.level,
+                visual->kind,
+                nullptr,
+            };
+            sliceItem.orderingBounds = orderingBounds(
+                slice.position,
+                slice.sourceRect,
+                slice.scale);
+            plan.entityItems.push_back(std::move(sliceItem));
         }
     }
 }

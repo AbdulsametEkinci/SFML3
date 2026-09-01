@@ -145,7 +145,6 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="src\Bootstrap\EntityAssemblyCatalog.cpp" />
-    <ClCompile Include="src\Bootstrap\WorldBootstrap.cpp" />
     <ClCompile Include="src\Bootstrap\TerrainCollisionBuilder.cpp" />
     <ClCompile Include="src\Bootstrap\WorldBootstrap.cpp" />
     <ClCompile Include="src\Core\GameLoader.cpp" />
@@ -217,7 +216,7 @@
     <ClCompile Include="src\Rendering\EntityVisualCatalog.cpp" />
     <ClCompile Include="src\Rendering\LevelRenderComposer.cpp" />
     <ClCompile Include="src\Rendering\RenderQueue.cpp" />
-    <ClCompile Include="src\Rendering\RampOcclusionComposer.cpp" />
+    <ClCompile Include="src\Rendering\RampRenderPlanner.cpp" />
     <ClCompile Include="src\Rendering\RampRenderBuilder.cpp" />
     <ClCompile Include="src\Rendering\RampStencilPass.cpp" />
     <ClCompile Include="src\Rendering\RenderCommandExecutor.cpp" />
@@ -372,7 +371,7 @@
     <ClInclude Include="src\Rendering\LevelRenderComposer.hpp" />
     <ClInclude Include="src\Rendering\RenderPlan.hpp" />
     <ClInclude Include="src\Rendering\RenderQueue.hpp" />
-    <ClInclude Include="src\Rendering\RampOcclusionComposer.hpp" />
+    <ClInclude Include="src\Rendering\RampRenderPlanner.hpp" />
     <ClInclude Include="src\Rendering\RampRenderBuilder.hpp" />
     <ClInclude Include="src\Rendering\RampStencilPass.hpp" />
     <ClInclude Include="src\Rendering\RenderCommandExecutor.hpp" />

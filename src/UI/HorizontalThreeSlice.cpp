@@ -1,6 +1,7 @@
 #include "HorizontalThreeSlice.hpp"
 
-#include <SFML/Graphics/Sprite.hpp>
+#include <SFML/Graphics/RenderStates.hpp>
+#include <SFML/Graphics/VertexArray.hpp>
 
 #include <algorithm>
 namespace UI
@@ -56,15 +57,61 @@ void HorizontalThreeSliceRenderer::draw(
         widget.layout.scale,
         widget.layout.scale,
     };
+    const std::size_t patchCount = widget.centerRepeatCount + 2;
+    sf::VertexArray vertices(
+        sf::PrimitiveType::Triangles,
+        patchCount * 6);
+    std::size_t vertexIndex = 0;
 
     const auto drawPatch =
-        [&target, &texture, &cursor, scale](const sf::IntRect& source)
+        [&vertices, &vertexIndex, &cursor, scale](
+            const sf::IntRect& source)
     {
-        sf::Sprite sprite(texture, source);
-        sprite.setPosition(cursor);
-        sprite.setScale(scale);
-        target.draw(sprite);
-        cursor.x += static_cast<float>(source.size.x) * scale.x;
+        const sf::Vector2f size{
+            static_cast<float>(source.size.x) * scale.x,
+            static_cast<float>(source.size.y) * scale.y,
+        };
+        const sf::Vector2f bottomRight = cursor + size;
+        const sf::Vector2f textureTopLeft{
+            static_cast<float>(source.position.x),
+            static_cast<float>(source.position.y),
+        };
+        const sf::Vector2f textureBottomRight{
+            static_cast<float>(source.position.x + source.size.x),
+            static_cast<float>(source.position.y + source.size.y),
+        };
+
+        vertices[vertexIndex++] = {
+            cursor,
+            sf::Color::White,
+            textureTopLeft,
+        };
+        vertices[vertexIndex++] = {
+            {cursor.x, bottomRight.y},
+            sf::Color::White,
+            {textureTopLeft.x, textureBottomRight.y},
+        };
+        vertices[vertexIndex++] = {
+            bottomRight,
+            sf::Color::White,
+            textureBottomRight,
+        };
+        vertices[vertexIndex++] = {
+            cursor,
+            sf::Color::White,
+            textureTopLeft,
+        };
+        vertices[vertexIndex++] = {
+            bottomRight,
+            sf::Color::White,
+            textureBottomRight,
+        };
+        vertices[vertexIndex++] = {
+            {bottomRight.x, cursor.y},
+            sf::Color::White,
+            {textureBottomRight.x, textureTopLeft.y},
+        };
+        cursor.x = bottomRight.x;
     };
 
     drawPatch(skin.left);
@@ -75,5 +122,7 @@ void HorizontalThreeSliceRenderer::draw(
         drawPatch(skin.center);
     }
     drawPatch(skin.right);
+
+    target.draw(vertices, sf::RenderStates{&texture});
 }
 }

@@ -16,7 +16,7 @@ namespace Navigation
     class System
     {
     public:
-        System();
+        explicit System(NavigationSurfaceCache& surfaceCache);
 
         void beginFrame(const CollisionWorld& collisionWorld);
 
@@ -80,16 +80,6 @@ namespace Navigation
         void cancel(EntityId agent);
         void clear();
 
-        // Helper to check if normal target A* is allowed based on ramp state.
-        // Normal target A* is allowed when:
-        //   - No physics overlap with any ramp (!agentBody.activeRampId)
-        //   - No footprint overlap with selected ramp
-        //   (per the fundamental invariant in DYNAMIC_MULTI_LEVEL_PATHFINDING_REFACTOR_PLAN.md)
-        [[nodiscard]] bool isNormalTargetAllowed(
-            const CollisionWorld& collisionWorld,
-            const CollisionBodyView& agentBody,
-            const NavigationAgentComponent& agent) const;
-
     private:
         [[nodiscard]] bool prepareDestination(
             const Grid& grid,
@@ -136,6 +126,7 @@ namespace Navigation
             const Grid& grid,
             const CollisionWorld& collisionWorld,
             const CollisionBodyView& agentBody,
+            EntityId destination,
             NavigationAgentComponent& agent);
         [[nodiscard]] bool recoverStrandedRampContact(
             const Grid& grid,
