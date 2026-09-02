@@ -6,6 +6,8 @@
 
 #include <vector>
 
+class CollisionWorld;
+
 namespace Gameplay::CollisionBodyAdapter
 {
 [[nodiscard]] CollisionBodyView fromEntity(
@@ -20,4 +22,13 @@ void applyMovement(
     const MovementResolution& resolution,
     ComponentRegistry& components,
     EntityId id);
+
+// Tears an entity out of collision, component, and entity storage in one
+// consistent step. The world/registry/component removal order must stay
+// in lockstep wherever an entity is destroyed (combat, resource depletion).
+void remove(
+    EntityId id,
+    EntityRegistry& entities,
+    ComponentRegistry& components,
+    CollisionWorld& collisionWorld);
 }

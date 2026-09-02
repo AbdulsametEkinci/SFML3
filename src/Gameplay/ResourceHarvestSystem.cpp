@@ -137,9 +137,11 @@ void ResourceHarvestSystem::apply(
 
     for (const EntityId entity : pendingRemovals)
     {
-        collisionWorld.removeBody(entity);
-        (void)entities.remove(entity);
-        components.remove(entity);
+        CollisionBodyAdapter::remove(
+            entity,
+            entities,
+            components,
+            collisionWorld);
     }
 }
 }

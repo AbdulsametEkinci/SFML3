@@ -2,6 +2,8 @@
 
 #include "ResourceOrderAcquirer.hpp"
 
+#include <vector>
+
 namespace Gameplay
 {
 void PawnWorkSystem::collect(WorkerOrderExecutionContext& execution) const
@@ -12,9 +14,14 @@ void PawnWorkSystem::collect(WorkerOrderExecutionContext& execution) const
     const float dt = execution.dt;
     const WorkerOrderExecutor executor;
 
-    // Target discovery/re-evaluation is intentionally staggered: at most one
-    // worker performs the registry/ramp-cost scan in a frame. A worker that
-    // is physically committed to a ramp keeps its order until it clears it.
+    // Snapshot the worker set once. Acquisition is staggered (at most one
+    // worker performs the registry/ramp-cost scan per frame), but every worker
+    // still gets its per-frame navigation/recheck update followed by order
+    // execution. Filtering once and reusing the list keeps those two passes
+    // off the full registry walk. A worker physically committed to a ramp
+    // keeps its order until it clears it.
+    std::vector<EntityId> workers;
+    workers.reserve(entities.size());
     for (const EntityId& id : entities.ids())
     {
         if (!components.getPawn(id) || !components.getWorker(id) ||
@@ -22,6 +29,7 @@ void PawnWorkSystem::collect(WorkerOrderExecutionContext& execution) const
         {
             continue;
         }
+        workers.push_back(id);
 
         if (components.getNavigationAgent(id))
         {
@@ -62,14 +70,8 @@ void PawnWorkSystem::collect(WorkerOrderExecutionContext& execution) const
         execution.dt,
         execution.assignment);
 
-    for (const EntityId& id : entities.ids())
+    for (const EntityId id : workers)
     {
-        if (!components.getPawn(id) || !components.getWorker(id) ||
-            !components.getOrder(id))
-        {
-            continue;
-        }
-
         if (executor.execute(id, components, execution) ==
                 WorkerOrderExecutionResult::NeedsAcquisition &&
             components.getWorker(id)->targetRecheckRemaining <= 0.0f)

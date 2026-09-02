@@ -40,14 +40,14 @@ phase, 8: external catalog data). Priority order:
 | 2 | High | `resolveStartAnchor` duplicated verbatim across worker paths — now shared `ResourceTargetQueries::resolveStartAnchor` | `WorkerOrderExecutor.cpp`, `ResourceOrderAcquirer.cpp`, `ResourceTargetQuery.{hpp,cpp}` |
 | 3 | High | `unreachableTargetRetryDelay = 2.0f` duplicated across systems — now one `inline constexpr` in `ResourceTargetQueries` | `WorkerOrderExecutor.cpp`, `ResourceOrderAcquirer.cpp`, `ResourceTargetQuery.hpp` |
 | 4 | Medium | `ActionSystem` used `mutable AttackResolver` as a const escape hatch first clean: made mutation points non-const | `ActionSystem.{hpp,cpp}`, `SimulationPipeline.cpp` |
-| 5 | Medium | deferred removal loop duplicated (`collisionWorld.removeBody` → `components.remove` → `entities.remove`) across combat & harvest — extract `GameWorld`/world-owned destroy helper | `AttackResolver.cpp`, `ResourceHarvestSystem.cpp` |
-| 6 | Medium | `PawnWorkSystem` walks `entities.ids()` twice per frame with the same `getPawn && getWorker && getOrder` filter — fuse into one pass | `PawnWorkSystem.cpp` |
-| 7 | Medium | residual O(N) `EntityRegistry::findFirstId` and `EntityRegistry::remove` used at bootstrap | `EntityRegistry.{hpp,cpp}` |
+| 5 | Medium | deferred removal loop (`removeBody` → `components.remove` → `entities.remove`) duplicated across combat & harvest — **done**: one `CollisionBodyAdapter::remove` | `AttackResolver.cpp`, `ResourceHarvestSystem.cpp`, `CollisionBodyAdapter.{hpp,cpp}` |
+| 6 | Medium | `PawnWorkSystem` walks `entities.ids()` twice per frame with the same worker filter — **done**: snapshot the worker set once and run both passes over it (order preserved) | `PawnWorkSystem.cpp` |
+| 7 | Medium | residual O(N) `EntityRegistry::findFirstId` / `remove` — **decided: leave**. `findFirstId` runs only at bootstrap (2 calls); `remove` is rare (defeat/depletion) and its O(N) comes from the stable-iteration `std::vector`, which is the correct trade-off to keep. Not worth an extra index at current scale | `EntityRegistry.{hpp,cpp}` |
 | 8 | Low | `std::cout` debug I/O inside gameplay systems (`ActionSystem`, `BuildingSystem`) — remove or route through a logging boundary (deferred by design) | `ActionSystem.cpp`, `BuildingSystem.cpp` |
 | 9 | Low | duplicated bare policy floats (`targetRecheckDelay`, `minimumRetargetSaving`, `768.0f` acquisition radius, `10.0f` damage, `128` pathfinding budget) — promote to named constants | `ResourceOrderAcquirer.cpp`, `ResourceProfileCatalog.cpp`, `SimulationPipeline.cpp` |
 
-Items 1-4 are **done** in this pass. Items 5-9 remain as the next cleanup
-steps; items 5-7 are the highest-value remaining, 8-9 are polish.
+Items 1-6 are **done**. Item 7 was reviewed and deliberately left (rationale in the
+table). Items 8-9 remain as polish.
 
 ---
 

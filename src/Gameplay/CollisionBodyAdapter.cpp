@@ -1,5 +1,7 @@
 #include "CollisionBodyAdapter.hpp"
 
+#include "../Physics/CollisionWorld.hpp"
+
 namespace Gameplay::CollisionBodyAdapter
 {
 CollisionBodyView fromEntity(
@@ -56,5 +58,16 @@ void applyMovement(
     {
         ramp->activeRampId = resolution.ramp.activeRampId;
     }
+}
+
+void remove(
+    EntityId id,
+    EntityRegistry& entities,
+    ComponentRegistry& components,
+    CollisionWorld& collisionWorld)
+{
+    collisionWorld.removeBody(id);
+    components.remove(id);
+    (void)entities.remove(id);
 }
 }

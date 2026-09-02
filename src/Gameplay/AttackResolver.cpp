@@ -1,4 +1,5 @@
 #include "AttackResolver.hpp"
+#include "CollisionBodyAdapter.hpp"
 #include "InteractionAreaQueries.hpp"
 
 #include "../Entity/AttackComponent.hpp"
@@ -388,8 +389,10 @@ void AttackResolver::resolve(
 
     for (const EntityId entity : pendingRemovals)
     {
-        m_collisionWorld.removeBody(entity);
-        m_components.remove(entity);
-        (void)m_entities.remove(entity);
+        Gameplay::CollisionBodyAdapter::remove(
+            entity,
+            m_entities,
+            m_components,
+            m_collisionWorld);
     }
 }
