@@ -48,7 +48,7 @@ void ActionSystem::applyLevelOverrides(const IntentBuffer& intents) const
 
 void ActionSystem::startAttacks(
     const IntentBuffer& intents,
-    GameplayEventBuffer& outEvents) const
+    GameplayEventBuffer& outEvents)
 {
     for (const Intent& intent : intents)
     {
@@ -86,7 +86,7 @@ void ActionSystem::apply(const LevelOverrideIntent& intent) const
 
 void ActionSystem::apply(
     const AttackIntent& intent,
-    GameplayEventBuffer& outEvents) const
+    GameplayEventBuffer& outEvents)
 {
     if (!m_entities.contains(intent.actor))
     {

@@ -316,7 +316,6 @@
     <ClInclude Include="src\Entity\EntityKind.hpp" />
     <ClInclude Include="src\Entity\FacingComponent.hpp" />
     <ClInclude Include="src\Entity\HealthComponent.hpp" />
-    <ClInclude Include="src\Entity\IdentityComponent.hpp" />
     <ClInclude Include="src\Entity\InteractionArea.hpp" />
     <ClInclude Include="src\Entity\KnockbackComponent.hpp" />
     <ClInclude Include="src\Entity\LevelComponent.hpp" />

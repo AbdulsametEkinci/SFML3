@@ -1,32 +1,15 @@
 #include "PawnWorkSystem.hpp"
 
 #include "ResourceOrderAcquirer.hpp"
-#include "WorkerOrderExecutor.hpp"
 
 namespace Gameplay
 {
-void PawnWorkSystem::collect(
-    EntityRegistry& entities,
-    ComponentRegistry& components,
-    const Navigation::Grid& navigationGrid,
-    const CollisionWorld& collisionWorld,
-    Navigation::System& navigation,
-    Navigation::System& routeQualification,
-    float dt,
-    ResourceAssignmentState& assignment,
-    IntentBuffer& outIntents) const
+void PawnWorkSystem::collect(WorkerOrderExecutionContext& execution) const
 {
-    WorkerOrderExecutionContext execution{
-        entities,
-        components,
-        navigationGrid,
-        collisionWorld,
-        navigation,
-        routeQualification,
-        dt,
-        assignment,
-        outIntents,
-    };
+    EntityRegistry& entities = execution.entities;
+    ComponentRegistry& components = execution.components;
+    ResourceAssignmentState& assignment = execution.assignment;
+    const float dt = execution.dt;
     const WorkerOrderExecutor executor;
 
     // Target discovery/re-evaluation is intentionally staggered: at most one
@@ -70,14 +53,14 @@ void PawnWorkSystem::collect(
     }
 
     (void)ResourceOrderAcquirer{}.acquireNext(
-        entities,
-        components,
-        navigationGrid,
-        collisionWorld,
-        navigation,
-        routeQualification,
-        dt,
-        assignment);
+        execution.entities,
+        execution.components,
+        execution.navigationGrid,
+        execution.collisionWorld,
+        execution.navigation,
+        execution.routeQualification,
+        execution.dt,
+        execution.assignment);
 
     for (const EntityId& id : entities.ids())
     {

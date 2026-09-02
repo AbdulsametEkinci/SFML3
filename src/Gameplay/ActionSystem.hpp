@@ -26,18 +26,18 @@ public:
     void applyLevelOverrides(const IntentBuffer& intents) const;
     void startAttacks(
         const IntentBuffer& intents,
-        GameplayEventBuffer& outEvents) const;
+        GameplayEventBuffer& outEvents);
 
 private:
     void apply(const LevelOverrideIntent& intent) const;
     void apply(
         const AttackIntent& intent,
-        GameplayEventBuffer& outEvents) const;
+        GameplayEventBuffer& outEvents);
 
     CollisionWorld& m_collisionWorld;
     EntityRegistry& m_entities;
     ComponentRegistry& m_components;
     const MapRuntime& m_map;
-    mutable AttackResolver m_attackResolver;
+    AttackResolver m_attackResolver;
 };
 }

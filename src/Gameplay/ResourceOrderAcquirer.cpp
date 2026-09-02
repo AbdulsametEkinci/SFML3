@@ -14,41 +14,9 @@ namespace Gameplay
 namespace
 {
 constexpr float targetRecheckDelay = 0.75f;
-constexpr float unreachableTargetRetryDelay = 2.0f;
 constexpr float minimumRetargetSaving =
     static_cast<float>(Navigation::cellSize) * 8.0f;
 constexpr float retargetCostRatio = 0.85f;
-
-std::optional<Navigation::RouteAnchor> resolveStartAnchor(
-    EntityId workerId,
-    const ComponentRegistry& components,
-    const Navigation::Grid& navigationGrid,
-    const CollisionWorld& collisionWorld)
-{
-    int effectiveLevel = collisionWorld.collisionLevel(workerId);
-    if (effectiveLevel < 0)
-    {
-        effectiveLevel = components.getLevel(workerId)->current;
-    }
-
-    std::optional<RampId> rampAnchor =
-        components.getRampTraversal(workerId)->activeRampId;
-    if (components.getNavigationAgent(workerId) &&
-        components.getNavigationAgent(workerId)->isRampTransitioning())
-    {
-        rampAnchor = components.getNavigationAgent(workerId)->routeRamp;
-        effectiveLevel = components.getNavigationAgent(workerId)->rampExitLevel;
-    }
-
-    const Navigation::RouteAnchor anchor =
-        navigationGrid.routeAnchor(
-            components.getTransform(workerId)->position,
-            effectiveLevel,
-            rampAnchor);
-    return navigationGrid.findLevel(anchor.level)
-               ? std::optional<Navigation::RouteAnchor>{anchor}
-               : std::nullopt;
-}
 
 bool isMeaningfullyCheaper(
     float candidateCost,
@@ -96,7 +64,7 @@ void rejectCandidate(
     EntityId worker,
     EntityId target)
 {
-    liveAgent.reject(target, unreachableTargetRetryDelay);
+    liveAgent.reject(target, ResourceTargetQueries::unreachableTargetRetryDelay);
     navigation.cancel(worker);
     assignment.rejectValidationTarget(worker);
 }
@@ -164,7 +132,7 @@ ResourceOrderAcquisitionResult acquireOrder(
     }
 
     const std::optional<Navigation::RouteAnchor> start =
-        resolveStartAnchor(
+        ResourceTargetQueries::resolveStartAnchor(
             workerId,
             components,
             navigationGrid,

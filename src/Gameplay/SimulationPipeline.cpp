@@ -115,7 +115,7 @@ void SimulationPipeline::update(
         CollisionBodyAdapter::fromRegistry(entities, components));
     m_navigation.beginFrame(collisionWorld);
     m_resourceRouteQualification.beginFrame(collisionWorld);
-    PawnWorkSystem{}.collect(
+    WorkerOrderExecutionContext workerContext{
         entities,
         components,
         world.navigationGrid(),
@@ -124,17 +124,20 @@ void SimulationPipeline::update(
         m_resourceRouteQualification,
         frame.dt,
         state.resourceAssignment,
-        intents);
-    std::vector<EntityId> interruptedWorkers;
-    ResourceHarvestSystem{}.apply(
         intents,
+    };
+    PawnWorkSystem{}.collect(workerContext);
+    std::vector<EntityId> interruptedWorkers;
+    HarvestContext harvestContext{
         entities,
         components,
         collisionWorld,
         state.resources,
-        state.events,
         state.resourceAssignment,
-        interruptedWorkers);
+        state.events,
+        interruptedWorkers,
+    };
+    ResourceHarvestSystem{}.apply(intents, harvestContext);
     for (const EntityId worker : interruptedWorkers)
     {
         // The harvested source was depleted and its target changed this
@@ -144,7 +147,7 @@ void SimulationPipeline::update(
         m_navigation.cancel(worker);
         m_resourceRouteQualification.cancel(worker);
     }
-    const ActionSystem actions(
+    ActionSystem actions(
         collisionWorld, entities, components, world.map());
     actions.applyLevelOverrides(intents);
     actions.startAttacks(intents, state.events);

@@ -1,47 +1,27 @@
 #include "ResourceHarvestSystem.hpp"
 
+#include "AttackResolver.hpp"
 #include "CollisionBodyAdapter.hpp"
 #include "ResourceProfileCatalog.hpp"
 #include "ResourceTargetQuery.hpp"
 #include "WorkerOrderState.hpp"
 
-#include <cmath>
 #include <vector>
-
-namespace
-{
-sf::Vector2f damageDirection(
-    const ComponentRegistry& components,
-    EntityId source,
-    EntityId target)
-{
-    const sf::Vector2f delta =
-        components.getTransform(target)->position -
-        components.getTransform(source)->position;
-    const float length = std::sqrt(
-        delta.x * delta.x + delta.y * delta.y);
-    if (length > 0.001f)
-    {
-        return delta / length;
-    }
-    return components.getFacing(source)->horizontal() == HorizontalFacing::Left
-               ? sf::Vector2f{-1.0f, 0.0f}
-               : sf::Vector2f{1.0f, 0.0f};
-}
-}
 
 namespace Gameplay
 {
 void ResourceHarvestSystem::apply(
     const IntentBuffer& intents,
-    EntityRegistry& entities,
-    ComponentRegistry& components,
-    CollisionWorld& collisionWorld,
-    ResourceStockpile& stockpile,
-    GameplayEventBuffer& outEvents,
-    ResourceAssignmentState& assignment,
-    std::vector<EntityId>& outInterrupted) const
+    HarvestContext& context) const
 {
+    EntityRegistry& entities = context.entities;
+    ComponentRegistry& components = context.components;
+    CollisionWorld& collisionWorld = context.collisionWorld;
+    ResourceStockpile& stockpile = context.stockpile;
+    ResourceAssignmentState& assignment = context.assignment;
+    GameplayEventBuffer& outEvents = context.outEvents;
+    std::vector<EntityId>& outInterrupted = context.outInterrupted;
+
     outInterrupted.clear();
     std::vector<EntityId> pendingRemovals;
     for (const Intent& intent : intents)

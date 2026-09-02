@@ -12,6 +12,17 @@
 
 namespace Gameplay
 {
+struct HarvestContext
+{
+    EntityRegistry& entities;
+    ComponentRegistry& components;
+    CollisionWorld& collisionWorld;
+    ResourceStockpile& stockpile;
+    ResourceAssignmentState& assignment;
+    GameplayEventBuffer& outEvents;
+    std::vector<EntityId>& outInterrupted;
+};
+
 class ResourceHarvestSystem
 {
 public:
@@ -20,14 +31,6 @@ public:
     // the caller must cancel their in-flight A* searches so stale pathfinding
     // does not consume the next frame's budget. Every accepted hit deposits
     // the source's incremental yield directly into the stockpile.
-    void apply(
-        const IntentBuffer& intents,
-        EntityRegistry& entities,
-        ComponentRegistry& components,
-        CollisionWorld& collisionWorld,
-        ResourceStockpile& stockpile,
-        GameplayEventBuffer& outEvents,
-        ResourceAssignmentState& assignment,
-        std::vector<EntityId>& outInterrupted) const;
+    void apply(const IntentBuffer& intents, HarvestContext& context) const;
 };
 }

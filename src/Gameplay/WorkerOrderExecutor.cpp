@@ -14,8 +14,6 @@ namespace Gameplay
 {
 namespace
 {
-constexpr float unreachableTargetRetryDelay = 2.0f;
-
 const InteractionSlot* findSlot(
     const std::vector<InteractionSlot>& slots,
     GridCell cell)
@@ -47,37 +45,6 @@ void clearNavigation(
     {
         agent->clearRoute();
     }
-}
-
-std::optional<Navigation::RouteAnchor> resolveStartAnchor(
-    EntityId workerId,
-    const ComponentRegistry& components,
-    const Navigation::Grid& navigationGrid,
-    const CollisionWorld& collisionWorld)
-{
-    int effectiveLevel = collisionWorld.collisionLevel(workerId);
-    if (effectiveLevel < 0)
-    {
-        effectiveLevel = components.getLevel(workerId)->current;
-    }
-
-    std::optional<RampId> rampAnchor =
-        components.getRampTraversal(workerId)->activeRampId;
-    if (components.getNavigationAgent(workerId) &&
-        components.getNavigationAgent(workerId)->isRampTransitioning())
-    {
-        rampAnchor = components.getNavigationAgent(workerId)->routeRamp;
-        effectiveLevel = components.getNavigationAgent(workerId)->rampExitLevel;
-    }
-
-    const Navigation::RouteAnchor anchor =
-        navigationGrid.routeAnchor(
-            components.getTransform(workerId)->position,
-            effectiveLevel,
-            rampAnchor);
-    return navigationGrid.findLevel(anchor.level)
-               ? std::optional<Navigation::RouteAnchor>{anchor}
-               : std::nullopt;
 }
 
 const GatherResourceOrder* gatherOrder(
@@ -213,7 +180,7 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
         return WorkerOrderExecutionResult::Handled;
     }
 
-    if (!resolveStartAnchor(
+    if (!ResourceTargetQueries::resolveStartAnchor(
             workerId,
             components,
             context.navigationGrid,
@@ -355,7 +322,9 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
                 context.dt);
         if (status == Navigation::RouteSearchStatus::Unreachable)
         {
-            agent->reject(targetId, unreachableTargetRetryDelay);
+            agent->reject(
+                targetId,
+                ResourceTargetQueries::unreachableTargetRetryDelay);
             abandonOrder(workerId, components, context);
             return WorkerOrderExecutionResult::Handled;
         }

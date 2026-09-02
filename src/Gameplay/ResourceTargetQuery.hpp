@@ -18,6 +18,19 @@ namespace ResourceTargetQueries
 #define MAX_TARGET_CANDIDATES_PER_WORKER 2
 #endif
 
+// Shared worker retry policy: how long a worker waits before it may retry a
+// resource target that its route search reported as unreachable. Kept in one
+// place so the acquisition and execution paths stay in lockstep.
+inline constexpr float unreachableTargetRetryDelay = 2.0f;
+
+// Resolves the route anchor a worker should start its current search from,
+// honoring a committed ramp traversal and its effective collision level.
+[[nodiscard]] std::optional<Navigation::RouteAnchor> resolveStartAnchor(
+    EntityId workerId,
+    const ComponentRegistry& components,
+    const Navigation::Grid& navigationGrid,
+    const CollisionWorld& collisionWorld);
+
 // Candidate for coarse target filtering (shortlist)
 struct TargetCandidate
 {

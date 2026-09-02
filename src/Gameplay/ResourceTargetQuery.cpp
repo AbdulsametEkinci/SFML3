@@ -19,6 +19,37 @@ namespace Gameplay
 {
 namespace ResourceTargetQueries
 {
+std::optional<Navigation::RouteAnchor> resolveStartAnchor(
+    EntityId workerId,
+    const ComponentRegistry& components,
+    const Navigation::Grid& navigationGrid,
+    const CollisionWorld& collisionWorld)
+{
+    int effectiveLevel = collisionWorld.collisionLevel(workerId);
+    if (effectiveLevel < 0)
+    {
+        effectiveLevel = components.getLevel(workerId)->current;
+    }
+
+    std::optional<RampId> rampAnchor =
+        components.getRampTraversal(workerId)->activeRampId;
+    if (components.getNavigationAgent(workerId) &&
+        components.getNavigationAgent(workerId)->isRampTransitioning())
+    {
+        rampAnchor = components.getNavigationAgent(workerId)->routeRamp;
+        effectiveLevel = components.getNavigationAgent(workerId)->rampExitLevel;
+    }
+
+    const Navigation::RouteAnchor anchor =
+        navigationGrid.routeAnchor(
+            components.getTransform(workerId)->position,
+            effectiveLevel,
+            rampAnchor);
+    return navigationGrid.findLevel(anchor.level)
+               ? std::optional<Navigation::RouteAnchor>{anchor}
+               : std::nullopt;
+}
+
 std::vector<TargetCandidate> findNearestCandidates(
     EntityId workerId,
     const ComponentRegistry& components,

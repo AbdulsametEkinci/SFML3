@@ -1,5 +1,56 @@
 # SFML3 Architecture Audit Report
 
+## 0. Refactor Status (2026-09-02)
+
+> **Read this first.** The audit body below (sections 1-23) is a static snapshot
+> taken **before** the `ComponentRegistry` migration. The canonical current
+> architecture is captured in `AGENTS.md` and `ECS_AND_PATTERN_DECISION.md`.
+> Where section 21's roadmap or section 22's per-file table mention
+> `BaseEntity` / `BaseEntity.hpp` / `EntityHandle` / `Components/ views`, those
+> refer to the pre-migration design and are superseded by the thin
+> `EntityRegistry` + `ComponentRegistry` storage landed in commit
+> `b502200 Refactor of Base Entity`.
+
+### Completed phases (verified by build + `validate.bat`)
+
+- [x] **Phase 1 — UI snapshot boundary**: `WorldUiRenderer` no longer reads
+      `EntityRegistry`; UI consumes immutable view models.
+- [x] **Phase 2 — EntityRegistry O(1) lookup**: `contains`/`kind` are O(1)
+      `unordered_map` lookups in `EntityRegistry.{hpp,cpp}`.
+- [x] **Phase 3 — GameManager split**: `GameLoader.{hpp,cpp}` +
+      `GamePresenter.{hpp,cpp}` (commit `3028153 gamemanager split`).
+- [x] **Phase 4 — ComponentRegistry / BaseEntity decomposition**: `BaseEntity`
+      removed; `ComponentRegistry` is the sole mutable component owner; all
+      systems, `CollisionBodyAdapter`, `WorldSnapshotBuilder`, and
+      `GameLoader` migrated. `IdentityComponent.hpp` deleted (its `kind` is now
+      `EntityRegistry::kind(id)`).
+- [x] **Phase 6 — Parameter objects for systems**: `PawnWorkSystem::collect`
+      (9 → 1 params) takes `WorkerOrderExecutionContext&`;
+      `ResourceHarvestSystem::apply` (8 → 2 params) takes `HarvestContext&`.
+
+### Phase 9: 2026 codebase-scan cleanup (new)
+
+A focused scan (Sep 2026) found real, low-risk issues worth fixing before the
+remaining architectural phases (5: data-driven archetypes, 7: collision broad
+phase, 8: external catalog data). Priority order:
+
+| # | Priority | Finding | File(s) |
+|---|----------|---------|---------|
+| 1 | High | `damageDirection` duplicated; harvest copy was **not** null-safe (latent crash) — now one shared `Gameplay::damageDirection` | `AttackResolver.{hpp,cpp}`, `ResourceHarvestSystem.cpp` |
+| 2 | High | `resolveStartAnchor` duplicated verbatim across worker paths — now shared `ResourceTargetQueries::resolveStartAnchor` | `WorkerOrderExecutor.cpp`, `ResourceOrderAcquirer.cpp`, `ResourceTargetQuery.{hpp,cpp}` |
+| 3 | High | `unreachableTargetRetryDelay = 2.0f` duplicated across systems — now one `inline constexpr` in `ResourceTargetQueries` | `WorkerOrderExecutor.cpp`, `ResourceOrderAcquirer.cpp`, `ResourceTargetQuery.hpp` |
+| 4 | Medium | `ActionSystem` used `mutable AttackResolver` as a const escape hatch first clean: made mutation points non-const | `ActionSystem.{hpp,cpp}`, `SimulationPipeline.cpp` |
+| 5 | Medium | deferred removal loop duplicated (`collisionWorld.removeBody` → `components.remove` → `entities.remove`) across combat & harvest — extract `GameWorld`/world-owned destroy helper | `AttackResolver.cpp`, `ResourceHarvestSystem.cpp` |
+| 6 | Medium | `PawnWorkSystem` walks `entities.ids()` twice per frame with the same `getPawn && getWorker && getOrder` filter — fuse into one pass | `PawnWorkSystem.cpp` |
+| 7 | Medium | residual O(N) `EntityRegistry::findFirstId` and `EntityRegistry::remove` used at bootstrap | `EntityRegistry.{hpp,cpp}` |
+| 8 | Low | `std::cout` debug I/O inside gameplay systems (`ActionSystem`, `BuildingSystem`) — remove or route through a logging boundary (deferred by design) | `ActionSystem.cpp`, `BuildingSystem.cpp` |
+| 9 | Low | duplicated bare policy floats (`targetRecheckDelay`, `minimumRetargetSaving`, `768.0f` acquisition radius, `10.0f` damage, `128` pathfinding budget) — promote to named constants | `ResourceOrderAcquirer.cpp`, `ResourceProfileCatalog.cpp`, `SimulationPipeline.cpp` |
+
+Items 1-4 are **done** in this pass. Items 5-9 remain as the next cleanup
+steps; items 5-7 are the highest-value remaining, 8-9 are polish.
+
+---
+
 ## 1. Executive Summary
 
 The SFML3 project is a Windows C++17 game built with Visual Studio 2022 (v143) and SFML 3.1. The codebase demonstrates a **well-structured, component-oriented architecture** that has been deliberately refactored from a more monolithic design into separated concerns. The project uses LDtk (Level Design Toolkit) for map authoring, with a clean separation between authoring data (DTOs) and runtime state.
@@ -1089,6 +1140,7 @@ Map/Bootstrap → (initialization only) → World/Rendering
 ## 21. Refactor Roadmap
 
 ### Phase 0: Test Infrastructure & Diagnostics (P1-7)
+**Status**: Deferred by decision — no checked-in automated suite contracted.
 **Files**: New `tests/`, `vcxproj` updates, `CMakeLists.txt` if added
 **Changes**: Add Catch2/GoogleTest; unit tests for `AStarPathfinder`, `CollisionGeometryQueries`, `RoutePlanner`, `ResourceTargetQueries`
 **Dependencies**: None
@@ -1097,6 +1149,7 @@ Map/Bootstrap → (initialization only) → World/Rendering
 **Prerequisites**: None
 
 ### Phase 1: Complete UI Snapshot Boundary (P0-2)
+**Status**: **DONE** — `WorldUiRenderer` draws from `WorldUiViewModel` only.
 **Files**: `WorldUiRenderer.{hpp,cpp}`, `GamePresentation.cpp`, `WorldInteractionController.cpp`
 **Changes**: `WorldUiRenderer::draw` takes `WorldUiViewModel` only; remove `EntityRegistry` access
 **Dependencies**: Phase 0 (tests for UI hit-testing)
@@ -1104,6 +1157,7 @@ Map/Bootstrap → (initialization only) → World/Rendering
 **Benefit**: Completes presentation boundary; enables UI testing
 
 ### Phase 2: EntityRegistry O(1) Lookup (P0-3)
+**Status**: **DONE** — `contains`/`kind` are O(1) map lookups.
 **Files**: `EntityRegistry.{hpp,cpp}`, all callers
 **Changes**: Add `unordered_map<EntityId, size_t> m_idIndex`; maintain on add/remove
 **Dependencies**: None
@@ -1111,6 +1165,7 @@ Map/Bootstrap → (initialization only) → World/Rendering
 **Benefit**: O(1) entity lookup; scales to 1000+ entities
 
 ### Phase 3: GameManager Split (P0-3)
+**Status**: **DONE** (commit `3028153 gamemanager split`).
 **Files**: `GameManager.{hpp,cpp}` → `GameLoader.{hpp,cpp}` + `GamePresenter.{hpp,cpp}`, `GameApplication.cpp`
 **Changes**: Move bootstrap to `GameLoader`; move presentation coordination to `GamePresenter`; `GameApplication` uses both
 **Dependencies**: Phase 1 (Presenter uses snapshots)
@@ -1118,6 +1173,7 @@ Map/Bootstrap → (initialization only) → World/Rendering
 **Benefit**: Clear single-responsibility; testable loading
 
 ### Phase 4: Component Query API / BaseEntity Decomposition (P1-4)
+**Status**: **DONE** (commit `b502200 Refactor of Base Entity`).
 **Files**: `BaseEntity.{hpp,cpp}` → remove; new `ComponentRegistry.{hpp,cpp}`; all systems updated
 **Changes**: Replace `BaseEntity` with component pools; systems use `view<Components...>()`; `EntityHandle` for safe references
 **Dependencies**: Phase 2 (registry index), Phase 0 (tests for component access)
@@ -1133,6 +1189,7 @@ Map/Bootstrap → (initialization only) → World/Rendering
 **Benefit**: Designer-friendly; hot-reloadable; no recompile for new entities
 
 ### Phase 6: Parameter Objects for Systems (P1-5)
+**Status**: **DONE** — `WorkerOrderExecutionContext` + `HarvestContext`.
 **Files**: All system headers/cpp
 **Changes**: Introduce `SystemContext` structs; reduce parameter lists
 **Dependencies**: Phase 4 (component access changes)

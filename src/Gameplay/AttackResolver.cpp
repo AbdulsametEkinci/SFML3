@@ -178,6 +178,31 @@ std::optional<sf::Vector2f> attackSeparation(
         attack.area.radii);
 }
 
+// A combat target is a unit that can take damage, is not a harvestable source
+// (trees/sheep/gold are chopped by workers, never attacked), and matches the
+// profile's explicit target kind when one is authored.
+bool isCombatTarget(
+    const ComponentRegistry& components,
+    const EntityRegistry& entities,
+    EntityId target,
+    EntityKind targetKind,
+    const AttackProfile& attack)
+{
+    if (!components.getHealth(target))
+    {
+        return false;
+    }
+    if (components.getResourceSource(target))
+    {
+        return false;
+    }
+    return !attack.target.entityKind ||
+           *attack.target.entityKind == targetKind;
+}
+}
+
+namespace Gameplay
+{
 sf::Vector2f damageDirection(
     const ComponentRegistry& components,
     EntityId source,
@@ -202,28 +227,6 @@ sf::Vector2f damageDirection(
                    sourceFacing->horizontal() == HorizontalFacing::Left
                ? sf::Vector2f{-1.0f, 0.0f}
                : sf::Vector2f{1.0f, 0.0f};
-}
-
-// A combat target is a unit that can take damage, is not a harvestable source
-// (trees/sheep/gold are chopped by workers, never attacked), and matches the
-// profile's explicit target kind when one is authored.
-bool isCombatTarget(
-    const ComponentRegistry& components,
-    const EntityRegistry& entities,
-    EntityId target,
-    EntityKind targetKind,
-    const AttackProfile& attack)
-{
-    if (!components.getHealth(target))
-    {
-        return false;
-    }
-    if (components.getResourceSource(target))
-    {
-        return false;
-    }
-    return !attack.target.entityKind ||
-           *attack.target.entityKind == targetKind;
 }
 }
 
@@ -364,7 +367,7 @@ void AttackResolver::resolve(
                         targetId,
                         targetKind,
                         appliedDamage,
-                        damageDirection(m_components, attackerId, targetId),
+                        Gameplay::damageDirection(m_components, attackerId, targetId),
                     });
             }
             if (targetHealth->depleted())
