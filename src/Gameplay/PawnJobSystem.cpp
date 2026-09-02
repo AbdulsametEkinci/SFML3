@@ -7,6 +7,7 @@ namespace Gameplay
 void PawnJobSystem::apply(
     const IntentBuffer& intents,
     EntityRegistry& entities,
+    ComponentRegistry& components,
     SelectionState& selection) const
 {
     for (const Intent& intent : intents)
@@ -19,17 +20,19 @@ void PawnJobSystem::apply(
             continue;
         }
 
-        BaseEntity* entity = entities.find(assignment->pawn);
-        if (entity && entity->pawn())
+        if (entities.contains(assignment->pawn) &&
+            components.getPawn(assignment->pawn))
         {
-            if (entity->pawn()->job != assignment->job &&
-                entity->worker())
+            if (components.getPawn(assignment->pawn)->job !=
+                    assignment->job &&
+                components.getWorker(assignment->pawn))
             {
                 resetWorkerOrderState(
-                    *entity,
+                    assignment->pawn,
+                    components,
                     WorkerNavigationReset::Preserve);
             }
-            entity->pawn()->job = assignment->job;
+            components.getPawn(assignment->pawn)->job = assignment->job;
             selection.pawnToolPaletteOpen = false;
         }
     }

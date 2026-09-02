@@ -2,9 +2,9 @@
 
 #include "InteractionSlot.hpp"
 #include "ResourceAssignmentState.hpp"
-#include "../Entity/BaseEntity.hpp"
 #include "../Navigation/NavigationGrid.hpp"
 #include "../Physics/CollisionWorld.hpp"
+#include "../World/ComponentRegistry.hpp"
 #include "../World/EntityRegistry.hpp"
 
 #include <optional>
@@ -29,7 +29,7 @@ struct TargetCandidate
 // No instance state is required, so they are free functions instead of a class.
 [[nodiscard]] std::vector<TargetCandidate> findNearestCandidates(
     EntityId workerId,
-    const BaseEntity& worker,
+    const ComponentRegistry& components,
     ResourceKind resource,
     float acquisitionRadius,
     const EntityRegistry& entities,
@@ -42,17 +42,15 @@ struct TargetCandidate
 
 [[nodiscard]] bool isEligible(
     EntityId workerId,
-    const BaseEntity& worker,
+    const ComponentRegistry& components,
     EntityId targetId,
-    const BaseEntity& target,
     ResourceKind resource,
     float acquisitionRadius);
 
 [[nodiscard]] bool attackRangeOverlaps(
     EntityId workerId,
-    const BaseEntity& worker,
+    const ComponentRegistry& components,
     EntityId targetId,
-    const BaseEntity& target,
     const CollisionWorld& collisionWorld);
 
 // Returns an authored attack-area orientation that overlaps the target at
@@ -61,17 +59,17 @@ struct TargetCandidate
 // state; this is especially important while an actor is crossing a ramp.
 [[nodiscard]] std::optional<HorizontalFacing> attackFacingForOverlap(
     EntityId workerId,
-    const BaseEntity& worker,
+    const ComponentRegistry& components,
     EntityId targetId,
-    const BaseEntity& target,
     const CollisionWorld& collisionWorld);
 
 // Fills outSlots with the standing cells the worker may use to interact with
 // `target`, clearing it first. The buffer is caller-owned so it can be reused
 // across candidates instead of allocating per query.
 void approachSlots(
-    const BaseEntity& worker,
-    const BaseEntity& target,
+    const ComponentRegistry& components,
+    EntityId workerId,
+    EntityId targetId,
     const Navigation::LevelGrid& grid,
     std::vector<InteractionSlot>& outSlots);
 }

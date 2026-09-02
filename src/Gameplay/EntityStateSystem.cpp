@@ -2,18 +2,26 @@
 
 namespace Gameplay
 {
-void EntityStateSystem::update(EntityRegistry& entities, float dt) const
+void EntityStateSystem::update(
+    EntityRegistry& entities,
+    ComponentRegistry& components,
+    float dt) const
 {
-    for (const EntityRegistry::Record& record : entities.records())
+    for (const EntityId& id : entities.ids())
     {
-        if (record.entity)
+        Animation::Playback* animation = components.getAnimation(id);
+        if (!animation)
         {
-            BaseEntity& entity = *record.entity;
-            const sf::Vector2f velocity = entity.motion()
-                                                ? entity.motion()->velocity
-                                                : sf::Vector2f{};
-            entity.animation().update(dt, velocity);
-            entity.action().update(dt);
+            continue;
+        }
+        const sf::Vector2f velocity =
+            components.getMotion(id)
+                ? components.getMotion(id)->velocity
+                : sf::Vector2f{};
+        animation->update(dt, velocity);
+        if (ActionComponent* action = components.getAction(id))
+        {
+            action->update(dt);
         }
     }
 }

@@ -23,16 +23,16 @@ void prewarmNavigationSurfaces(
     Navigation::NavigationSurfaceCache& surfaces)
 {
     const Navigation::Grid& navigationGrid = world.navigationGrid();
-    for (const EntityRegistry::Record& record : world.entities().records())
+    const ComponentRegistry& components = world.components();
+    for (const EntityId& id : world.entities().ids())
     {
-        if (!record.entity || !record.entity->navigationAgent())
+        if (!components.getNavigationAgent(id))
         {
             continue;
         }
 
-        CollisionBodyView probe = CollisionBodyAdapter::fromEntity(
-            record.id,
-            *record.entity);
+        CollisionBodyView probe =
+            CollisionBodyAdapter::fromEntity(id, components);
         if (!probe.collision || !probe.collision->ellipse)
         {
             continue;
@@ -66,7 +66,9 @@ void SimulationPipeline::initialize(const World::GameWorld& world)
     const CollisionWorld collisionWorld(
         world.terrainCollision(),
         world.map().ramps,
-        CollisionBodyAdapter::fromRegistry(world.entities()));
+        CollisionBodyAdapter::fromRegistry(
+            world.entities(),
+            world.components()));
     prewarmNavigationSurfaces(
         world,
         collisionWorld,
@@ -89,14 +91,17 @@ void SimulationPipeline::update(
     }
 
     EntityRegistry& entities = world.entities();
+    ComponentRegistry& components = world.components();
     IntentBuffer intents = frame.externalIntents;
-    intents.reserve(intents.size() + entities.records().size() + 6);
+    intents.reserve(intents.size() + entities.size() + 6);
     m_playerIntents.collect(frame.input, frame.controls, intents);
     m_aiIntents.collect(world, frame.controls, frame.dt, intents);
 
     // This order is gameplay policy. Keep it visible here.
-    SelectionSystem{}.apply(intents, entities, state.selection);
-    PawnJobSystem{}.apply(intents, entities, state.selection);
+    SelectionSystem{}.apply(
+        intents, entities, components, state.selection);
+    PawnJobSystem{}.apply(
+        intents, entities, components, state.selection);
     BuildingPlacementSystem{}.apply(
         intents,
         world,
@@ -107,11 +112,12 @@ void SimulationPipeline::update(
     CollisionWorld collisionWorld(
         world.terrainCollision(),
         world.map().ramps,
-        CollisionBodyAdapter::fromRegistry(entities));
+        CollisionBodyAdapter::fromRegistry(entities, components));
     m_navigation.beginFrame(collisionWorld);
     m_resourceRouteQualification.beginFrame(collisionWorld);
     PawnWorkSystem{}.collect(
         entities,
+        components,
         world.navigationGrid(),
         collisionWorld,
         m_navigation,
@@ -123,6 +129,7 @@ void SimulationPipeline::update(
     ResourceHarvestSystem{}.apply(
         intents,
         entities,
+        components,
         collisionWorld,
         state.resources,
         state.events,
@@ -137,12 +144,15 @@ void SimulationPipeline::update(
         m_navigation.cancel(worker);
         m_resourceRouteQualification.cancel(worker);
     }
-    const ActionSystem actions(collisionWorld, entities, world.map());
+    const ActionSystem actions(
+        collisionWorld, entities, components, world.map());
     actions.applyLevelOverrides(intents);
-    actions.startAttacks(intents);
-    BuildingSystem{entities}.completeNearby(intents);
-    MovementSystem{collisionWorld}.apply(intents, entities, frame.dt);
-    ExternalMotionSystem{collisionWorld}.update(entities, frame.dt);
-    EntityStateSystem{}.update(entities, frame.dt);
+    actions.startAttacks(intents, state.events);
+    BuildingSystem{entities, components}.completeNearby(intents);
+    MovementSystem{collisionWorld}.apply(
+        intents, entities, components, frame.dt);
+    ExternalMotionSystem{collisionWorld}.update(
+        entities, components, frame.dt);
+    EntityStateSystem{}.update(entities, components, frame.dt);
 }
 }

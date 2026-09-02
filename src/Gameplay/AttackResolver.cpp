@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <optional>
+#include <utility>
 
 namespace
 {
@@ -175,60 +177,135 @@ std::optional<sf::Vector2f> attackSeparation(
         attackCenter,
         attack.area.radii);
 }
+
+sf::Vector2f damageDirection(
+    const ComponentRegistry& components,
+    EntityId source,
+    EntityId target)
+{
+    const TransformComponent* sourceTransform =
+        components.getTransform(source);
+    const TransformComponent* targetTransform =
+        components.getTransform(target);
+    const sf::Vector2f delta =
+        targetTransform && sourceTransform
+            ? targetTransform->position - sourceTransform->position
+            : sf::Vector2f{};
+    const float length = std::sqrt(
+        delta.x * delta.x + delta.y * delta.y);
+    if (length > 0.001f)
+    {
+        return delta / length;
+    }
+    const FacingComponent* sourceFacing = components.getFacing(source);
+    return sourceFacing &&
+                   sourceFacing->horizontal() == HorizontalFacing::Left
+               ? sf::Vector2f{-1.0f, 0.0f}
+               : sf::Vector2f{1.0f, 0.0f};
+}
+
+// A combat target is a unit that can take damage, is not a harvestable source
+// (trees/sheep/gold are chopped by workers, never attacked), and matches the
+// profile's explicit target kind when one is authored.
+bool isCombatTarget(
+    const ComponentRegistry& components,
+    const EntityRegistry& entities,
+    EntityId target,
+    EntityKind targetKind,
+    const AttackProfile& attack)
+{
+    if (!components.getHealth(target))
+    {
+        return false;
+    }
+    if (components.getResourceSource(target))
+    {
+        return false;
+    }
+    return !attack.target.entityKind ||
+           *attack.target.entityKind == targetKind;
+}
 }
 
 AttackResolver::AttackResolver(
-    const CollisionWorld& collisionWorld,
-    const EntityRegistry& entities)
+    CollisionWorld& collisionWorld,
+    EntityRegistry& entities,
+    ComponentRegistry& components)
     : m_collisionWorld(collisionWorld),
-      m_entities(entities)
+      m_entities(entities),
+      m_components(components)
 {
 }
 
 void AttackResolver::resolve(
     EntityId attackerId,
-    BaseEntity& attacker) const
+    Gameplay::GameplayEventBuffer& outEvents)
 {
-    const std::optional<AttackComponent>& attackComponent =
-        attacker.attack();
+    const AttackComponent* attackComponent =
+        m_components.getAttack(attackerId);
     if (!attackComponent)
     {
         return;
     }
     const AttackProfile& attack = attackComponent->profile;
-    if (!attack.target.entityKind ||
-        attack.effect.kind != AttackEffectKind::Knockback ||
-        attack.effect.duration <= 0.0f)
+    if (attack.effect.damage <= 0.0f)
+    {
+        return;
+    }
+
+    const TransformComponent* attackerTransform =
+        m_components.getTransform(attackerId);
+    const ActionComponent* attackerAction =
+        m_components.getAction(attackerId);
+    if (!attackerTransform || !attackerAction)
     {
         return;
     }
 
     const sf::Vector2f attackCenter =
-        attacker.transform().position + attack.area.localCenter;
+        attackerTransform->position + attack.area.localCenter;
     const sf::Vector2f attackDirection =
-        attackDirectionVector(
-            attack,
-            attacker.action());
+        attackDirectionVector(attack, *attackerAction);
     const int attackerLevel =
         m_collisionWorld.collisionLevel(attackerId);
-    for (const EntityRegistry::Record& record : m_entities.records())
+
+    std::vector<EntityId> pendingRemovals;
+    const std::vector<EntityId>& order = m_entities.ids();
+    for (const EntityId& targetId : order)
     {
-        BaseEntity* target = record.entity.get();
-        if (!target || target == &attacker ||
-            target->identity().kind != *attack.target.entityKind ||
-            m_collisionWorld.collisionLevel(record.id) !=
-                attackerLevel ||
-            !target->interaction())
+        if (targetId == attackerId ||
+            !m_entities.contains(targetId))
+        {
+            continue;
+        }
+        const EntityKind targetKind = m_entities.kind(targetId);
+        if (!isCombatTarget(
+                m_components, m_entities, targetId, targetKind, attack) ||
+            m_collisionWorld.collisionLevel(targetId) !=
+                attackerLevel)
         {
             continue;
         }
 
-        const InteractionArea& targetArea =
-            *target->interaction();
+        const InteractionArea* targetArea =
+            m_components.getInteraction(targetId);
+        if (!targetArea)
+        {
+            continue;
+        }
+        const TransformComponent* targetTransform =
+            m_components.getTransform(targetId);
+        const FacingComponent* targetFacing =
+            m_components.getFacing(targetId);
+        if (!targetTransform || !targetFacing)
+        {
+            continue;
+        }
+
         if (!interactionAreaIntersectsAttack(
-                targetArea,
-                target->transform().position,
-                target->facing().horizontal(),
+                *targetArea,
+                targetTransform->position,
+                targetFacing->horizontal(),
                 attackCenter,
                 attack,
                 attackDirection))
@@ -238,31 +315,78 @@ void AttackResolver::resolve(
 
         const std::optional<sf::FloatRect> targetBounds =
             InteractionAreaQueries::boundsAt(
-                targetArea,
-                target->transform().position,
-                target->facing().horizontal());
+                *targetArea,
+                targetTransform->position,
+                targetFacing->horizontal());
         if (!targetBounds)
         {
             continue;
         }
-        const std::optional<sf::Vector2f> correction = attackSeparation(
-                targetBounds->position + targetBounds->size * 0.5f,
+
+        const sf::Vector2f targetCenter =
+            targetBounds->position + targetBounds->size * 0.5f;
+        if (attack.effect.kind == AttackEffectKind::Knockback)
+        {
+            const std::optional<sf::Vector2f> correction = attackSeparation(
+                targetCenter,
                 targetBounds->size * 0.5f,
                 attackCenter,
                 attack,
                 attackDirection);
-        if (correction)
-        {
-            constexpr float minimumDistanceSquared = 0.0001f;
-            const float distanceSquared =
-                correction->x * correction->x +
-                correction->y * correction->y;
-            if (distanceSquared > minimumDistanceSquared)
+            if (correction)
             {
-                target->knockback().emplace(
-                    *correction,
-                    attack.effect.duration);
+                constexpr float minimumDistanceSquared = 0.0001f;
+                const float distanceSquared =
+                    correction->x * correction->x +
+                    correction->y * correction->y;
+                if (distanceSquared > minimumDistanceSquared)
+                {
+                    m_components.setKnockback(
+                        targetId,
+                        KnockbackComponent{
+                            *correction,
+                            attack.effect.duration});
+                }
             }
         }
+
+        HealthComponent* targetHealth =
+            m_components.getHealth(targetId);
+        if (targetHealth)
+        {
+            const float appliedDamage =
+                targetHealth->applyDamage(attack.effect.damage);
+            if (appliedDamage > 0.0f)
+            {
+                outEvents.emplace_back(
+                    Gameplay::EntityDamagedEvent{
+                        attackerId,
+                        targetId,
+                        targetKind,
+                        appliedDamage,
+                        damageDirection(m_components, attackerId, targetId),
+                    });
+            }
+            if (targetHealth->depleted())
+            {
+                const LevelComponent* targetLevel =
+                    m_components.getLevel(targetId);
+                outEvents.emplace_back(
+                    Gameplay::EntityDefeatedEvent{
+                        targetId,
+                        targetKind,
+                        targetTransform->position,
+                        targetLevel ? targetLevel->current : 0,
+                    });
+                pendingRemovals.push_back(targetId);
+            }
+        }
+    }
+
+    for (const EntityId entity : pendingRemovals)
+    {
+        m_collisionWorld.removeBody(entity);
+        m_components.remove(entity);
+        (void)m_entities.remove(entity);
     }
 }

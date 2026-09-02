@@ -21,9 +21,15 @@ struct MoveIntent
     sf::Vector2f direction;
 };
 
+// A directed combat command: the actor initiates an attack toward a target, in
+// an (optional) direction. The target is the command's payload so the attack
+// is independent of either entity but records who attacked whom. When no
+// target is given the resolver sweeps the attack area and hits whatever is in
+// range.
 struct AttackIntent
 {
     EntityId actor;
+    std::optional<EntityId> target;
     std::optional<sf::Vector2f> direction;
 };
 

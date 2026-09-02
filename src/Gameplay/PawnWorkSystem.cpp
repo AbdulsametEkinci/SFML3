@@ -7,6 +7,7 @@ namespace Gameplay
 {
 void PawnWorkSystem::collect(
     EntityRegistry& entities,
+    ComponentRegistry& components,
     const Navigation::Grid& navigationGrid,
     const CollisionWorld& collisionWorld,
     Navigation::System& navigation,
@@ -17,6 +18,7 @@ void PawnWorkSystem::collect(
 {
     WorkerOrderExecutionContext execution{
         entities,
+        components,
         navigationGrid,
         collisionWorld,
         navigation,
@@ -30,46 +32,46 @@ void PawnWorkSystem::collect(
     // Target discovery/re-evaluation is intentionally staggered: at most one
     // worker performs the registry/ramp-cost scan in a frame. A worker that
     // is physically committed to a ramp keeps its order until it clears it.
-    for (const EntityRegistry::Record& record : entities.records())
+    for (const EntityId& id : entities.ids())
     {
-        BaseEntity* worker = record.entity.get();
-        if (!worker || !worker->pawn() || !worker->worker() ||
-            !worker->orders())
+        if (!components.getPawn(id) || !components.getWorker(id) ||
+            !components.getOrder(id))
         {
             continue;
         }
 
-        if (worker->navigationAgent())
+        if (components.getNavigationAgent(id))
         {
-            worker->navigationAgent()->update(dt);
+            components.getNavigationAgent(id)->update(dt);
         }
         if (PendingResourceRouteValidation* validation =
-                assignment.targetValidation(record.id))
+                assignment.targetValidation(id))
         {
             validation->probeAgent.update(dt);
         }
 
-        worker->worker()->updateTargetRecheck(dt);
-        const bool hasOrder = !worker->orders()->empty();
+        components.getWorker(id)->updateTargetRecheck(dt);
+        const bool hasOrder = !components.getOrder(id)->empty();
         const bool mayRetarget =
             hasOrder &&
-            worker->worker()->phase == WorkerPhase::MovingToTarget &&
-            worker->worker()->targetRecheckRemaining <= 0.0f &&
-            !worker->rampTraversal().activeRampId &&
-            (!worker->navigationAgent() ||
-             !worker->navigationAgent()->isRampTransitioning());
+            components.getWorker(id)->phase == WorkerPhase::MovingToTarget &&
+            components.getWorker(id)->targetRecheckRemaining <= 0.0f &&
+            !components.getRampTraversal(id)->activeRampId &&
+            (!components.getNavigationAgent(id) ||
+             !components.getNavigationAgent(id)->isRampTransitioning());
         const bool mayAcquire =
             !hasOrder &&
-            worker->worker()->targetRecheckRemaining <= 0.0f;
-        if (assignment.isValidatingTarget(record.id) ||
+            components.getWorker(id)->targetRecheckRemaining <= 0.0f;
+        if (assignment.isValidatingTarget(id) ||
             mayAcquire || mayRetarget)
         {
-            assignment.enqueue(record.id);
+            assignment.enqueue(id);
         }
     }
 
     (void)ResourceOrderAcquirer{}.acquireNext(
         entities,
+        components,
         navigationGrid,
         collisionWorld,
         navigation,
@@ -77,20 +79,19 @@ void PawnWorkSystem::collect(
         dt,
         assignment);
 
-    for (const EntityRegistry::Record& record : entities.records())
+    for (const EntityId& id : entities.ids())
     {
-        BaseEntity* worker = record.entity.get();
-        if (!worker || !worker->pawn() || !worker->worker() ||
-            !worker->orders())
+        if (!components.getPawn(id) || !components.getWorker(id) ||
+            !components.getOrder(id))
         {
             continue;
         }
 
-        if (executor.execute(record.id, *worker, execution) ==
+        if (executor.execute(id, components, execution) ==
                 WorkerOrderExecutionResult::NeedsAcquisition &&
-            worker->worker()->targetRecheckRemaining <= 0.0f)
+            components.getWorker(id)->targetRecheckRemaining <= 0.0f)
         {
-            assignment.enqueue(record.id);
+            assignment.enqueue(id);
         }
     }
 

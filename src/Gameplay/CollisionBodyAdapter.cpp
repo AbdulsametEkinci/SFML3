@@ -4,28 +4,36 @@ namespace Gameplay::CollisionBodyAdapter
 {
 CollisionBodyView fromEntity(
     EntityId id,
-    const BaseEntity& entity)
+    const ComponentRegistry& components)
 {
+    const TransformComponent* transform = components.getTransform(id);
+    const LevelComponent* level = components.getLevel(id);
+    const CollisionComponent* collision = components.getCollision(id);
+    const MotionComponent* motion = components.getMotion(id);
+    const RampTraversalComponent* ramp = components.getRampTraversal(id);
+
     return {
         id,
-        entity.transform().position,
-        entity.level().current,
-        &entity.collision(),
-        entity.motion() && entity.motion()->speed > 0.0f,
-        entity.rampTraversal().activeRampId,
+        transform ? transform->position : sf::Vector2f{},
+        level ? level->current : 0,
+        collision,
+        motion && motion->speed > 0.0f,
+        ramp ? ramp->activeRampId : std::optional<RampId>{},
     };
 }
 
 std::vector<CollisionBodyView> fromRegistry(
-    const EntityRegistry& entities)
+    const EntityRegistry& entities,
+    const ComponentRegistry& components)
 {
     std::vector<CollisionBodyView> bodies;
-    bodies.reserve(entities.records().size());
-    for (const EntityRegistry::Record& record : entities.records())
+    const std::vector<EntityId>& order = entities.ids();
+    bodies.reserve(order.size());
+    for (const EntityId& id : order)
     {
-        if (record.entity)
+        if (components.getCollision(id))
         {
-            bodies.push_back(fromEntity(record.id, *record.entity));
+            bodies.push_back(fromEntity(id, components));
         }
     }
     return bodies;
@@ -33,11 +41,20 @@ std::vector<CollisionBodyView> fromRegistry(
 
 void applyMovement(
     const MovementResolution& resolution,
-    BaseEntity& entity)
+    ComponentRegistry& components,
+    EntityId id)
 {
-    entity.transform().position = resolution.position;
-    entity.level().current = resolution.ramp.level;
-    entity.rampTraversal().activeRampId =
-        resolution.ramp.activeRampId;
+    if (TransformComponent* transform = components.getTransform(id))
+    {
+        transform->position = resolution.position;
+    }
+    if (LevelComponent* level = components.getLevel(id))
+    {
+        level->current = resolution.ramp.level;
+    }
+    if (RampTraversalComponent* ramp = components.getRampTraversal(id))
+    {
+        ramp->activeRampId = resolution.ramp.activeRampId;
+    }
 }
 }

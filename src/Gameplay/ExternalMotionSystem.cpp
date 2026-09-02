@@ -1,7 +1,6 @@
 #include "ExternalMotionSystem.hpp"
 
 #include "CollisionBodyAdapter.hpp"
-#include "../Entity/BaseEntity.hpp"
 
 namespace Gameplay
 {
@@ -14,6 +13,7 @@ ExternalMotionSystem::ExternalMotionSystem(
 
 void ExternalMotionSystem::update(
     EntityRegistry& entities,
+    ComponentRegistry& components,
     float dt) const
 {
     if (dt <= 0.0f)
@@ -21,36 +21,30 @@ void ExternalMotionSystem::update(
         return;
     }
 
-    for (EntityRegistry::Record& record : entities.records())
+    for (const EntityId& id : entities.ids())
     {
-        BaseEntity* actor = record.entity.get();
-        if (!actor || !actor->knockback() ||
-            !actor->knockback()->active())
+        KnockbackComponent* knockback = components.getKnockback(id);
+        if (!knockback || !knockback->active())
         {
             continue;
         }
 
-        const sf::Vector2f displacement =
-            actor->knockback()->nextDisplacement(dt);
+        const sf::Vector2f displacement = knockback->nextDisplacement(dt);
         if (displacement.x != 0.0f || displacement.y != 0.0f)
         {
             const MovementResolution resolution =
                 m_movementResolver.move(
-                    CollisionBodyAdapter::fromEntity(
-                        record.id,
-                        *actor),
+                    CollisionBodyAdapter::fromEntity(id, components),
                     displacement / dt,
                     dt);
-            CollisionBodyAdapter::applyMovement(resolution, *actor);
+            CollisionBodyAdapter::applyMovement(resolution, components, id);
             m_collisionWorld.updateBody(
-                CollisionBodyAdapter::fromEntity(
-                    record.id,
-                    *actor));
+                CollisionBodyAdapter::fromEntity(id, components));
         }
-        actor->knockback()->advance(dt);
-        if (!actor->knockback()->active())
+        knockback->advance(dt);
+        if (!knockback->active())
         {
-            actor->knockback().reset();
+            components.eraseKnockback(id);
         }
     }
 }

@@ -24,8 +24,11 @@ float squaredDistanceToRect(sf::Vector2f point, sf::FloatRect rect)
 
 namespace Gameplay
 {
-BuildingSystem::BuildingSystem(EntityRegistry& entities)
+BuildingSystem::BuildingSystem(
+    EntityRegistry& entities,
+    ComponentRegistry& components)
     : m_entities(entities)
+    , m_components(components)
 {
 }
 
@@ -42,39 +45,40 @@ void BuildingSystem::completeNearby(const IntentBuffer& intents) const
 
 void BuildingSystem::apply(const BuildIntent& intent) const
 {
-    BaseEntity* builder = m_entities.find(intent.actor);
-    if (!builder)
+    if (!m_entities.contains(intent.actor))
     {
         return;
     }
 
-    for (const EntityRegistry::Record& record : m_entities.records())
+    const sf::Vector2f builderPosition =
+        m_components.getTransform(intent.actor)->position;
+
+    for (const EntityId id : m_entities.ids())
     {
-        if (!record.entity || record.id == intent.actor)
+        if (id == intent.actor)
         {
             continue;
         }
 
-        std::optional<BuildingComponent>& building =
-            record.entity->building();
+        BuildingComponent* building = m_components.getBuilding(id);
         if (!building || building->isConstructed())
         {
             continue;
         }
 
         const sf::FloatRect worldPlacementBounds{
-            record.entity->transform().position +
+            m_components.getTransform(id)->position +
                 building->placementBounds().position,
             building->placementBounds().size,
         };
         const float allowedDistance = building->interactionDistance();
         if (squaredDistanceToRect(
-                builder->transform().position,
+                builderPosition,
                 worldPlacementBounds) <= allowedDistance * allowedDistance)
         {
             building->completeConstruction();
             std::cout << "[Building] Constructed entity="
-                      << record.id.value << "\n";
+                      << id.value << "\n";
         }
     }
 }

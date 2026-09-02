@@ -27,6 +27,7 @@ void PlayerIntentSystem::collect(
             outIntents.emplace_back(
                 AttackIntent{
                     primary,
+                    std::nullopt,
                     directionIntent(input.primaryMovement),
                 });
         }
@@ -55,6 +56,7 @@ void PlayerIntentSystem::collect(
             outIntents.emplace_back(
                 AttackIntent{
                     debugUnit,
+                    std::nullopt,
                     directionIntent(input.debugUnitMovement),
                 });
         }

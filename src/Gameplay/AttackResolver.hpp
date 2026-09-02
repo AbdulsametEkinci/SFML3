@@ -1,21 +1,32 @@
 #pragma once
 
+#include "../Gameplay/GameplayEvent.hpp"
+#include "../World/ComponentRegistry.hpp"
 #include "../World/EntityRegistry.hpp"
 
 #include <vector>
 
 class CollisionWorld;
 
+// Owns authoritative combat resolution. Given one attacking entity it finds
+// every valid target hit by the attack geometry, applies damage and knockback,
+// emits confirmed GameplayEvents, and removes defeated targets (deferred until
+// after the hit sweep). It mirrors ResourceHarvestSystem so both combat paths
+// share the same intent -> fact contract.
 class AttackResolver
 {
 public:
     AttackResolver(
-        const CollisionWorld& collisionWorld,
-        const EntityRegistry& entities);
+        CollisionWorld& collisionWorld,
+        EntityRegistry& entities,
+        ComponentRegistry& components);
 
-    void resolve(EntityId attackerId, BaseEntity& attacker) const;
+    void resolve(
+        EntityId attackerId,
+        Gameplay::GameplayEventBuffer& outEvents);
 
 private:
-    const CollisionWorld& m_collisionWorld;
-    const EntityRegistry& m_entities;
+    CollisionWorld& m_collisionWorld;
+    EntityRegistry& m_entities;
+    ComponentRegistry& m_components;
 };

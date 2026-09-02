@@ -36,7 +36,7 @@ bool GameLoader::loadWorld(
         return false;
     }
 
-    if (!outResult.world.entities().records().size())
+    if (!outResult.world.entities().size())
     {
         std::cerr << "[GameLoader] No entities spawned\n";
         return false;

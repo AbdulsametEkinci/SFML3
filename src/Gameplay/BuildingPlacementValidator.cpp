@@ -182,29 +182,32 @@ bool BuildingPlacementValidator::isPlacementValid(
         return false;
     }
 
-    for (const EntityRegistry::Record& record : world.entities().records())
+    const ComponentRegistry& components = world.components();
+    for (const EntityId id : world.entities().ids())
     {
-        if (!record.entity || record.entity->level().current != level)
+        const LevelComponent* levelComp = components.getLevel(id);
+        if (!levelComp || levelComp->current != level)
         {
             continue;
         }
-        if (record.entity->building() &&
+        const BuildingComponent* building = components.getBuilding(id);
+        if (building &&
             rectanglesOverlap(
                 placementBounds,
                 translated(
-                    record.entity->building()->placementBounds(),
-                    record.entity->transform().position)))
+                    building->placementBounds(),
+                    components.getTransform(id)->position)))
         {
             return false;
         }
-        const CollisionComponent& collision = record.entity->collision();
+        const CollisionComponent& collision = *components.getCollision(id);
         if (!collision.ellipse && !collision.tileMask)
         {
             continue;
         }
         if (colliderOverlaps(
                 collision,
-                record.entity->transform().position,
+                components.getTransform(id)->position,
                 placementBounds))
         {
             return false;

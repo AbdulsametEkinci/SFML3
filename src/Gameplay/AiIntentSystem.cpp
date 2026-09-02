@@ -1,7 +1,5 @@
 #include "AiIntentSystem.hpp"
 
-#include "../Entity/BaseEntity.hpp"
-
 #include <algorithm>
 #include <utility>
 
@@ -11,13 +9,17 @@ void AiIntentSystem::configure(const World::GameWorld& world)
 {
     m_routes.clear();
     const EntityRegistry& entities = world.entities();
+    const ComponentRegistry& components = world.components();
     for (const EntitySpawn& spawn : world.map().entitySpawns)
     {
         const EntityId entityId = spawn.id;
-        const BaseEntity* entity = entities.find(entityId);
-        if (!entity || spawn.movementPoints.empty() ||
-            !entity->motion() ||
-            entity->motion()->speed <= 0.0f)
+        if (!entities.contains(entityId) ||
+            spawn.movementPoints.empty())
+        {
+            continue;
+        }
+        const MotionComponent* motion = components.getMotion(entityId);
+        if (!motion || motion->speed <= 0.0f)
         {
             continue;
         }
@@ -57,6 +59,7 @@ void AiIntentSystem::collect(
     IntentBuffer& outIntents)
 {
     const EntityRegistry& entities = world.entities();
+    const ComponentRegistry& components = world.components();
     for (Binding& binding : m_routes)
     {
         if (controls.contains(binding.entity))
@@ -64,20 +67,26 @@ void AiIntentSystem::collect(
             continue;
         }
 
-        const BaseEntity* entity = entities.find(binding.entity);
-        if (!entity || !entity->motion() ||
-            entity->motion()->speed <= 0.0f)
+        if (!entities.contains(binding.entity))
+        {
+            continue;
+        }
+        const MotionComponent* motion =
+            components.getMotion(binding.entity);
+        if (!motion || motion->speed <= 0.0f)
         {
             continue;
         }
 
+        const sf::Vector2f position =
+            components.getTransform(binding.entity)->position;
         outIntents.emplace_back(
             MoveIntent{
                 binding.entity,
                 m_routeFollower.movementDirection(
                     binding.follower,
-                    entity->transform().position,
-                    entity->motion()->speed,
+                    position,
+                    motion->speed,
                     dt),
             });
     }

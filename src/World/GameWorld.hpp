@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ComponentRegistry.hpp"
 #include "EntityRegistry.hpp"
 #include "TerrainCollisionMap.hpp"
 #include "../Entity/EntityAssemblyProfile.hpp"
@@ -25,6 +26,8 @@ public:
     [[nodiscard]] const Navigation::Grid& navigationGrid() const;
     [[nodiscard]] EntityRegistry& entities();
     [[nodiscard]] const EntityRegistry& entities() const;
+    [[nodiscard]] ComponentRegistry& components();
+    [[nodiscard]] const ComponentRegistry& components() const;
     [[nodiscard]] const EntityPrefabGeometry* prefabGeometry(
         EntityKind kind) const;
     [[nodiscard]] const EntityAssemblyProfile* entityProfile(
@@ -40,5 +43,6 @@ private:
     Navigation::Grid m_navigationGrid;
     std::vector<EntityAssemblyProfile> m_entityProfiles;
     EntityRegistry m_entities;
+    ComponentRegistry m_components;
 };
 }

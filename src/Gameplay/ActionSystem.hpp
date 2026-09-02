@@ -1,8 +1,10 @@
 #pragma once
 
 #include "AttackResolver.hpp"
+#include "GameplayEvent.hpp"
 #include "GameplayIntent.hpp"
 #include "../Map/MapRuntime.hpp"
+#include "../World/ComponentRegistry.hpp"
 #include "../World/EntityRegistry.hpp"
 
 class CollisionWorld;
@@ -18,18 +20,24 @@ public:
     ActionSystem(
         CollisionWorld& collisionWorld,
         EntityRegistry& entities,
+        ComponentRegistry& components,
         const MapRuntime& map);
 
     void applyLevelOverrides(const IntentBuffer& intents) const;
-    void startAttacks(const IntentBuffer& intents) const;
+    void startAttacks(
+        const IntentBuffer& intents,
+        GameplayEventBuffer& outEvents) const;
 
 private:
     void apply(const LevelOverrideIntent& intent) const;
-    void apply(const AttackIntent& intent) const;
+    void apply(
+        const AttackIntent& intent,
+        GameplayEventBuffer& outEvents) const;
 
     CollisionWorld& m_collisionWorld;
     EntityRegistry& m_entities;
+    ComponentRegistry& m_components;
     const MapRuntime& m_map;
-    AttackResolver m_attackResolver;
+    mutable AttackResolver m_attackResolver;
 };
 }

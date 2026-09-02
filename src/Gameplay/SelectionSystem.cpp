@@ -5,6 +5,7 @@ namespace Gameplay
 void SelectionSystem::apply(
     const IntentBuffer& intents,
     const EntityRegistry& entities,
+    const ComponentRegistry& components,
     SelectionState& selection) const
 {
     for (const Intent& intent : intents)
@@ -15,8 +16,8 @@ void SelectionSystem::apply(
             continue;
         }
 
-        const BaseEntity* entity = entities.find(select->entity);
-        if (entity && entity->pawn())
+        if (entities.contains(select->entity) &&
+            components.getPawn(select->entity))
         {
             selection.selectedEntity = select->entity;
             selection.pawnToolPaletteOpen = true;

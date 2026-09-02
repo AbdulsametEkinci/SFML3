@@ -21,7 +21,7 @@ namespace ResourceTargetQueries
 {
 std::vector<TargetCandidate> findNearestCandidates(
     EntityId workerId,
-    const BaseEntity& worker,
+    const ComponentRegistry& components,
     ResourceKind resource,
     float acquisitionRadius,
     const EntityRegistry& entities,
@@ -35,21 +35,19 @@ std::vector<TargetCandidate> findNearestCandidates(
     candidates.reserve(MAX_TARGET_CANDIDATES_PER_WORKER);
     std::vector<InteractionSlot> slots;
     std::vector<GridCell> goals;
-    
-    for (const EntityRegistry::Record& record : entities.records())
+
+    for (const EntityId& targetId : entities.ids())
     {
         if (std::find(
                 rejectedTargets.begin(),
                 rejectedTargets.end(),
-                record.id) != rejectedTargets.end() ||
+                targetId) != rejectedTargets.end() ||
             (assignment &&
-             assignment->reservedByOther(record.id, workerId)) ||
-            !record.entity ||
+             assignment->reservedByOther(targetId, workerId)) ||
             !isEligible(
                 workerId,
-                worker,
-                record.id,
-                *record.entity,
+                components,
+                targetId,
                 resource,
                 acquisitionRadius))
         {
@@ -57,12 +55,12 @@ std::vector<TargetCandidate> findNearestCandidates(
         }
 
         const Navigation::LevelGrid* targetGrid = grid.findLevel(
-            record.entity->level().current);
+            components.getLevel(targetId)->current);
         if (!targetGrid)
         {
             continue;
         }
-        approachSlots(worker, *record.entity, *targetGrid, slots);
+        approachSlots(components, workerId, targetId, *targetGrid, slots);
         if (slots.empty())
         {
             continue;
@@ -76,12 +74,12 @@ std::vector<TargetCandidate> findNearestCandidates(
 
         const Navigation::RampRoute route = grid.findRampRoute(
             start,
-            record.entity->level().current,
+            components.getLevel(targetId)->current,
             goals,
             rampOverrides);
         if (route.found)
         {
-            TargetCandidate candidate{record.id, route.estimatedCost};
+            TargetCandidate candidate{targetId, route.estimatedCost};
 
             const auto insertion = std::lower_bound(
                 candidates.begin(),
@@ -99,23 +97,24 @@ std::vector<TargetCandidate> findNearestCandidates(
             }
         }
     }
-    
+
     return candidates;
 }
 
 bool isEligible(
     EntityId workerId,
-    const BaseEntity& worker,
+    const ComponentRegistry& components,
     EntityId targetId,
-    const BaseEntity& target,
     ResourceKind resource,
     float acquisitionRadius)
 {
     if (!workerId || !targetId || workerId == targetId ||
-        acquisitionRadius <= 0.0f || !target.resourceSource() ||
-        !target.resourceSource()->available() ||
-        target.resourceSource()->kind() != resource ||
-        !target.health() || target.health()->depleted())
+        acquisitionRadius <= 0.0f ||
+        !components.getResourceSource(targetId) ||
+        !components.getResourceSource(targetId)->available() ||
+        components.getResourceSource(targetId)->kind() != resource ||
+        !components.getHealth(targetId) ||
+        components.getHealth(targetId)->depleted())
     {
         return false;
     }
@@ -123,19 +122,19 @@ bool isEligible(
     const float maximumDistanceSquared =
         acquisitionRadius * acquisitionRadius;
     return distanceSquared(
-            worker.transform().position,
-            target.transform().position) <=
+            components.getTransform(workerId)->position,
+            components.getTransform(targetId)->position) <=
         maximumDistanceSquared;
 }
 
 bool attackRangeOverlaps(
     EntityId workerId,
-    const BaseEntity& worker,
+    const ComponentRegistry& components,
     EntityId targetId,
-    const BaseEntity& target,
     const CollisionWorld& collisionWorld)
 {
-    if (!worker.attackRange() || !target.interaction() ||
+    if (!components.getAttackRange(workerId) ||
+        !components.getInteraction(targetId) ||
         collisionWorld.collisionLevel(workerId) !=
             collisionWorld.collisionLevel(targetId))
     {
@@ -143,22 +142,22 @@ bool attackRangeOverlaps(
     }
 
     return InteractionAreaQueries::overlap(
-        *worker.attackRange(),
-        worker.transform().position,
-        worker.facing().horizontal(),
-        *target.interaction(),
-        target.transform().position,
-        target.facing().horizontal());
+        *components.getAttackRange(workerId),
+        components.getTransform(workerId)->position,
+        components.getFacing(workerId)->horizontal(),
+        *components.getInteraction(targetId),
+        components.getTransform(targetId)->position,
+        components.getFacing(targetId)->horizontal());
 }
 
 std::optional<HorizontalFacing> attackFacingForOverlap(
     EntityId workerId,
-    const BaseEntity& worker,
+    const ComponentRegistry& components,
     EntityId targetId,
-    const BaseEntity& target,
     const CollisionWorld& collisionWorld)
 {
-    if (!worker.attackRange() || !target.interaction() ||
+    if (!components.getAttackRange(workerId) ||
+        !components.getInteraction(targetId) ||
         collisionWorld.collisionLevel(workerId) !=
             collisionWorld.collisionLevel(targetId))
     {
@@ -166,7 +165,7 @@ std::optional<HorizontalFacing> attackFacingForOverlap(
     }
 
     const HorizontalFacing currentFacing =
-        worker.facing().horizontal();
+        components.getFacing(workerId)->horizontal();
     const std::array<HorizontalFacing, 2> facings{
         currentFacing,
         currentFacing == HorizontalFacing::Left
@@ -176,12 +175,12 @@ std::optional<HorizontalFacing> attackFacingForOverlap(
     for (const HorizontalFacing facing : facings)
     {
         if (InteractionAreaQueries::overlap(
-                *worker.attackRange(),
-                worker.transform().position,
+                *components.getAttackRange(workerId),
+                components.getTransform(workerId)->position,
                 facing,
-                *target.interaction(),
-                target.transform().position,
-                target.facing().horizontal()))
+                *components.getInteraction(targetId),
+                components.getTransform(targetId)->position,
+                components.getFacing(targetId)->horizontal()))
         {
             return facing;
         }
@@ -190,22 +189,24 @@ std::optional<HorizontalFacing> attackFacingForOverlap(
 }
 
 void approachSlots(
-    const BaseEntity& worker,
-    const BaseEntity& target,
+    const ComponentRegistry& components,
+    EntityId workerId,
+    EntityId targetId,
     const Navigation::LevelGrid& grid,
     std::vector<InteractionSlot>& outSlots)
 {
     outSlots.clear();
-    if (!worker.attackRange() || !target.interaction())
+    if (!components.getAttackRange(workerId) ||
+        !components.getInteraction(targetId))
     {
         return;
     }
 
     const std::optional<sf::FloatRect> targetBounds =
         InteractionAreaQueries::boundsAt(
-            *target.interaction(),
-            target.transform().position,
-            target.facing().horizontal());
+            *components.getInteraction(targetId),
+            components.getTransform(targetId)->position,
+            components.getFacing(targetId)->horizontal());
     if (!targetBounds)
     {
         return;
@@ -219,7 +220,7 @@ void approachSlots(
     {
         const std::optional<sf::FloatRect> attackBounds =
             InteractionAreaQueries::boundsAt(
-                *worker.attackRange(),
+                *components.getAttackRange(workerId),
                 {},
                 facing);
         if (!attackBounds)
@@ -254,7 +255,8 @@ void approachSlots(
                 const GridCell cell{x, y};
                 const sf::Vector2f workerPosition = grid.cellCenter(cell);
                 const float horizontalDelta =
-                    target.transform().position.x - workerPosition.x;
+                    components.getTransform(targetId)->position.x -
+                        workerPosition.x;
                 if (horizontalDelta == 0.0f ||
                     (horizontalDelta > 0.0f) !=
                         (facing == HorizontalFacing::Right))
@@ -263,12 +265,12 @@ void approachSlots(
                 }
 
                 if (!InteractionAreaQueries::overlap(
-                        *worker.attackRange(),
+                        *components.getAttackRange(workerId),
                         workerPosition,
                         facing,
-                        *target.interaction(),
-                        target.transform().position,
-                        target.facing().horizontal()))
+                        *components.getInteraction(targetId),
+                        components.getTransform(targetId)->position,
+                        components.getFacing(targetId)->horizontal()))
                 {
                     continue;
                 }

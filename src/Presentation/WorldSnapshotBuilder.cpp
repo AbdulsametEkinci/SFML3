@@ -1,5 +1,13 @@
 #include "WorldSnapshotBuilder.hpp"
 
+#include "../Entity/AttackComponent.hpp"
+#include "../Entity/BuildingComponent.hpp"
+#include "../Entity/PawnComponent.hpp"
+#include "../Entity/ResourceSourceComponent.hpp"
+#include "../Entity/WorkerComponent.hpp"
+#include "../World/ComponentRegistry.hpp"
+#include "../World/EntityRegistry.hpp"
+
 #include <algorithm>
 #include <utility>
 
@@ -11,20 +19,32 @@ WorldSnapshot WorldSnapshotBuilder::build(
 {
     WorldSnapshot result;
     const EntityRegistry& registry = world.entities();
-    const std::size_t entityCount = registry.records().size();
-    result.render.entities.reserve(entityCount);
-    result.worldUi.entities.reserve(entityCount);
-    result.debug.entities.reserve(entityCount);
+    const ComponentRegistry& components = world.components();
+    const std::vector<EntityId>& order = registry.ids();
+    result.render.entities.reserve(order.size());
+    result.worldUi.entities.reserve(order.size());
+    result.debug.entities.reserve(order.size());
 
-    for (const EntityRegistry::Record& record : registry.records())
+    for (const EntityId& id : order)
     {
-        if (!record.entity)
+        const TransformComponent* transform =
+            components.getTransform(id);
+        const LevelComponent* level = components.getLevel(id);
+        const RampTraversalComponent* ramp =
+            components.getRampTraversal(id);
+        const Animation::Playback* animation =
+            components.getAnimation(id);
+        const FacingComponent* facing = components.getFacing(id);
+        const ActionComponent* action = components.getAction(id);
+        const CollisionComponent* collision =
+            components.getCollision(id);
+        const BuildingComponent* building =
+            components.getBuilding(id);
+        if (!transform || !level || !ramp || !animation ||
+            !facing || !action || !collision)
         {
             continue;
         }
-        const BaseEntity& entity = *record.entity;
-        const std::optional<BuildingComponent>& building =
-            entity.building();
 
         float opacity = 1.0f;
         if (building && !building->isConstructed())
@@ -33,47 +53,50 @@ WorldSnapshot WorldSnapshotBuilder::build(
         }
         result.render.entities.push_back(
             {
-                record.id,
-                entity.identity().kind,
-                entity.transform().position,
-                entity.level().current,
-                entity.rampTraversal().activeRampId,
+                id,
+                registry.kind(id),
+                transform->position,
+                level->current,
+                ramp->activeRampId,
                 {
-                    entity.animation().motionState(),
-                    entity.animation().stateElapsed(),
-                    entity.facing().horizontal(),
-                    entity.facing().direction(),
-                    entity.action().state(),
-                    entity.action().elapsed(),
-                    entity.action().facing(),
-                    entity.action().direction(),
-                    entity.pawn()
-                        ? std::optional<PawnJob>{entity.pawn()->job}
+                    animation->motionState(),
+                    animation->stateElapsed(),
+                    facing->horizontal(),
+                    facing->direction(),
+                    action->state(),
+                    action->elapsed(),
+                    action->facing(),
+                    action->direction(),
+                    components.getPawn(id)
+                        ? std::optional<PawnJob>{
+                              components.getPawn(id)->job}
                         : std::nullopt,
-                    entity.worker()
+                    components.getWorker(id)
                         ? std::optional<WorkerPhase>{
-                              entity.worker()->phase}
+                              components.getWorker(id)->phase}
                         : std::nullopt,
-                    entity.worker()
-                        ? entity.worker()->workElapsed
+                    components.getWorker(id)
+                        ? components.getWorker(id)->workElapsed
                         : 0.0f,
                 },
-                entity.resourceSource()
+                components.getResourceSource(id)
                     ? std::optional<ResourceSourceState>{
-                          entity.resourceSource()->state()}
+                          components.getResourceSource(id)->state()}
                     : std::nullopt,
                 opacity,
             });
 
         WorldUiEntityState uiState;
-        uiState.id = record.id;
-        uiState.kind = entity.identity().kind;
-        uiState.position = entity.transform().position;
-        if (entity.health() &&
-            (!entity.resourceSource() ||
-             entity.resourceSource()->available()))
+        uiState.id = id;
+        uiState.kind = registry.kind(id);
+        uiState.position = transform->position;
+        const ResourceSourceComponent* resourceSource =
+            components.getResourceSource(id);
+        if (components.getHealth(id) &&
+            (!resourceSource || resourceSource->available()))
         {
-            uiState.normalizedHealth = entity.health()->normalized();
+            uiState.normalizedHealth =
+                components.getHealth(id)->normalized();
         }
         if (building)
         {
@@ -82,41 +105,44 @@ WorldSnapshot WorldSnapshotBuilder::build(
                 building->placementBounds(),
             };
         }
-        if (entity.pawn())
+        if (components.getPawn(id))
         {
-            uiState.pawnJob = entity.pawn()->job;
+            uiState.pawnJob = components.getPawn(id)->job;
         }
-        if (entity.resourceSource())
+        if (resourceSource)
         {
-            uiState.resourceState =
-                entity.resourceSource()->state();
+            uiState.resourceState = resourceSource->state();
         }
-        uiState.selected = record.id == request.selectedEntity;
+        uiState.selected = id == request.selectedEntity;
         uiState.showPawnTools =
             uiState.selected && request.pawnToolPaletteOpen;
         uiState.showBuildingMenu =
             uiState.selected &&
-            request.buildingMenuOwner == record.id;
+            request.buildingMenuOwner == id;
         result.worldUi.entities.push_back(std::move(uiState));
 
         DebugEntityState debugState;
-        debugState.id = record.id;
-        debugState.position = entity.transform().position;
-        debugState.horizontalFacing =
-            entity.facing().horizontal();
-        debugState.collision = entity.collision();
-        debugState.interaction = entity.interaction();
-        debugState.attackRange = entity.attackRange();
-        debugState.activeRampId =
-            entity.rampTraversal().activeRampId;
-        if (entity.action().state() == ActionState::Attacking &&
-            entity.attack())
+        debugState.id = id;
+        debugState.position = transform->position;
+        debugState.horizontalFacing = facing->horizontal();
+        debugState.collision = *collision;
+        debugState.interaction = components.getInteraction(id)
+                                     ? std::optional<InteractionArea>{
+                                           *components.getInteraction(id)}
+                                     : std::nullopt;
+        debugState.attackRange = components.getAttackRange(id)
+                                     ? std::optional<InteractionArea>{
+                                           *components.getAttackRange(id)}
+                                     : std::nullopt;
+        debugState.activeRampId = ramp->activeRampId;
+        if (action->state() == ActionState::Attacking &&
+            components.getAttack(id))
         {
             debugState.attack = DebugAttackState{
-                entity.attack()->profile,
+                components.getAttack(id)->profile,
                 attackDirectionVector(
-                    entity.attack()->profile,
-                    entity.action()),
+                    components.getAttack(id)->profile,
+                    *action),
             };
         }
         result.debug.entities.push_back(std::move(debugState));
@@ -142,9 +168,10 @@ WorldSnapshot WorldSnapshotBuilder::build(
             };
     }
 
-    const BaseEntity* target = registry.find(request.cameraTarget);
+    const TransformComponent* target =
+        components.getTransform(request.cameraTarget);
     result.camera.position = target
-                                 ? target->transform().position
+                                 ? target->position
                                  : sf::Vector2f{
                                        static_cast<float>(
                                            world.map().width *

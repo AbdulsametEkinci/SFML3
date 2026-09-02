@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Physics/EntityMovementResolver.hpp"
+#include "../World/ComponentRegistry.hpp"
 #include "../World/EntityRegistry.hpp"
 
 class CollisionWorld;
@@ -14,7 +15,10 @@ class ExternalMotionSystem
 public:
     explicit ExternalMotionSystem(CollisionWorld& collisionWorld);
 
-    void update(EntityRegistry& entities, float dt) const;
+    void update(
+        EntityRegistry& entities,
+        ComponentRegistry& components,
+        float dt) const;
 
 private:
     CollisionWorld& m_collisionWorld;

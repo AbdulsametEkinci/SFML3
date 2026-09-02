@@ -30,11 +30,11 @@ const InteractionSlot* findSlot(
     return found != slots.end() ? &*found : nullptr;
 }
 
-NavigationAgentComponent* navigationAgent(BaseEntity& worker)
+NavigationAgentComponent* navigationAgent(
+    ComponentRegistry& components,
+    EntityId id)
 {
-    return worker.navigationAgent()
-               ? &*worker.navigationAgent()
-               : nullptr;
+    return components.getNavigationAgent(id);
 }
 
 void clearNavigation(
@@ -50,29 +50,29 @@ void clearNavigation(
 }
 
 std::optional<Navigation::RouteAnchor> resolveStartAnchor(
-    const BaseEntity& worker,
     EntityId workerId,
+    const ComponentRegistry& components,
     const Navigation::Grid& navigationGrid,
     const CollisionWorld& collisionWorld)
 {
     int effectiveLevel = collisionWorld.collisionLevel(workerId);
     if (effectiveLevel < 0)
     {
-        effectiveLevel = worker.level().current;
+        effectiveLevel = components.getLevel(workerId)->current;
     }
 
     std::optional<RampId> rampAnchor =
-        worker.rampTraversal().activeRampId;
-    if (worker.navigationAgent() &&
-        worker.navigationAgent()->isRampTransitioning())
+        components.getRampTraversal(workerId)->activeRampId;
+    if (components.getNavigationAgent(workerId) &&
+        components.getNavigationAgent(workerId)->isRampTransitioning())
     {
-        rampAnchor = worker.navigationAgent()->routeRamp;
-        effectiveLevel = worker.navigationAgent()->rampExitLevel;
+        rampAnchor = components.getNavigationAgent(workerId)->routeRamp;
+        effectiveLevel = components.getNavigationAgent(workerId)->rampExitLevel;
     }
 
     const Navigation::RouteAnchor anchor =
         navigationGrid.routeAnchor(
-            worker.transform().position,
+            components.getTransform(workerId)->position,
             effectiveLevel,
             rampAnchor);
     return navigationGrid.findLevel(anchor.level)
@@ -80,40 +80,44 @@ std::optional<Navigation::RouteAnchor> resolveStartAnchor(
                : std::nullopt;
 }
 
-const GatherResourceOrder* gatherOrder(const BaseEntity& worker)
+const GatherResourceOrder* gatherOrder(
+    const ComponentRegistry& components,
+    EntityId id)
 {
-    return worker.orders()
-               ? worker.orders()->get<GatherResourceOrder>()
+    return components.getOrder(id)
+               ? components.getOrder(id)->get<GatherResourceOrder>()
                : nullptr;
 }
 
 void abandonOrder(
     EntityId workerId,
-    BaseEntity& worker,
+    ComponentRegistry& components,
     WorkerOrderExecutionContext& context)
 {
     context.assignment.releaseWorker(workerId);
     context.navigation.cancel(workerId);
     context.routeQualification.cancel(workerId);
     resetWorkerOrderState(
-        worker,
+        workerId,
+        components,
         WorkerNavigationReset::ClearRoute);
     context.outIntents.emplace_back(MoveIntent{workerId, {}});
 }
 
 void settleWithoutWork(
     EntityId workerId,
-    BaseEntity& worker,
+    ComponentRegistry& components,
     WorkerOrderExecutionContext& context)
 {
     context.assignment.releaseWorker(workerId);
     context.routeQualification.cancel(workerId);
     resetWorkerOrderState(
-        worker,
+        workerId,
+        components,
         WorkerNavigationReset::Preserve);
 
-    NavigationAgentComponent* agent = navigationAgent(worker);
-    if (agent && worker.motion())
+    NavigationAgentComponent* agent = navigationAgent(components, workerId);
+    if (agent && components.getMotion(workerId))
     {
         if (agent->destination)
         {
@@ -129,7 +133,7 @@ void settleWithoutWork(
         }
 
         const CollisionBodyView body =
-            CollisionBodyAdapter::fromEntity(workerId, worker);
+            CollisionBodyAdapter::fromEntity(workerId, components);
         if (context.navigation.settleActiveRamp(
                 context.navigationGrid,
                 context.collisionWorld,
@@ -142,8 +146,8 @@ void settleWithoutWork(
                     workerId,
                     context.navigation.movementDirection(
                         *agent,
-                        worker.transform().position,
-                        worker.motion()->speed,
+                        components.getTransform(workerId)->position,
+                        components.getMotion(workerId)->speed,
                         context.dt),
                 });
             return;
@@ -160,18 +164,18 @@ void settleWithoutWork(
 
 void standIdle(
     EntityId workerId,
-    BaseEntity& worker,
+    ComponentRegistry& components,
     WorkerOrderExecutionContext& context)
 {
-    WorkerComponent& state = *worker.worker();
+    WorkerComponent& state = *components.getWorker(workerId);
     state.phase = WorkerPhase::Idle;
     state.workElapsed = 0.0f;
     state.impactTriggered = false;
-    NavigationAgentComponent* agent = navigationAgent(worker);
-    if (agent && worker.motion())
+    NavigationAgentComponent* agent = navigationAgent(components, workerId);
+    if (agent && components.getMotion(workerId))
     {
         const CollisionBodyView body =
-            CollisionBodyAdapter::fromEntity(workerId, worker);
+            CollisionBodyAdapter::fromEntity(workerId, components);
         if (context.navigation.settleActiveRamp(
                 context.navigationGrid,
                 context.collisionWorld,
@@ -184,8 +188,8 @@ void standIdle(
                     workerId,
                     context.navigation.movementDirection(
                         *agent,
-                        worker.transform().position,
-                        worker.motion()->speed,
+                        components.getTransform(workerId)->position,
+                        components.getMotion(workerId)->speed,
                         context.dt),
                 });
             return;
@@ -198,30 +202,30 @@ void standIdle(
 
 WorkerOrderExecutionResult WorkerOrderExecutor::execute(
     EntityId workerId,
-    BaseEntity& worker,
+    ComponentRegistry& components,
     WorkerOrderExecutionContext& context) const
 {
     const ResourceWorkStrategy* strategy =
-        resourceWorkStrategy(worker.pawn()->job);
+        resourceWorkStrategy(components.getPawn(workerId)->job);
     if (!strategy)
     {
-        settleWithoutWork(workerId, worker, context);
+        settleWithoutWork(workerId, components, context);
         return WorkerOrderExecutionResult::Handled;
     }
 
     if (!resolveStartAnchor(
-            worker,
             workerId,
+            components,
             context.navigationGrid,
             context.collisionWorld))
     {
-        abandonOrder(workerId, worker, context);
+        abandonOrder(workerId, components, context);
         return WorkerOrderExecutionResult::Handled;
     }
 
-    WorkerComponent& workerState = *worker.worker();
-    NavigationAgentComponent* agent = navigationAgent(worker);
-    const GatherResourceOrder* order = gatherOrder(worker);
+    WorkerComponent& workerState = *components.getWorker(workerId);
+    NavigationAgentComponent* agent = navigationAgent(components, workerId);
+    const GatherResourceOrder* order = gatherOrder(components, workerId);
     if (!order && context.assignment.isValidatingTarget(workerId))
     {
         workerState.reset();
@@ -230,14 +234,12 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
     }
 
     const EntityId targetId = order ? order->source : EntityId{};
-    BaseEntity* target = context.entities.find(targetId);
-    if (!target || !order ||
+    if (!context.entities.contains(targetId) || !order ||
         order->resource != strategy->targetResource ||
         !ResourceTargetQueries::isEligible(
             workerId,
-            worker,
+            components,
             targetId,
-            *target,
             strategy->targetResource,
             strategy->acquisitionRadius))
     {
@@ -251,33 +253,35 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
             context.navigation.cancel(workerId);
         }
         resetWorkerOrderState(
-            worker,
+            workerId,
+            components,
             wasTrackingTarget
                 ? WorkerNavigationReset::ClearRoute
                 : WorkerNavigationReset::Preserve);
 
-        standIdle(workerId, worker, context);
+        standIdle(workerId, components, context);
         return WorkerOrderExecutionResult::NeedsAcquisition;
     }
 
-    const int targetLevel = target->level().current;
+    const int targetLevel = components.getLevel(targetId)->current;
     const Navigation::LevelGrid* targetGrid =
         context.navigationGrid.findLevel(targetLevel);
     if (!targetGrid)
     {
-        abandonOrder(workerId, worker, context);
+        abandonOrder(workerId, components, context);
         return WorkerOrderExecutionResult::Handled;
     }
 
     std::vector<InteractionSlot> slots;
     ResourceTargetQueries::approachSlots(
-        worker,
-        *target,
+        components,
+        workerId,
+        targetId,
         *targetGrid,
         slots);
     if (slots.empty())
     {
-        abandonOrder(workerId, worker, context);
+        abandonOrder(workerId, components, context);
         return WorkerOrderExecutionResult::Handled;
     }
 
@@ -285,7 +289,7 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
     if (agent && agent->goalCell &&
         agent->matches(
             targetId,
-            target->transform().position,
+            components.getTransform(targetId)->position,
             targetLevel) &&
         agent->routeStage == Navigation::NavigationRouteStage::ToDestination &&
         agent->arrived())
@@ -296,11 +300,11 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
     {
         activeSlot = findSlot(
             slots,
-            targetGrid->worldToCell(worker.transform().position));
+            targetGrid->worldToCell(components.getTransform(workerId)->position));
     }
     if (activeSlot)
     {
-        worker.facing().face(
+        components.getFacing(workerId)->face(
             activeSlot->requiredFacing == HorizontalFacing::Left
                 ? sf::Vector2f{-1.0f, 0.0f}
                 : sf::Vector2f{1.0f, 0.0f});
@@ -309,13 +313,12 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
     const std::optional<HorizontalFacing> attackFacing =
         ResourceTargetQueries::attackFacingForOverlap(
             workerId,
-            worker,
+            components,
             targetId,
-            *target,
             context.collisionWorld);
     if (attackFacing)
     {
-        worker.facing().face(
+        components.getFacing(workerId)->face(
             *attackFacing == HorizontalFacing::Left
                 ? sf::Vector2f{-1.0f, 0.0f}
                 : sf::Vector2f{1.0f, 0.0f});
@@ -327,7 +330,7 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
         workerState.workElapsed = 0.0f;
         workerState.impactTriggered = false;
 
-        if (!agent || !worker.motion())
+        if (!agent || !components.getMotion(workerId))
         {
             context.outIntents.emplace_back(
                 MoveIntent{workerId, {}});
@@ -335,10 +338,10 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
         }
 
         const CollisionBodyView body =
-            CollisionBodyAdapter::fromEntity(workerId, worker);
+            CollisionBodyAdapter::fromEntity(workerId, components);
         const Navigation::RouteRequest request{
             targetId,
-            target->transform().position,
+            components.getTransform(targetId)->position,
             targetLevel,
             goalCells(slots),
         };
@@ -353,7 +356,7 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
         if (status == Navigation::RouteSearchStatus::Unreachable)
         {
             agent->reject(targetId, unreachableTargetRetryDelay);
-            abandonOrder(workerId, worker, context);
+            abandonOrder(workerId, components, context);
             return WorkerOrderExecutionResult::Handled;
         }
         if (status == Navigation::RouteSearchStatus::Pending)
@@ -368,8 +371,8 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
                 workerId,
                 context.navigation.movementDirection(
                     *agent,
-                    worker.transform().position,
-                    worker.motion()->speed,
+                    components.getTransform(workerId)->position,
+                    components.getMotion(workerId)->speed,
                     context.dt),
             });
         return WorkerOrderExecutionResult::Handled;

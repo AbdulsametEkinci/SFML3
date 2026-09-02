@@ -3,6 +3,7 @@
 #include "ResourceAssignmentState.hpp"
 #include "../Navigation/NavigationGrid.hpp"
 #include "../Physics/CollisionWorld.hpp"
+#include "../World/ComponentRegistry.hpp"
 #include "../World/EntityRegistry.hpp"
 
 namespace Navigation
@@ -30,6 +31,7 @@ class ResourceOrderAcquirer
 public:
     [[nodiscard]] ResourceOrderAcquisitionResult acquireNext(
         EntityRegistry& entities,
+        ComponentRegistry& components,
         const Navigation::Grid& navigationGrid,
         const CollisionWorld& collisionWorld,
         Navigation::System& navigation,

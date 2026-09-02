@@ -2,6 +2,7 @@
 
 #include "GameplayIntent.hpp"
 #include "../Physics/EntityMovementResolver.hpp"
+#include "../World/ComponentRegistry.hpp"
 #include "../World/EntityRegistry.hpp"
 
 class CollisionWorld;
@@ -16,6 +17,7 @@ public:
     void apply(
         const IntentBuffer& intents,
         EntityRegistry& entities,
+        ComponentRegistry& components,
         float dt) const;
 
 private:

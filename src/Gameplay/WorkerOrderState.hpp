@@ -1,6 +1,7 @@
 #pragma once
 
-#include "../Entity/BaseEntity.hpp"
+#include "../World/ComponentRegistry.hpp"
+#include "../World/EntityRegistry.hpp"
 
 namespace Gameplay
 {
@@ -15,6 +16,7 @@ enum class WorkerNavigationReset
 // choose how much navigation-agent state to retain so an unreachable-target
 // rejection is not accidentally erased during normal re-acquisition.
 void resetWorkerOrderState(
-    BaseEntity& worker,
+    EntityId workerId,
+    ComponentRegistry& components,
     WorkerNavigationReset navigationReset);
 }

@@ -37,6 +37,7 @@ struct AttackEffectProfile
 {
     AttackEffectKind kind = AttackEffectKind::None;
     float duration = 0.0f;
+    float damage = 0.0f;
 };
 
 struct AttackProfile

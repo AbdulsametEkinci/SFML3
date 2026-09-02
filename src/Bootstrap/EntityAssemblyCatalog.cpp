@@ -45,6 +45,9 @@ void applyRuntimeDefinition(EntityAssemblyProfile& profile)
     case EntityKind::Hero:
         profile.health = HealthComponentDefinition{100.0f};
         break;
+    case EntityKind::Lancer:
+        profile.health = HealthComponentDefinition{100.0f};
+        break;
     case EntityKind::Castle:
         profile.health = HealthComponentDefinition{100.0f};
         profile.building = BuildingComponentDefinition{

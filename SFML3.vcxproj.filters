@@ -147,7 +147,6 @@
     <ClCompile Include="src\Entity\ActionComponent.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\AnimationPlayback.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\AttackComponent.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
-    <ClCompile Include="src\Entity\BaseEntity.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\EntityFactory.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\FacingComponent.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Entity\KnockbackComponent.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
@@ -209,6 +208,7 @@
     <ClCompile Include="src\UI\WorldUiInteraction.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\Utility\SimpleJson.cpp"><Filter>Source Files\Utility</Filter></ClCompile>
     <ClCompile Include="src\Validation\GameplayValidation.cpp"><Filter>Source Files\Validation</Filter></ClCompile>
+    <ClCompile Include="src\World\ComponentRegistry.cpp"><Filter>Source Files\World</Filter></ClCompile>
     <ClCompile Include="src\World\EntityRegistry.cpp"><Filter>Source Files\World</Filter></ClCompile>
     <ClCompile Include="src\World\GameWorld.cpp"><Filter>Source Files\World</Filter></ClCompile>
     <ClCompile Include="src\World\TerrainCollisionMap.cpp"><Filter>Source Files\World</Filter></ClCompile>
@@ -265,7 +265,6 @@
     <ClInclude Include="src\Entity\AnimationPlayback.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AttackComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AreaOrientationPolicy.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
-    <ClInclude Include="src\Entity\BaseEntity.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BuildingArchetype.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BuildingComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\CollisionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
@@ -366,6 +365,7 @@
     <ClInclude Include="src\World\EntityId.hpp"><Filter>Header Files\World</Filter></ClInclude>
     <ClInclude Include="src\World\RampId.hpp"><Filter>Header Files\World</Filter></ClInclude>
     <ClInclude Include="src\World\WorldGeometry.hpp"><Filter>Header Files\World</Filter></ClInclude>
+    <ClInclude Include="src\World\ComponentRegistry.hpp"><Filter>Header Files\World</Filter></ClInclude>
     <ClInclude Include="src\World\EntityRegistry.hpp"><Filter>Header Files\World</Filter></ClInclude>
     <ClInclude Include="src\World\GameWorld.hpp"><Filter>Header Files\World</Filter></ClInclude>
     <ClInclude Include="src\World\TerrainCollisionMap.hpp"><Filter>Header Files\World</Filter></ClInclude>

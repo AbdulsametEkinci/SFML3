@@ -12,7 +12,7 @@ const AttackProfile heroCombat{
         180.0f,
     },
     {},
-    {},
+    {AttackEffectKind::None, 0.0f, 25.0f},
 };
 
 const AttackProfile lancerCombat{
@@ -25,7 +25,7 @@ const AttackProfile lancerCombat{
         30.0f,
     },
     {EntityKind::Hero},
-    {AttackEffectKind::Knockback, 0.24f},
+    {AttackEffectKind::Knockback, 0.24f, 20.0f},
 };
 }
 

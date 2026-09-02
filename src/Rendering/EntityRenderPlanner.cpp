@@ -274,6 +274,8 @@ void appendStandardEntityItems(
             const float maskPivotY =
                 promotionRamp->upperLevelPromotionMask.position.y +
                 promotionRamp->upperLevelPromotionMask.size.y;
+            const float promotedSortY =
+                std::min(maskPivotY, actor.position.y);
             for (PreparedEntityPart& prepared : preparedParts)
             {
                 // Preserve the partition's ordinary level and pivot order.
@@ -294,7 +296,7 @@ void appendStandardEntityItems(
                 // level. No other portion of the entity changes depth.
                 Rendering::PlannedEntityRenderItem insideItem{
                     promotionRamp->lowerLevel + 1,
-                    maskPivotY,
+                    promotedSortY,
                     prepared.stableOrder,
                     {std::move(prepared.part)},
                     visual->kind,

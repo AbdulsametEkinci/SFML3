@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <iostream>
-#include <memory>
 #include <utility>
 
 namespace World
@@ -15,6 +14,7 @@ bool GameWorld::initialize(
     std::vector<EntityAssemblyProfile> entityProfiles)
 {
     m_entities.clear();
+    m_components.clear();
     m_map = std::move(map);
     m_terrainCollision = std::move(terrainCollision);
     m_navigationGrid = Navigation::Grid{
@@ -29,17 +29,17 @@ bool GameWorld::initialize(
         {
             return false;
         }
-        std::unique_ptr<BaseEntity> entity =
-            EntityFactory::createEntity(spawn, *profile);
-        if (!entity ||
-            !m_entities.add(spawn.id, std::move(entity)))
+        const EntityId id = m_entities.add(spawn.id, spawn.kind);
+        if (!id ||
+            !EntityFactory::createEntity(
+                id, spawn, *profile, m_components))
         {
             return false;
         }
     }
 
     std::cout << "[GameWorld] Entities="
-              << m_entities.records().size() << "\n";
+              << m_entities.size() << "\n";
     return true;
 }
 
@@ -66,6 +66,16 @@ EntityRegistry& GameWorld::entities()
 const EntityRegistry& GameWorld::entities() const
 {
     return m_entities;
+}
+
+ComponentRegistry& GameWorld::components()
+{
+    return m_components;
+}
+
+const ComponentRegistry& GameWorld::components() const
+{
+    return m_components;
 }
 
 const EntityPrefabGeometry* GameWorld::prefabGeometry(
@@ -117,6 +127,14 @@ EntityId GameWorld::spawn(
         spawn.interactionCells = geometry->interactionCells;
         spawn.attackRangeCells = geometry->attackRangeCells;
     }
-    return m_entities.add(EntityFactory::createEntity(spawn, *profile));
+    const EntityId id = m_entities.add(kind);
+    if (!id ||
+        !EntityFactory::createEntity(
+            id, spawn, *profile, m_components))
+    {
+        (void)m_entities.remove(id);
+        return {};
+    }
+    return id;
 }
 }

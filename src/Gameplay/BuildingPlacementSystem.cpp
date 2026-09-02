@@ -47,10 +47,13 @@ void BuildingPlacementSystem::apply(
         if (const auto* open =
                 std::get_if<OpenBuildingCatalogIntent>(&intent))
         {
-            const BaseEntity* builder =
-                world.entities().find(open->builder);
-            if (!builder || !builder->pawn() ||
-                builder->pawn()->job != PawnJob::Builder)
+            if (!world.entities().contains(open->builder))
+            {
+                continue;
+            }
+            const PawnComponent* pawn =
+                world.components().getPawn(open->builder);
+            if (!pawn || pawn->job != PawnJob::Builder)
             {
                 continue;
             }
@@ -59,8 +62,8 @@ void BuildingPlacementSystem::apply(
             state.builder = open->builder;
             state.archetype.reset();
             state.worldPosition = snapToPlacementGrid(
-                builder->transform().position);
-            state.level = builder->level().current;
+                world.components().getTransform(open->builder)->position);
+            state.level = world.components().getLevel(open->builder)->current;
             state.placementValid = false;
             continue;
         }
@@ -74,9 +77,7 @@ void BuildingPlacementSystem::apply(
                 continue;
             }
 
-            const BaseEntity* builder =
-                world.entities().find(state.builder);
-            if (!builder)
+            if (!world.entities().contains(state.builder))
             {
                 state.reset();
                 continue;
@@ -84,8 +85,8 @@ void BuildingPlacementSystem::apply(
             state.phase = BuildingPlacementPhase::Positioning;
             state.archetype = choose->archetype;
             state.worldPosition = snapToPlacementGrid(
-                builder->transform().position);
-            state.level = builder->level().current;
+                world.components().getTransform(state.builder)->position);
+            state.level = world.components().getLevel(state.builder)->current;
             state.placementValid = m_validator.isPlacementValid(
                 world,
                 buildingEntityKind(*state.archetype),

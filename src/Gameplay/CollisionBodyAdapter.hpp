@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Physics/CollisionBody.hpp"
+#include "../World/ComponentRegistry.hpp"
 #include "../World/EntityRegistry.hpp"
 
 #include <vector>
@@ -9,12 +10,14 @@ namespace Gameplay::CollisionBodyAdapter
 {
 [[nodiscard]] CollisionBodyView fromEntity(
     EntityId id,
-    const BaseEntity& entity);
+    const ComponentRegistry& components);
 
 [[nodiscard]] std::vector<CollisionBodyView> fromRegistry(
-    const EntityRegistry& entities);
+    const EntityRegistry& entities,
+    const ComponentRegistry& components);
 
 void applyMovement(
     const MovementResolution& resolution,
-    BaseEntity& entity);
+    ComponentRegistry& components,
+    EntityId id);
 }

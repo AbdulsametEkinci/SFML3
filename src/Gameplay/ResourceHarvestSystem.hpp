@@ -5,6 +5,7 @@
 #include "ResourceAssignmentState.hpp"
 #include "ResourceStockpile.hpp"
 #include "../Physics/CollisionWorld.hpp"
+#include "../World/ComponentRegistry.hpp"
 #include "../World/EntityRegistry.hpp"
 
 #include <vector>
@@ -22,6 +23,7 @@ public:
     void apply(
         const IntentBuffer& intents,
         EntityRegistry& entities,
+        ComponentRegistry& components,
         CollisionWorld& collisionWorld,
         ResourceStockpile& stockpile,
         GameplayEventBuffer& outEvents,

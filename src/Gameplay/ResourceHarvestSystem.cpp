@@ -11,18 +11,20 @@
 namespace
 {
 sf::Vector2f damageDirection(
-    const BaseEntity& source,
-    const BaseEntity& target)
+    const ComponentRegistry& components,
+    EntityId source,
+    EntityId target)
 {
     const sf::Vector2f delta =
-        target.transform().position - source.transform().position;
+        components.getTransform(target)->position -
+        components.getTransform(source)->position;
     const float length = std::sqrt(
         delta.x * delta.x + delta.y * delta.y);
     if (length > 0.001f)
     {
         return delta / length;
     }
-    return source.facing().horizontal() == HorizontalFacing::Left
+    return components.getFacing(source)->horizontal() == HorizontalFacing::Left
                ? sf::Vector2f{-1.0f, 0.0f}
                : sf::Vector2f{1.0f, 0.0f};
 }
@@ -33,6 +35,7 @@ namespace Gameplay
 void ResourceHarvestSystem::apply(
     const IntentBuffer& intents,
     EntityRegistry& entities,
+    ComponentRegistry& components,
     CollisionWorld& collisionWorld,
     ResourceStockpile& stockpile,
     GameplayEventBuffer& outEvents,
@@ -49,39 +52,38 @@ void ResourceHarvestSystem::apply(
             continue;
         }
 
-        BaseEntity* workerEntity = entities.find(hit->worker);
-        BaseEntity* sourceEntity = entities.find(hit->source);
         const GatherResourceOrder* order =
-            workerEntity && workerEntity->orders()
-                ? workerEntity->orders()->get<GatherResourceOrder>()
+            components.getOrder(hit->worker)
+                ? components.getOrder(hit->worker)->get<GatherResourceOrder>()
                 : nullptr;
-        if (!workerEntity || !sourceEntity ||
-            !workerEntity->pawn() || !workerEntity->worker() ||
+        if (!entities.contains(hit->worker) ||
+            !entities.contains(hit->source) ||
+            !components.getPawn(hit->worker) ||
+            !components.getWorker(hit->worker) ||
             !order || order->source != hit->source ||
-            !sourceEntity->resourceSource() ||
-            !sourceEntity->resourceSource()->available() ||
-            !sourceEntity->health())
+            !components.getResourceSource(hit->source) ||
+            !components.getResourceSource(hit->source)->available() ||
+            !components.getHealth(hit->source))
         {
             continue;
         }
 
         const ResourceWorkStrategy* strategy =
-            resourceWorkStrategy(workerEntity->pawn()->job);
+            resourceWorkStrategy(components.getPawn(hit->worker)->job);
         if (!strategy ||
             !strategy->accepts(
-                sourceEntity->resourceSource()->kind()) ||
+                components.getResourceSource(hit->source)->kind()) ||
             !ResourceTargetQueries::attackRangeOverlaps(
                 hit->worker,
-                *workerEntity,
+                components,
                 hit->source,
-                *sourceEntity,
                 collisionWorld))
         {
             continue;
         }
 
         const float appliedDamage =
-            sourceEntity->health()->applyDamage(
+            components.getHealth(hit->source)->applyDamage(
                 strategy->damagePerHit);
         if (appliedDamage <= 0.0f)
         {
@@ -92,26 +94,26 @@ void ResourceHarvestSystem::apply(
             EntityDamagedEvent{
                 hit->worker,
                 hit->source,
-                sourceEntity->identity().kind,
+                entities.kind(hit->source),
                 appliedDamage,
-                damageDirection(*workerEntity, *sourceEntity),
+                damageDirection(components, hit->worker, hit->source),
             });
 
         stockpile.deposit(
-            sourceEntity->resourceSource()->kind(),
-            sourceEntity->resourceSource()->yieldPerHit());
-        if (!sourceEntity->health()->depleted())
+            components.getResourceSource(hit->source)->kind(),
+            components.getResourceSource(hit->source)->yieldPerHit());
+        if (!components.getHealth(hit->source)->depleted())
         {
             continue;
         }
 
-        sourceEntity->resourceSource()->deplete();
+        components.getResourceSource(hit->source)->deplete();
         outEvents.emplace_back(
             EntityDefeatedEvent{
                 hit->source,
-                sourceEntity->identity().kind,
-                sourceEntity->transform().position,
-                sourceEntity->level().current,
+                entities.kind(hit->source),
+                components.getTransform(hit->source)->position,
+                components.getLevel(hit->source)->current,
             });
 
         // Interrupt the workers reserved on this source (O(workers)) rather
@@ -120,43 +122,44 @@ void ResourceHarvestSystem::apply(
         for (const EntityId workerId :
              assignment.workersOnSource(hit->source))
         {
-            BaseEntity* workerEntity = entities.find(workerId);
             const GatherResourceOrder* order =
-                workerEntity && workerEntity->orders()
-                    ? workerEntity->orders()->get<GatherResourceOrder>()
+                components.getOrder(workerId)
+                    ? components.getOrder(workerId)->get<GatherResourceOrder>()
                     : nullptr;
-            if (!workerEntity || !workerEntity->worker() ||
+            if (!components.getWorker(workerId) ||
                 !order || order->source != hit->source)
             {
                 continue;
             }
             resetWorkerOrderState(
-                *workerEntity,
+                workerId,
+                components,
                 WorkerNavigationReset::ClearAll);
             outInterrupted.push_back(workerId);
         }
         assignment.releaseSource(hit->source);
 
-        if (sourceEntity->resourceSource()->depletionPolicy() ==
+        if (components.getResourceSource(hit->source)->depletionPolicy() ==
             ResourceDepletionPolicy::RemoveEntity)
         {
             pendingRemovals.push_back(hit->source);
             continue;
         }
 
-        sourceEntity->collision().ellipse =
-            sourceEntity->resourceSource()->depletedCollider();
-        sourceEntity->collision().tileMask.reset();
+        components.getCollision(hit->source)->ellipse =
+            components.getResourceSource(hit->source)->depletedCollider();
+        components.getCollision(hit->source)->tileMask.reset();
         collisionWorld.updateBody(
             CollisionBodyAdapter::fromEntity(
                 hit->source,
-                *sourceEntity));
+                components));
     }
 
     for (const EntityId entity : pendingRemovals)
     {
         collisionWorld.removeBody(entity);
         (void)entities.remove(entity);
+        components.remove(entity);
     }
 }
 }

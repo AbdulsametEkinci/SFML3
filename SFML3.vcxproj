@@ -189,7 +189,6 @@
     <ClCompile Include="src\Entity\ActionComponent.cpp" />
     <ClCompile Include="src\Entity\AnimationPlayback.cpp" />
     <ClCompile Include="src\Entity\AttackComponent.cpp" />
-    <ClCompile Include="src\Entity\BaseEntity.cpp" />
     <ClCompile Include="src\Entity\EntityFactory.cpp" />
     <ClCompile Include="src\Entity\FacingComponent.cpp" />
     <ClCompile Include="src\Entity\KnockbackComponent.cpp" />
@@ -251,6 +250,7 @@
     <ClCompile Include="src\UI\WorldUiInteraction.cpp" />
     <ClCompile Include="src\Utility\SimpleJson.cpp" />
     <ClCompile Include="src\Validation\GameplayValidation.cpp" />
+    <ClCompile Include="src\World\ComponentRegistry.cpp" />
     <ClCompile Include="src\World\EntityRegistry.cpp" />
     <ClCompile Include="src\World\GameWorld.cpp" />
     <ClCompile Include="src\World\TerrainCollisionMap.cpp" />
@@ -307,7 +307,6 @@
     <ClInclude Include="src\Entity\AnimationPlayback.hpp" />
     <ClInclude Include="src\Entity\AttackComponent.hpp" />
     <ClInclude Include="src\Entity\AreaOrientationPolicy.hpp" />
-    <ClInclude Include="src\Entity\BaseEntity.hpp" />
     <ClInclude Include="src\Entity\BuildingArchetype.hpp" />
     <ClInclude Include="src\Entity\BuildingComponent.hpp" />
     <ClInclude Include="src\Entity\CollisionComponent.hpp" />
@@ -408,6 +407,7 @@
     <ClInclude Include="src\World\EntityId.hpp" />
     <ClInclude Include="src\World\RampId.hpp" />
     <ClInclude Include="src\World\WorldGeometry.hpp" />
+    <ClInclude Include="src\World\ComponentRegistry.hpp" />
     <ClInclude Include="src\World\EntityRegistry.hpp" />
     <ClInclude Include="src\World\GameWorld.hpp" />
     <ClInclude Include="src\World\TerrainCollisionMap.hpp" />

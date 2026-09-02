@@ -24,61 +24,78 @@ std::optional<InteractionArea> makeInteractionArea(
 }
 
 void applyProfile(
-    BaseEntity& entity,
-    const EntityAssemblyProfile& profile)
+    EntityId id,
+    const EntityAssemblyProfile& profile,
+    ComponentRegistry& registry)
 {
     if (profile.movementSpeed)
     {
-        entity.motion().emplace(*profile.movementSpeed);
+        registry.setMotion(id, MotionComponent{*profile.movementSpeed});
     }
     if (profile.attack)
     {
-        entity.attack() = AttackComponent{*profile.attack};
+        AttackComponent value;
+        value.profile = *profile.attack;
+        registry.setAttack(id, value);
     }
     if (profile.health)
     {
-        entity.health().emplace(profile.health->maximum);
+        registry.setHealth(id, HealthComponent{profile.health->maximum});
     }
     if (profile.building)
     {
-        entity.building().emplace(*profile.building);
+        registry.setBuilding(id, BuildingComponent{*profile.building});
     }
     if (profile.pawn)
     {
-        entity.pawn().emplace();
+        registry.setPawn(id, PawnComponent{});
     }
     if (profile.resourceSource)
     {
-        entity.resourceSource().emplace(*profile.resourceSource);
+        registry.setResourceSource(
+            id, ResourceSourceComponent{*profile.resourceSource});
     }
     if (profile.worker)
     {
-        entity.worker().emplace();
+        registry.setWorker(id, WorkerComponent{});
     }
     if (profile.navigationAgent)
     {
-        entity.navigationAgent().emplace();
+        registry.setNavigationAgent(id, NavigationAgentComponent{});
     }
     if (profile.agentOrders)
     {
-        entity.orders().emplace();
+        registry.setOrder(id, OrderComponent{});
     }
 }
 }
 
-std::unique_ptr<BaseEntity> EntityFactory::createEntity(
+bool EntityFactory::createEntity(
+    EntityId id,
     const EntitySpawn& spawn,
-    const EntityAssemblyProfile& profile)
+    const EntityAssemblyProfile& profile,
+    ComponentRegistry& registry)
 {
     if (spawn.kind != profile.kind)
     {
-        return nullptr;
+        return false;
     }
 
-    auto entity = std::make_unique<BaseEntity>(spawn.kind);
-    entity->transform().position = spawn.position;
-    entity->level().current = spawn.currentLevel;
-    applyProfile(*entity, profile);
+    TransformComponent transform;
+    transform.position = spawn.position;
+    registry.setTransform(id, transform);
+
+    LevelComponent level;
+    level.current = spawn.currentLevel;
+    registry.setLevel(id, level);
+
+    registry.setCollision(id, CollisionComponent{});
+    registry.setAction(id, ActionComponent{});
+    registry.setRampTraversal(id, RampTraversalComponent{});
+    registry.setFacing(id, FacingComponent{});
+    registry.setAnimation(id, Animation::Playback{});
+
+    applyProfile(id, profile, registry);
 
     if (!spawn.collisionCells.empty())
     {
@@ -88,19 +105,30 @@ std::unique_ptr<BaseEntity> EntityFactory::createEntity(
         {
             collider.cells.push_back({cell.localPosition, cell.size});
         }
-        entity->collision().tileMask = std::move(collider);
+        CollisionComponent collision;
+        collision.tileMask = std::move(collider);
+        registry.setCollision(id, std::move(collision));
     }
     else if (profile.defaultEllipse)
     {
-        entity->collision().ellipse = *profile.defaultEllipse;
+        CollisionComponent collision;
+        collision.ellipse = *profile.defaultEllipse;
+        registry.setCollision(id, std::move(collision));
     }
 
-    entity->interaction() = makeInteractionArea(
-        spawn.interactionCells,
-        profile.interactionAreaOrientation);
-    entity->attackRange() =
-        makeInteractionArea(
-            spawn.attackRangeCells,
-            profile.attackRangeOrientation);
-    return entity;
+    if (std::optional<InteractionArea> area =
+            makeInteractionArea(
+                spawn.interactionCells,
+                profile.interactionAreaOrientation))
+    {
+        registry.setInteraction(id, std::move(*area));
+    }
+    if (std::optional<InteractionArea> area =
+            makeInteractionArea(
+                spawn.attackRangeCells,
+                profile.attackRangeOrientation))
+    {
+        registry.setAttackRange(id, std::move(*area));
+    }
+    return true;
 }

@@ -3,95 +3,87 @@
 #include <algorithm>
 #include <utility>
 
-EntityId EntityRegistry::add(
-    EntityId id,
-    std::unique_ptr<BaseEntity> entity)
+EntityId EntityRegistry::add(EntityKind kind)
 {
-    if (!id || !entity || find(id))
-    {
-        return {};
-    }
-
-    m_records.push_back({id, std::move(entity)});
-    m_idIndex[id.value] = m_records.size() - 1;
-    m_nextEntityId = std::max(m_nextEntityId, id.value + 1);
-    return id;
-}
-
-EntityId EntityRegistry::add(std::unique_ptr<BaseEntity> entity)
-{
-    if (!entity)
-    {
-        return {};
-    }
-
-    while (find(EntityId{m_nextEntityId}))
+    while (m_kindById.count(m_nextEntityId) != 0)
     {
         ++m_nextEntityId;
     }
     const EntityId id{m_nextEntityId++};
-    m_records.push_back({id, std::move(entity)});
-    m_idIndex[id.value] = m_records.size() - 1;
+    m_order.push_back(id);
+    m_kindById[id.value] = kind;
+    return id;
+}
+
+EntityId EntityRegistry::add(EntityId id, EntityKind kind)
+{
+    if (!id || contains(id))
+    {
+        return {};
+    }
+    m_order.push_back(id);
+    m_kindById[id.value] = kind;
+    m_nextEntityId = std::max(m_nextEntityId, id.value + 1);
     return id;
 }
 
 bool EntityRegistry::remove(EntityId id)
 {
-    auto indexIt = m_idIndex.find(id.value);
-    if (indexIt == m_idIndex.end())
+    const auto it = m_kindById.find(id.value);
+    if (it == m_kindById.end())
     {
         return false;
     }
+    m_kindById.erase(it);
 
-    std::size_t removeIdx = indexIt->second;
-    auto& lastRecord = m_records.back();
-    m_records[removeIdx] = std::move(lastRecord);
-    m_idIndex[lastRecord.id.value] = removeIdx;
-    m_records.pop_back();
-    m_idIndex.erase(indexIt);
+    const auto orderIt = std::find(
+        m_order.begin(),
+        m_order.end(),
+        id);
+    if (orderIt != m_order.end())
+    {
+        m_order.erase(orderIt);
+    }
     return true;
 }
 
 void EntityRegistry::clear()
 {
-    m_records.clear();
+    m_order.clear();
+    m_kindById.clear();
     m_nextEntityId = 1;
 }
 
-const std::vector<EntityRegistry::Record>& EntityRegistry::records() const
+bool EntityRegistry::contains(EntityId id) const
 {
-    return m_records;
+    return id && m_kindById.count(id.value) != 0;
 }
 
-std::vector<EntityRegistry::Record>& EntityRegistry::records()
+EntityKind EntityRegistry::kind(EntityId id) const
 {
-    return m_records;
+    const auto it = m_kindById.find(id.value);
+    return it != m_kindById.end() ? it->second : EntityKind::Unknown;
 }
 
-BaseEntity* EntityRegistry::find(EntityId id)
+std::size_t EntityRegistry::size() const
 {
-    auto it = m_idIndex.find(id.value);
-    if (it == m_idIndex.end())
-        return nullptr;
-    return m_records[it->second].entity.get();
+    return m_order.size();
 }
 
-const BaseEntity* EntityRegistry::find(EntityId id) const
+const std::vector<EntityId>& EntityRegistry::ids() const
 {
-    auto it = m_idIndex.find(id.value);
-    if (it == m_idIndex.end())
-        return nullptr;
-    return m_records[it->second].entity.get();
+    return m_order;
 }
 
 EntityId EntityRegistry::findFirstId(EntityKind kind) const
 {
     const auto found = std::find_if(
-        m_records.begin(),
-        m_records.end(),
-        [kind](const Record& record)
+        m_kindById.begin(),
+        m_kindById.end(),
+        [kind](const auto& entry)
         {
-            return record.entity && record.entity->identity().kind == kind;
+            return entry.second == kind;
         });
-    return found != m_records.end() ? found->id : EntityId{};
+    return found != m_kindById.end() ? EntityId{found->first}
+                                     : EntityId{};
 }

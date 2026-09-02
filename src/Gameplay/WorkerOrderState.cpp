@@ -3,18 +3,19 @@
 namespace Gameplay
 {
 void resetWorkerOrderState(
-    BaseEntity& worker,
+    EntityId workerId,
+    ComponentRegistry& components,
     WorkerNavigationReset navigationReset)
 {
-    if (worker.worker())
+    if (components.getWorker(workerId))
     {
-        worker.worker()->reset();
+        components.getWorker(workerId)->reset();
     }
-    if (worker.orders())
+    if (components.getOrder(workerId))
     {
-        worker.orders()->clear();
+        components.getOrder(workerId)->clear();
     }
-    if (!worker.navigationAgent())
+    if (!components.getNavigationAgent(workerId))
     {
         return;
     }
@@ -24,27 +25,27 @@ void resetWorkerOrderState(
     case WorkerNavigationReset::Preserve:
         break;
     case WorkerNavigationReset::ClearRoute:
-        if (worker.navigationAgent()->isRampTransitioning())
+        if (components.getNavigationAgent(workerId)->isRampTransitioning())
         {
-            worker.navigationAgent()->clearDestination();
+            components.getNavigationAgent(workerId)->clearDestination();
         }
         else
         {
-            worker.navigationAgent()->clearRoute();
+            components.getNavigationAgent(workerId)->clearRoute();
         }
         break;
     case WorkerNavigationReset::ClearAll:
-        if (worker.navigationAgent()->isRampTransitioning())
+        if (components.getNavigationAgent(workerId)->isRampTransitioning())
         {
-            worker.navigationAgent()->clearDestination();
-            worker.navigationAgent()->rejectedDestinations.clear();
-            worker.navigationAgent()->rejectedDestinationRetryRemaining =
+            components.getNavigationAgent(workerId)->clearDestination();
+            components.getNavigationAgent(workerId)->rejectedDestinations.clear();
+            components.getNavigationAgent(workerId)->rejectedDestinationRetryRemaining =
                 0.0f;
-            worker.navigationAgent()->rampCostOverrides.clear();
+            components.getNavigationAgent(workerId)->rampCostOverrides.clear();
         }
         else
         {
-            worker.navigationAgent()->clear();
+            components.getNavigationAgent(workerId)->clear();
         }
         break;
     }
