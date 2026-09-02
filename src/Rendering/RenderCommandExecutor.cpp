@@ -4,6 +4,7 @@
 #include "WorldTextureStore.hpp"
 
 #include <SFML/Graphics/RenderStates.hpp>
+#include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/StencilMode.hpp>
 #include <SFML/System/Angle.hpp>
@@ -286,8 +287,8 @@ void RenderCommandExecutor::draw(
         const auto bit = rampMaskBits.find(rampMask);
         if (bit == rampMaskBits.end())
         {
-            // Preserve the original fallback: draw only the outside pass
-            // when no stencil bit is available, avoiding a duplicate replay.
+            // Preserve a single ordinary lower-plane draw when the target
+            // cannot represent another mask; suppress the upper replay.
             if (maskMode == RampMaskMode::Outside)
             {
                 target.draw(sprite, states);
@@ -354,7 +355,10 @@ void RenderCommandExecutor::draw(
 
         for (const EntityPartCommand& part : command.entityParts)
         {
-            drawEntityPart(part, command.rampMask, command.rampMaskMode);
+            drawEntityPart(
+                part,
+                command.rampMask,
+                command.rampMaskMode);
         }
         ++commandIndex;
     }

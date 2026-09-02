@@ -65,15 +65,4 @@ const RenderRampGeometry* RenderScene::findRamp(RampId rampId) const
     return found != ramps.end() ? &*found : nullptr;
 }
 
-const OnRampTileGroup* RenderScene::findOnRampTiles(RampId rampId) const
-{
-    const auto found = std::find_if(
-        onRampTileGroups.begin(),
-        onRampTileGroups.end(),
-        [rampId](const OnRampTileGroup& group)
-        {
-            return group.rampId == rampId;
-        });
-    return found != onRampTileGroups.end() ? &*found : nullptr;
-}
 }

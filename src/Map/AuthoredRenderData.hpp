@@ -13,7 +13,6 @@ enum class AuthoredRenderLayerRole
 {
     Tiles,
     Terrain,
-    OnRamp,
     ShorelineFoam,
 };
 

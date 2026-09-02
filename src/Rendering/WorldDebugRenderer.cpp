@@ -23,8 +23,7 @@ constexpr sf::Color portalColor{80, 255, 120, 245};
 constexpr sf::Color collisionLevelBoundaryColor{190, 90, 255, 255};
 constexpr sf::Color backBarrierColor{255, 220, 55, 245};
 constexpr sf::Color frontBarrierColor{255, 80, 65, 245};
-constexpr sf::Color rampRenderMaskColor{255, 70, 185, 245};
-constexpr sf::Color protectedCellColor{255, 70, 220, 220};
+constexpr sf::Color upperLevelPromotionMaskColor{255, 70, 185, 245};
 constexpr sf::Color foamGroundEdgeColor{80, 235, 255, 235};
 constexpr sf::Color foamWallEdgeColor{255, 155, 60, 235};
 
@@ -240,28 +239,21 @@ void drawEntityCollider(
 
 void drawRamp(
     sf::RenderTarget& target,
-    const Rendering::RenderRampGeometry& ramp,
-    int gridSize)
+    const Rendering::RenderRampGeometry& ramp)
 {
-    if (ramp.renderOcclusionMask.size() >= 3)
-    {
-        sf::ConvexShape renderMask(ramp.renderOcclusionMask.size());
-        for (std::size_t index = 0;
-             index < ramp.renderOcclusionMask.size();
-             ++index)
-        {
-            renderMask.setPoint(index, ramp.renderOcclusionMask[index]);
-        }
-        renderMask.setFillColor(
-            sf::Color{
-                rampRenderMaskColor.r,
-                rampRenderMaskColor.g,
-                rampRenderMaskColor.b,
-                38});
-        renderMask.setOutlineColor(rampRenderMaskColor);
-        renderMask.setOutlineThickness(2.0f);
-        target.draw(renderMask);
-    }
+    sf::RectangleShape promotionMask(
+        ramp.upperLevelPromotionMask.size);
+    promotionMask.setPosition(
+        ramp.upperLevelPromotionMask.position);
+    promotionMask.setFillColor(
+        sf::Color{
+            upperLevelPromotionMaskColor.r,
+            upperLevelPromotionMaskColor.g,
+            upperLevelPromotionMaskColor.b,
+            38});
+    promotionMask.setOutlineColor(upperLevelPromotionMaskColor);
+    promotionMask.setOutlineThickness(2.0f);
+    target.draw(promotionMask);
 
     sf::ConvexShape corridor(4);
     corridor.setPoint(0, ramp.upperSide.start);
@@ -288,25 +280,6 @@ void drawRamp(
             0.5f,
         collisionLevelBoundaryColor);
 
-    for (const GridCell cell : ramp.protectedUpperCells)
-    {
-        sf::RectangleShape marker(
-            {static_cast<float>(gridSize), static_cast<float>(gridSize)});
-        marker.setPosition(
-            {
-                static_cast<float>(cell.x * gridSize),
-                static_cast<float>(cell.y * gridSize),
-            });
-        marker.setFillColor(
-            sf::Color{
-                protectedCellColor.r,
-                protectedCellColor.g,
-                protectedCellColor.b,
-                35});
-        marker.setOutlineColor(protectedCellColor);
-        marker.setOutlineThickness(2.0f);
-        target.draw(marker);
-    }
 }
 
 void drawFoamEdge(
@@ -381,7 +354,7 @@ void WorldDebugRenderer::draw(
 
     for (const RenderRampGeometry& ramp : scene.ramps)
     {
-        drawRamp(target, ramp, map.gridSize);
+        drawRamp(target, ramp);
     }
 
     for (const Presentation::DebugEntityState& actor : snapshot.entities)

@@ -23,7 +23,7 @@ void WorldRenderer::draw(
 {
     const RenderQueue queue = RenderQueueBuilder{}.build(m_scene, snapshot);
     const RampMaskBits rampMaskBits =
-        m_rampStencilPass.prepare(target, queue, m_scene);
+        m_rampStencilPass.prepare(target, queue);
     m_commandExecutor.draw(
         target,
         queue,

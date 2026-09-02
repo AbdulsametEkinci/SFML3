@@ -3,18 +3,15 @@
 #include "RenderQueue.hpp"
 
 #include <map>
+#include <optional>
 #include <vector>
 
 namespace Rendering
 {
-enum class RampRenderBand
+struct RampMaskLocalSort
 {
-    BehindRiders,
-    Riders,
-    BeforeOverlay,
-    OverlayPlane,
-    AfterOverlay,
-    Foreground
+    RampId rampId;
+    float entityPivotY = 0.0f;
 };
 
 struct PlannedEntityRenderItem
@@ -23,18 +20,10 @@ struct PlannedEntityRenderItem
     float sortY = 0.0f;
     std::size_t stableOrder = 0;
     std::vector<EntityPartCommand> parts;
-    EntityId owner;
-    sf::Vector2f ownerPosition;
-    int ownerLevel = 0;
     EntityKind entityKind = EntityKind::Unknown;
-    const RenderRampGeometry* activeRamp = nullptr;
     const RenderRampGeometry* rampMask = nullptr;
     RampMaskMode rampMaskMode = RampMaskMode::None;
-    bool rampMaskEligible = true;
-    sf::FloatRect orderingBounds;
-    const RenderRampGeometry* rampOrderGroup = nullptr;
-    RampRenderBand rampRenderBand =
-        RampRenderBand::BehindRiders;
+    std::optional<RampMaskLocalSort> rampMaskLocalSort;
 };
 
 using WallAttachmentMap = std::map<

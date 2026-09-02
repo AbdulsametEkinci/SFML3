@@ -7,7 +7,6 @@
 #include <cmath>
 #include <iostream>
 #include <map>
-#include <queue>
 #include <set>
 #include <string>
 #include <utility>
@@ -409,31 +408,6 @@ AuthoredRampDto makeRampGeometry(
         toWorld({size.x, size.y}),
     };
 
-    // The render mask is a 2x2-grid square centered vertically on the Ramp
-    // pivot with the forward-bottom corner cut away. Entity pixels inside
-    // this polygon can later be replayed in the Ramp's upper render plane.
-    // Keep the mask in world space so rendering and F3 share one geometry.
-    const float maskUnit = middleY;
-    const sf::Vector2f maskOffset =
-        direction == RampDirection::Left
-            ? sf::Vector2f{maskUnit, 0.0f}
-            : sf::Vector2f{};
-    const auto maskPoint =
-        [position, direction, maskOffset](sf::Vector2f local)
-    {
-        if (direction == RampDirection::Left)
-        {
-            local.x = -local.x;
-        }
-        return position + maskOffset + local;
-    };
-    result.renderOcclusionMask = {
-        maskPoint({-maskUnit, -maskUnit}),
-        maskPoint({maskUnit, -maskUnit}),
-        maskPoint({maskUnit, 0.0f}),
-        maskPoint({0.0f, maskUnit}),
-        maskPoint({-maskUnit, maskUnit}),
-    };
     return result;
 }
 
@@ -722,8 +696,6 @@ bool parseAuthoredRenderData(
         AuthoredRenderLayerDto authoredLayer;
         authoredLayer.role = terrainLayer
                                  ? AuthoredRenderLayerRole::Terrain
-                             : identifier == "OnRampP1"
-                                 ? AuthoredRenderLayerRole::OnRamp
                              : identifier == "Foam"
                                  ? AuthoredRenderLayerRole::ShorelineFoam
                                  : AuthoredRenderLayerRole::Tiles;
@@ -841,110 +813,6 @@ bool parseAuthoredRenderData(
     }
 
     return true;
-}
-
-void assignOnRampProtectedCells(
-    const SimpleJson::Value& root,
-    const MapRuntime& map,
-    std::vector<AuthoredRampDto>& ramps)
-{
-    if (root.get("levels").asArray().empty() || map.gridSize <= 0)
-    {
-        return;
-    }
-
-    const SimpleJson::Value& level = root.get("levels").asArray().front();
-    const sf::Vector2f levelOffset{
-        static_cast<float>(level.get("worldX").asInt(0)),
-        static_cast<float>(level.get("worldY").asInt(0)),
-    };
-    std::vector<GridCell> authoredCells;
-    for (const SimpleJson::Value& layer :
-         level.get("layerInstances").asArray())
-    {
-        if (layer.get("__identifier").asStringOr("") != "OnRampP1")
-        {
-            continue;
-        }
-
-        const sf::Vector2f layerOffset = levelOffset + sf::Vector2f{
-            static_cast<float>(layer.get("__pxTotalOffsetX").asInt(0)),
-            static_cast<float>(layer.get("__pxTotalOffsetY").asInt(0)),
-        };
-        const auto appendCell = [&](const SimpleJson::Value& tile)
-        {
-            const sf::Vector2f world =
-                layerOffset + arrayVector2f(tile.get("px"));
-            const GridCell cell{
-                static_cast<int>(std::floor(world.x / map.gridSize)),
-                static_cast<int>(std::floor(world.y / map.gridSize)),
-            };
-            if (std::find(
-                    authoredCells.begin(),
-                    authoredCells.end(),
-                    cell) == authoredCells.end())
-            {
-                authoredCells.push_back(cell);
-            }
-        };
-        for (const SimpleJson::Value& tile :
-             layer.get("autoLayerTiles").asArray())
-        {
-            appendCell(tile);
-        }
-        for (const SimpleJson::Value& tile :
-             layer.get("gridTiles").asArray())
-        {
-            appendCell(tile);
-        }
-    }
-
-    const auto adjacent = [](GridCell lhs, GridCell rhs)
-    {
-        return std::abs(lhs.x - rhs.x) + std::abs(lhs.y - rhs.y) == 1;
-    };
-    for (AuthoredRampDto& ramp : ramps)
-    {
-        const sf::Vector2f entrance =
-            rampLowerPortalInteriorPoint(ramp);
-        const GridCell seed{
-            static_cast<int>(std::floor(entrance.x / map.gridSize)),
-            static_cast<int>(std::floor(entrance.y / map.gridSize)),
-        };
-        const auto seedFound = std::find(
-            authoredCells.begin(),
-            authoredCells.end(),
-            seed);
-        if (seedFound == authoredCells.end())
-        {
-            continue;
-        }
-
-        std::vector<bool> visited(authoredCells.size(), false);
-        std::queue<std::size_t> pending;
-        const std::size_t seedIndex = static_cast<std::size_t>(
-            std::distance(authoredCells.begin(), seedFound));
-        pending.push(seedIndex);
-        visited[seedIndex] = true;
-        while (!pending.empty())
-        {
-            const std::size_t current = pending.front();
-            pending.pop();
-            ramp.protectedUpperCells.push_back(authoredCells[current]);
-
-            for (std::size_t candidate = 0;
-                 candidate < authoredCells.size();
-                 ++candidate)
-            {
-                if (!visited[candidate] &&
-                    adjacent(authoredCells[current], authoredCells[candidate]))
-                {
-                    visited[candidate] = true;
-                    pending.push(candidate);
-                }
-            }
-        }
-    }
 }
 
 bool parseEntitySpawns(
@@ -1148,8 +1016,6 @@ bool LdtkWorldLoader::build(
     {
         return false;
     }
-
-    assignOnRampProtectedCells(root, outMap, outWorld.ramps);
 
     return true;
 }

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace
 {
@@ -49,26 +50,6 @@ Rendering::EntityPartCommand makeEntityPart(
     };
 }
 
-sf::FloatRect orderingBounds(
-    sf::Vector2f position,
-    sf::IntRect sourceRect,
-    sf::Vector2f scale)
-{
-    const sf::Vector2f opposite{
-        position.x + static_cast<float>(sourceRect.size.x) * scale.x,
-        position.y + static_cast<float>(sourceRect.size.y) * scale.y,
-    };
-    const sf::Vector2f topLeft{
-        std::min(position.x, opposite.x),
-        std::min(position.y, opposite.y),
-    };
-    const sf::Vector2f bottomRight{
-        std::max(position.x, opposite.x),
-        std::max(position.y, opposite.y),
-    };
-    return {topLeft, bottomRight - topLeft};
-}
-
 sf::Color entityColor(
     const Presentation::RenderEntityState& entity)
 {
@@ -83,7 +64,7 @@ sf::Color entityColor(
     };
 }
 
-const Rendering::RenderRampGeometry* findActiveRamp(
+const Rendering::RenderRampGeometry* activeRenderRamp(
     const Rendering::RenderScene& scene,
     const Presentation::RenderEntityState& entity)
 {
@@ -92,8 +73,118 @@ const Rendering::RenderRampGeometry* findActiveRamp(
         return nullptr;
     }
 
-    // Ramp geometry exists independently of optional OnRampP1 overlay tiles.
     return scene.findRamp(*entity.activeRampId);
+}
+
+struct PreparedEntityPart
+{
+    int level = 0;
+    float sortY = 0.0f;
+    std::size_t stableOrder = 0;
+    Rendering::EntityPartCommand part;
+};
+
+sf::FloatRect entityPartsBounds(
+    const std::vector<PreparedEntityPart>& parts,
+    bool& valid)
+{
+    valid = false;
+    sf::Vector2f minimum;
+    sf::Vector2f maximum;
+    for (const PreparedEntityPart& prepared : parts)
+    {
+        const Rendering::EntityPartCommand& part = prepared.part;
+        const sf::Vector2f opposite =
+            part.position +
+            sf::Vector2f{
+                static_cast<float>(part.sourceRect.size.x) * part.scale.x,
+                static_cast<float>(part.sourceRect.size.y) * part.scale.y,
+            };
+        const sf::Vector2f partMinimum{
+            std::min(part.position.x, opposite.x),
+            std::min(part.position.y, opposite.y),
+        };
+        const sf::Vector2f partMaximum{
+            std::max(part.position.x, opposite.x),
+            std::max(part.position.y, opposite.y),
+        };
+        if (!valid)
+        {
+            minimum = partMinimum;
+            maximum = partMaximum;
+            valid = true;
+            continue;
+        }
+        minimum.x = std::min(minimum.x, partMinimum.x);
+        minimum.y = std::min(minimum.y, partMinimum.y);
+        maximum.x = std::max(maximum.x, partMaximum.x);
+        maximum.y = std::max(maximum.y, partMaximum.y);
+    }
+    return valid ? sf::FloatRect{minimum, maximum - minimum}
+                 : sf::FloatRect{};
+}
+
+bool entityIntersectsPromotionMask(
+    const sf::FloatRect& entityBounds,
+    bool hasEntityBounds,
+    const sf::FloatRect& mask)
+{
+    return hasEntityBounds && mask.size.x > 0.0f && mask.size.y > 0.0f &&
+           entityBounds.findIntersection(mask).has_value();
+}
+
+const Rendering::RenderRampGeometry* findPromotionRamp(
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderEntityState& actor,
+    const Rendering::RenderRampGeometry* activeRamp,
+    int baseLevel,
+    const sf::FloatRect& entityBounds,
+    bool hasEntityBounds)
+{
+    if (isRampKind(actor.kind))
+    {
+        return nullptr;
+    }
+
+    if (activeRamp)
+    {
+        if (baseLevel == activeRamp->lowerLevel &&
+            entityIntersectsPromotionMask(
+                entityBounds,
+                hasEntityBounds,
+                activeRamp->upperLevelPromotionMask))
+        {
+            return activeRamp;
+        }
+    }
+
+    const Rendering::RenderRampGeometry* best = nullptr;
+    float bestDistanceSquared = 0.0f;
+    for (const Rendering::RenderRampGeometry& ramp : scene.ramps)
+    {
+        // Screen Y grows downward. Only lower-plane entities whose pivot is
+        // below the Ramp pivot may contribute pixels to this mask.
+        if (baseLevel != ramp.lowerLevel ||
+            actor.position.y <= ramp.renderPivot.y ||
+            !entityIntersectsPromotionMask(
+                entityBounds,
+                hasEntityBounds,
+                ramp.upperLevelPromotionMask))
+        {
+            continue;
+        }
+
+        const sf::Vector2f distance =
+            actor.position - ramp.renderPivot;
+        const float distanceSquared =
+            distance.x * distance.x + distance.y * distance.y;
+        if (!best || distanceSquared < bestDistanceSquared)
+        {
+            best = &ramp;
+            bestDistanceSquared = distanceSquared;
+        }
+    }
+    return best;
 }
 
 void appendStandardEntityItems(
@@ -126,72 +217,20 @@ void appendStandardEntityItems(
                 *visual,
                 actor.animation);
 
-        const sf::Vector2f scale{
-            visual->displaySize.x /
-                static_cast<float>(visual->sourceRect.size.x),
-            visual->displaySize.y /
-                static_cast<float>(visual->sourceRect.size.y),
-        };
-        const sf::Vector2f pivotPixels{
-            std::round(visual->pivot.x * visual->displaySize.x),
-            std::round(visual->pivot.y * visual->displaySize.y),
-        };
-        const sf::Vector2f topLeft =
-            actor.position - pivotPixels;
         const sf::Color color = entityColor(actor);
-
-        const std::optional<RampId>& activeRampId =
-            actor.activeRampId;
         const Rendering::RenderRampGeometry* activeRamp =
-            findActiveRamp(scene, actor);
-        if (activeRampId)
-        {
-            const int rampRenderLevel =
-                activeRamp
-                    ? activeRamp->lowerLevel + 1
-                    : actor.level;
-            std::vector<Rendering::EntityPartCommand> riderParts;
-            riderParts.push_back(
-                makeEntityPart(
-                    frame.tilesetUid,
-                    frame.sourceRect,
-                    topLeft,
-                    scale,
-                    frame.flipHorizontally,
-                    color,
-                    actor.position,
-                    actor.visualTransform));
-
-            // Keep the rider on the Ramp's upper render plane and fixed
-            // depth anchor until traversal ends. OnRampP1 is a separate,
-            // Ramp-owned overlay so unrelated entities retain their own
-            // partition ordering.
-            Rendering::PlannedEntityRenderItem riderItem{
-                rampRenderLevel,
-                activeRamp
-                    ? activeRamp->renderPivot.y
-                    : actor.position.y,
-                visual->stableOrder * 2,
-                std::move(riderParts),
-                actor.id,
-                actor.position,
-                actor.level,
-                visual->kind,
-                activeRamp,
-            };
-            riderItem.orderingBounds = orderingBounds(
-                topLeft,
-                frame.sourceRect,
-                scale);
-            plan.entityItems.push_back(std::move(riderItem));
-            continue;
-        }
+            activeRenderRamp(scene, actor);
+        const int baseLevel = activeRamp
+                                  ? activeRamp->lowerLevel
+                                  : actor.level;
 
         const std::vector<Rendering::SpriteSlice> slices =
             Rendering::EntitySpriteSlicer{}.slice(
                 *visual,
                 frame.sourceRect,
                 actor.position);
+        std::vector<PreparedEntityPart> preparedParts;
+        preparedParts.reserve(slices.size());
         for (const Rendering::SpriteSlice& slice : slices)
         {
             const Presentation::VisualTransform visualTransform =
@@ -200,12 +239,13 @@ void appendStandardEntityItems(
                             InheritEntityTransform
                     ? actor.visualTransform
                     : Presentation::VisualTransform{};
-            Rendering::PlannedEntityRenderItem sliceItem{
-                actor.level + slice.levelDelta,
-                slice.sortY,
-                visual->stableOrder * 2 +
-                    slice.stableOrderOffset,
+            const int sliceLevel = baseLevel + slice.levelDelta;
+            preparedParts.push_back(
                 {
+                    sliceLevel,
+                    slice.sortY,
+                    visual->stableOrder * 2 +
+                        slice.stableOrderOffset,
                     makeEntityPart(
                         frame.tilesetUid,
                         slice.sourceRect,
@@ -215,17 +255,72 @@ void appendStandardEntityItems(
                         color,
                         actor.position,
                         visualTransform),
-                },
-                actor.id,
-                actor.position,
-                actor.level,
+                });
+        }
+
+        bool hasEntityBounds = false;
+        const sf::FloatRect entityBounds =
+            entityPartsBounds(preparedParts, hasEntityBounds);
+        const Rendering::RenderRampGeometry* promotionRamp =
+            findPromotionRamp(
+                scene,
+                actor,
+                activeRamp,
+                baseLevel,
+                entityBounds,
+                hasEntityBounds);
+        if (promotionRamp)
+        {
+            const float maskPivotY =
+                promotionRamp->upperLevelPromotionMask.position.y +
+                promotionRamp->upperLevelPromotionMask.size.y;
+            for (PreparedEntityPart& prepared : preparedParts)
+            {
+                // Preserve the partition's ordinary level and pivot order.
+                // Stencil clipping removes only the pixels inside the mask.
+                Rendering::PlannedEntityRenderItem outsideItem{
+                    prepared.level,
+                    prepared.sortY,
+                    prepared.stableOrder,
+                    {prepared.part},
+                    visual->kind,
+                };
+                outsideItem.rampMask = promotionRamp;
+                outsideItem.rampMaskMode =
+                    Rendering::RampMaskMode::Outside;
+                plan.entityItems.push_back(std::move(outsideItem));
+
+                // Replay only this part's masked pixels on the destination
+                // level. No other portion of the entity changes depth.
+                Rendering::PlannedEntityRenderItem insideItem{
+                    promotionRamp->lowerLevel + 1,
+                    maskPivotY,
+                    prepared.stableOrder,
+                    {std::move(prepared.part)},
+                    visual->kind,
+                };
+                insideItem.rampMask = promotionRamp;
+                insideItem.rampMaskMode =
+                    Rendering::RampMaskMode::Inside;
+                insideItem.rampMaskLocalSort =
+                    Rendering::RampMaskLocalSort{
+                        promotionRamp->id,
+                        actor.position.y,
+                    };
+                plan.entityItems.push_back(std::move(insideItem));
+            }
+            continue;
+        }
+
+        for (PreparedEntityPart& prepared : preparedParts)
+        {
+            Rendering::PlannedEntityRenderItem sliceItem{
+                prepared.level,
+                prepared.sortY,
+                prepared.stableOrder,
+                {std::move(prepared.part)},
                 visual->kind,
-                nullptr,
             };
-            sliceItem.orderingBounds = orderingBounds(
-                slice.position,
-                slice.sourceRect,
-                slice.scale);
             plan.entityItems.push_back(std::move(sliceItem));
         }
     }
@@ -261,13 +356,8 @@ void appendRampItems(
             ramp->sortY,
             ramp->stableOrder,
             ramp->bodyParts,
-            actor.id,
-            actor.position,
-            actor.level,
             visual->kind,
-            nullptr,
         };
-        rampItem.rampMaskEligible = false;
         plan.entityItems.push_back(std::move(rampItem));
         if (ramp->upperWall && ramp->upperWallPart)
         {

@@ -19,119 +19,77 @@ struct BoundaryItem
     std::size_t stableOrder = 0;
     const Rendering::TerrainTileVisual* wall = nullptr;
     std::vector<Rendering::EntityPartCommand> parts;
-    EntityId owner;
-    sf::Vector2f ownerPosition;
     EntityKind entityKind = EntityKind::Unknown;
     const Rendering::RenderRampGeometry* rampMask = nullptr;
     Rendering::RampMaskMode rampMaskMode =
         Rendering::RampMaskMode::None;
-    const Rendering::RenderRampGeometry* rampOrderGroup = nullptr;
-    Rendering::RampRenderBand rampRenderBand =
-        Rendering::RampRenderBand::BehindRiders;
+    std::optional<Rendering::RampMaskLocalSort> rampMaskLocalSort;
 };
 
-struct RampOrderSlots
+void orderMaskedReplaysWithinRamp(
+    std::vector<BoundaryItem>& boundary)
 {
-    const Rendering::RenderRampGeometry* ramp = nullptr;
-    bool hasRider = false;
-    std::vector<std::size_t> slots;
-};
-
-bool normalEntityLess(const BoundaryItem& lhs, const BoundaryItem& rhs)
-{
-    if (lhs.sortY != rhs.sortY)
+    struct RampGroup
     {
-        return lhs.sortY < rhs.sortY;
-    }
-    return lhs.stableOrder < rhs.stableOrder;
-}
+        RampId rampId;
+        std::vector<std::size_t> slots;
+    };
 
-RampOrderSlots* findSlots(
-    std::vector<RampOrderSlots>& groups,
-    const Rendering::RenderRampGeometry* ramp)
-{
-    const auto found = std::find_if(
-        groups.begin(),
-        groups.end(),
-        [ramp](const RampOrderSlots& group)
-        {
-            return group.ramp == ramp;
-        });
-    return found != groups.end() ? &*found : nullptr;
-}
-
-void applyPreparedRampOrder(std::vector<BoundaryItem>& boundary)
-{
-    // RampRenderPlanner owns membership and depth policy. This pass only
-    // applies its typed order bands to disjoint slots in the normal boundary.
-    std::vector<RampOrderSlots> groups;
+    std::vector<RampGroup> groups;
     for (std::size_t index = 0; index < boundary.size(); ++index)
     {
         const BoundaryItem& item = boundary[index];
-        if (!item.rampOrderGroup)
+        if (!item.rampMaskLocalSort)
         {
             continue;
         }
 
-        RampOrderSlots* group = findSlots(
-            groups,
-            item.rampOrderGroup);
-        if (!group)
+        const RampId rampId = item.rampMaskLocalSort->rampId;
+        const auto group = std::find_if(
+            groups.begin(),
+            groups.end(),
+            [rampId](const RampGroup& candidate)
+            {
+                return candidate.rampId == rampId;
+            });
+        if (group != groups.end())
         {
-            groups.push_back({item.rampOrderGroup});
-            group = &groups.back();
+            group->slots.push_back(index);
         }
-        group->slots.push_back(index);
-        group->hasRider = group->hasRider ||
-            item.rampRenderBand == Rendering::RampRenderBand::Riders;
+        else
+        {
+            groups.push_back({rampId, {index}});
+        }
     }
 
-    std::stable_sort(
-        groups.begin(),
-        groups.end(),
-        [](const RampOrderSlots& lhs, const RampOrderSlots& rhs)
-        {
-            return lhs.ramp->id.value < rhs.ramp->id.value;
-        });
-
-    for (RampOrderSlots& group : groups)
+    for (const RampGroup& group : groups)
     {
-        if (!group.hasRider)
-        {
-            continue;
-        }
-
-        std::sort(group.slots.begin(), group.slots.end());
-        std::vector<BoundaryItem> ordered;
-        ordered.reserve(group.slots.size());
+        std::vector<BoundaryItem> items;
+        items.reserve(group.slots.size());
         for (const std::size_t slot : group.slots)
         {
-            ordered.push_back(boundary[slot]);
+            items.push_back(std::move(boundary[slot]));
         }
 
         std::stable_sort(
-            ordered.begin(),
-            ordered.end(),
+            items.begin(),
+            items.end(),
             [](const BoundaryItem& lhs, const BoundaryItem& rhs)
             {
-                if (lhs.rampRenderBand != rhs.rampRenderBand)
+                const float lhsPivotY =
+                    lhs.rampMaskLocalSort->entityPivotY;
+                const float rhsPivotY =
+                    rhs.rampMaskLocalSort->entityPivotY;
+                if (lhsPivotY != rhsPivotY)
                 {
-                    return lhs.rampRenderBand < rhs.rampRenderBand;
+                    return lhsPivotY < rhsPivotY;
                 }
-                if (lhs.rampRenderBand ==
-                        Rendering::RampRenderBand::Riders &&
-                    lhs.ownerPosition.y != rhs.ownerPosition.y)
-                {
-                    return lhs.ownerPosition.y < rhs.ownerPosition.y;
-                }
-                return normalEntityLess(lhs, rhs);
+                return lhs.stableOrder < rhs.stableOrder;
             });
 
-        for (std::size_t index = 0;
-             index < group.slots.size(); ++index)
+        for (std::size_t index = 0; index < group.slots.size(); ++index)
         {
-            boundary[group.slots[index]] =
-                std::move(ordered[index]);
+            boundary[group.slots[index]] = std::move(items[index]);
         }
     }
 }
@@ -175,21 +133,16 @@ RenderQueue LevelRenderComposer::compose(
             {
                 continue;
             }
-            boundary.push_back(
-                {
-                    BoundaryItem::Kind::Entity,
-                    item.sortY,
-                    item.stableOrder,
-                    nullptr,
-                    item.parts,
-                    item.owner,
-                    item.ownerPosition,
-                    item.entityKind,
-                    item.rampMask,
-                    item.rampMaskMode,
-                    item.rampOrderGroup,
-                    item.rampRenderBand,
-                });
+            BoundaryItem boundaryItem;
+            boundaryItem.kind = BoundaryItem::Kind::Entity;
+            boundaryItem.sortY = item.sortY;
+            boundaryItem.stableOrder = item.stableOrder;
+            boundaryItem.parts = item.parts;
+            boundaryItem.entityKind = item.entityKind;
+            boundaryItem.rampMask = item.rampMask;
+            boundaryItem.rampMaskMode = item.rampMaskMode;
+            boundaryItem.rampMaskLocalSort = item.rampMaskLocalSort;
+            boundary.push_back(std::move(boundaryItem));
         }
 
         for (const TerrainTileVisual& tile : scene.tiles)
@@ -200,17 +153,22 @@ RenderQueue LevelRenderComposer::compose(
             }
 
             const auto attachments = plan.wallAttachments.find(&tile);
-            boundary.push_back(
+            BoundaryItem wallItem;
+            wallItem.kind = BoundaryItem::Kind::Wall;
+            wallItem.sortY = tile.position.y +
+                static_cast<float>(tile.sourceRect.size.y);
+            wallItem.stableOrder = tile.stableOrder;
+            wallItem.wall = &tile;
+            if (attachments != plan.wallAttachments.end())
+            {
+                wallItem.parts.reserve(attachments->second.size());
+                for (const EntityPartCommand& attachment :
+                     attachments->second)
                 {
-                    BoundaryItem::Kind::Wall,
-                    tile.position.y +
-                        static_cast<float>(tile.sourceRect.size.y),
-                    tile.stableOrder,
-                    &tile,
-                    attachments != plan.wallAttachments.end()
-                        ? attachments->second
-                        : std::vector<EntityPartCommand>{},
-                });
+                    wallItem.parts.push_back(attachment);
+                }
+            }
+            boundary.push_back(std::move(wallItem));
         }
 
         std::stable_sort(
@@ -236,8 +194,7 @@ RenderQueue LevelRenderComposer::compose(
                 }
                 return lhs.stableOrder < rhs.stableOrder;
             });
-        applyPreparedRampOrder(boundary);
-
+        orderMaskedReplaysWithinRamp(boundary);
         for (const BoundaryItem& item : boundary)
         {
             result.commands.push_back(

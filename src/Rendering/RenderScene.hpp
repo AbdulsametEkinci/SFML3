@@ -104,14 +104,7 @@ struct RenderRampGeometry
     LineSegment collisionLevelBoundary;
     LineSegment backBarrier;
     LineSegment frontBarrier;
-    std::vector<sf::Vector2f> renderOcclusionMask;
-    std::vector<GridCell> protectedUpperCells;
-};
-
-struct OnRampTileGroup
-{
-    RampId rampId;
-    std::vector<TerrainTileVisual> tiles;
+    sf::FloatRect upperLevelPromotionMask;
 };
 
 struct RenderScene
@@ -127,7 +120,6 @@ struct RenderScene
     std::vector<EntityVisual> entities;
     std::vector<ResourceEntityVisual> resourceVisuals;
     std::vector<RenderRampGeometry> ramps;
-    std::vector<OnRampTileGroup> onRampTileGroups;
 
     [[nodiscard]] const EntityVisual* findEntity(EntityId entityId) const;
     [[nodiscard]] const EntityVisual* resolveEntityVisual(
@@ -136,8 +128,6 @@ struct RenderScene
         std::optional<ResourceSourceState> resourceState =
             std::nullopt) const;
     [[nodiscard]] const RenderRampGeometry* findRamp(
-        RampId rampId) const;
-    [[nodiscard]] const OnRampTileGroup* findOnRampTiles(
         RampId rampId) const;
 };
 

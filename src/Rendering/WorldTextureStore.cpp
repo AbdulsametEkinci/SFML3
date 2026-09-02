@@ -60,13 +60,6 @@ std::set<int> collectRequiredTilesets(const Rendering::RenderScene& scene)
     {
         collectEntityTilesets(resource.visual, result);
     }
-    for (const Rendering::OnRampTileGroup& group : scene.onRampTileGroups)
-    {
-        for (const Rendering::TerrainTileVisual& tile : group.tiles)
-        {
-            result.insert(tile.tilesetUid);
-        }
-    }
     return result;
 }
 }

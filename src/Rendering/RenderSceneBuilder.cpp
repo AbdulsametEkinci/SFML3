@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <filesystem>
 #include <iostream>
-#include <queue>
 #include <string>
 #include <utility>
 
@@ -257,102 +256,31 @@ void appendTiles(
     }
 }
 
-bool adjacent(
-    const Rendering::TerrainTileVisual& lhs,
-    const Rendering::TerrainTileVisual& rhs)
+sf::FloatRect upperLevelPromotionMask(
+    const AuthoredRampDto& ramp,
+    int gridSize)
 {
-    if (lhs.level != rhs.level)
+    const float unit = static_cast<float>(gridSize);
+    if (unit <= 0.0f)
     {
-        return false;
+        return {};
     }
 
-    const float horizontalDistance =
-        std::abs(lhs.position.x - rhs.position.x);
-    const float verticalDistance =
-        std::abs(lhs.position.y - rhs.position.y);
-    const float tileWidth = static_cast<float>(lhs.sourceRect.size.x);
-    const float tileHeight = static_cast<float>(lhs.sourceRect.size.y);
-    return (horizontalDistance == tileWidth && verticalDistance == 0.0f) ||
-           (horizontalDistance == 0.0f && verticalDistance == tileHeight);
-}
-
-bool containsPoint(
-    const Rendering::TerrainTileVisual& tile,
-    sf::Vector2f point)
-{
-    return point.x >= tile.position.x &&
-           point.x < tile.position.x + tile.sourceRect.size.x &&
-           point.y >= tile.position.y &&
-           point.y < tile.position.y + tile.sourceRect.size.y;
-}
-
-void buildOnRampTileGroups(
-    const std::vector<Rendering::TerrainTileVisual>& tiles,
-    const std::vector<Rendering::RenderRampGeometry>& ramps,
-    std::vector<Rendering::OnRampTileGroup>& outGroups)
-{
-    std::vector<bool> visited(tiles.size(), false);
-    for (std::size_t start = 0; start < tiles.size(); ++start)
-    {
-        if (visited[start])
+    // renderPivot is the lower-left corner of the Ramp's upper 64 px tile.
+    // That tile occupies the mask's lower-left slot for Right ramps and its
+    // lower-right slot for Left ramps.
+    const sf::Vector2f rampUpperTile{
+        ramp.renderPivot.x,
+        ramp.renderPivot.y - unit,
+    };
+    return {
         {
-            continue;
-        }
-
-        std::vector<Rendering::TerrainTileVisual> connected;
-        std::queue<std::size_t> pending;
-        pending.push(start);
-        visited[start] = true;
-        while (!pending.empty())
-        {
-            const std::size_t current = pending.front();
-            pending.pop();
-            connected.push_back(tiles[current]);
-
-            for (std::size_t candidate = 0;
-                 candidate < tiles.size();
-                 ++candidate)
-            {
-                if (!visited[candidate] &&
-                    adjacent(tiles[current], tiles[candidate]))
-                {
-                    visited[candidate] = true;
-                    pending.push(candidate);
-                }
-            }
-        }
-
-        const auto ramp = std::find_if(
-            ramps.begin(),
-            ramps.end(),
-            [&connected](const Rendering::RenderRampGeometry& candidate)
-            {
-                const sf::Vector2f portalCenter =
-                    (candidate.lowerPortal.start +
-                     candidate.lowerPortal.end) *
-                    0.5f;
-                const sf::Vector2f corridorCenter =
-                    (candidate.collisionLevelBoundary.start +
-                     candidate.collisionLevelBoundary.end) *
-                    0.5f;
-                const sf::Vector2f entrance =
-                    (portalCenter + corridorCenter) * 0.5f;
-                return std::any_of(
-                    connected.begin(),
-                    connected.end(),
-                    [candidateLevel = candidate.lowerLevel + 1, entrance](
-                        const Rendering::TerrainTileVisual& tile)
-                    {
-                        return tile.level == candidateLevel &&
-                               containsPoint(tile, entrance);
-                    });
-            });
-        if (ramp != ramps.end())
-        {
-            outGroups.push_back(
-                {ramp->id, std::move(connected)});
-        }
-    }
+            rampUpperTile.x -
+                (ramp.direction == RampDirection::Left ? unit : 0.0f),
+            rampUpperTile.y - unit * 2.0f,
+        },
+        {unit * 2.0f, unit * 3.0f},
+    };
 }
 
 }
@@ -382,8 +310,7 @@ bool RenderSceneBuilder::build(
                 ramp.collisionLevelBoundary,
                 ramp.backBarrier,
                 ramp.frontBarrier,
-                ramp.renderOcclusionMask,
-                ramp.protectedUpperCells,
+                upperLevelPromotionMask(ramp, map.gridSize),
             });
     }
     if (render.pixelWidth <= 0 || render.pixelHeight <= 0)
@@ -408,8 +335,6 @@ bool RenderSceneBuilder::build(
     outScene.pixelHeight = render.pixelHeight;
 
     std::size_t tileOrder = 0;
-    std::size_t onRampTileOrder = 0;
-    std::vector<TerrainTileVisual> onRampTiles;
     for (const AuthoredRenderLayerDto& layer : render.layers)
     {
         if (layer.tilesetUid < 0)
@@ -417,16 +342,7 @@ bool RenderSceneBuilder::build(
             continue;
         }
 
-        if (layer.role == AuthoredRenderLayerRole::OnRamp)
-        {
-            appendTiles(
-                layer,
-                map,
-                onRampTileOrder,
-                onRampTiles);
-        }
-        else if (layer.role ==
-                 AuthoredRenderLayerRole::ShorelineFoam)
+        if (layer.role == AuthoredRenderLayerRole::ShorelineFoam)
         {
             std::vector<TerrainTileVisual> generatedFoam =
                 ShorelineFoamBuilder{}.build(
@@ -453,10 +369,6 @@ bool RenderSceneBuilder::build(
                 outScene.tiles);
         }
     }
-    buildOnRampTileGroups(
-        onRampTiles,
-        outScene.ramps,
-        outScene.onRampTileGroups);
 
     outScene.entityPrototypes.reserve(
         render.entityPrototypes.size());
@@ -510,7 +422,6 @@ bool RenderSceneBuilder::build(
               << " prototypes=" << outScene.entityPrototypes.size()
               << " resourceVisuals=" << outScene.resourceVisuals.size()
               << " entities=" << outScene.entities.size()
-              << " onRampGroups=" << outScene.onRampTileGroups.size()
               << "\n";
     return !outScene.tiles.empty();
 }

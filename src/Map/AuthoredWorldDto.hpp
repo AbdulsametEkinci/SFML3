@@ -28,8 +28,6 @@ struct AuthoredRampDto
     LineSegment collisionLevelBoundary;
     LineSegment backBarrier;
     LineSegment frontBarrier;
-    std::vector<sf::Vector2f> renderOcclusionMask;
-    std::vector<GridCell> protectedUpperCells;
 };
 
 [[nodiscard]] inline sf::Vector2f rampLowerPortalInteriorPoint(
