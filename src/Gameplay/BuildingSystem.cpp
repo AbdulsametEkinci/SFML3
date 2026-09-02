@@ -3,7 +3,6 @@
 #include <SFML/Graphics/Rect.hpp>
 
 #include <algorithm>
-#include <iostream>
 
 namespace
 {
@@ -77,8 +76,6 @@ void BuildingSystem::apply(const BuildIntent& intent) const
                 worldPlacementBounds) <= allowedDistance * allowedDistance)
         {
             building->completeConstruction();
-            std::cout << "[Building] Constructed entity="
-                      << id.value << "\n";
         }
     }
 }

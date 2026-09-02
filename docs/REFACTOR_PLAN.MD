@@ -27,6 +27,25 @@
 - [x] **Phase 6 — Parameter objects for systems**: `PawnWorkSystem::collect`
       (9 → 1 params) takes `WorkerOrderExecutionContext&`;
       `ResourceHarvestSystem::apply` (8 → 2 params) takes `HarvestContext&`.
+- [x] **Phase 5 — Data-Driven Archetype Catalog**: `applyRuntimeDefinition`'s
+      `EntityKind` switch moved to a `runtimeArchetypePatches` data table
+      (indexed by kind) in `EntityAssemblyCatalog.cpp` — health, building
+      geometry, and agent flags are now one data row per kind, not a switch.
+      Deliberately **not** moved to external JSON (see Phase 8 deferral).
+- [~] **Phase 7 — Collision Broad Phase**: **deferred (decided: no-op at
+      current scale)**. `EntityCollisionPolicy` sweeps all
+      `CollisionWorld::bodies()` per query (O(N)), but N=52 and this is an
+      unmeasured, non-pathological path. AGENTS rule: "Diagnose frame stalls
+      with counts/timings before swapping algorithms" — adding a spatial index
+      now would be an unmeasured algorithm swap with real ramp/override
+      correctness risk and no measurable benefit. Revisit when entity count
+      grows or profiling shows a stall.
+- [~] **Phase 8 — External Catalog Data**: **deferred (decided: not worth
+      it)**. Moving Aseprite metadata / sprite partitions / UI profiles to
+      JSON/msgpack only adds a parse layer and failure surface; the
+      designer/tooling and hot-reload benefit that motivates it does not exist
+      in this project. The in-code immutable catalogs remain authoritative.
+      Skip unless a real content-authoring need appears.
 
 ### Phase 9: 2026 codebase-scan cleanup (new)
 
@@ -43,11 +62,12 @@ phase, 8: external catalog data). Priority order:
 | 5 | Medium | deferred removal loop (`removeBody` → `components.remove` → `entities.remove`) duplicated across combat & harvest — **done**: one `CollisionBodyAdapter::remove` | `AttackResolver.cpp`, `ResourceHarvestSystem.cpp`, `CollisionBodyAdapter.{hpp,cpp}` |
 | 6 | Medium | `PawnWorkSystem` walks `entities.ids()` twice per frame with the same worker filter — **done**: snapshot the worker set once and run both passes over it (order preserved) | `PawnWorkSystem.cpp` |
 | 7 | Medium | residual O(N) `EntityRegistry::findFirstId` / `remove` — **decided: leave**. `findFirstId` runs only at bootstrap (2 calls); `remove` is rare (defeat/depletion) and its O(N) comes from the stable-iteration `std::vector`, which is the correct trade-off to keep. Not worth an extra index at current scale | `EntityRegistry.{hpp,cpp}` |
-| 8 | Low | `std::cout` debug I/O inside gameplay systems (`ActionSystem`, `BuildingSystem`) — remove or route through a logging boundary (deferred by design) | `ActionSystem.cpp`, `BuildingSystem.cpp` |
-| 9 | Low | duplicated bare policy floats (`targetRecheckDelay`, `minimumRetargetSaving`, `768.0f` acquisition radius, `10.0f` damage, `128` pathfinding budget) — promote to named constants | `ResourceOrderAcquirer.cpp`, `ResourceProfileCatalog.cpp`, `SimulationPipeline.cpp` |
+| 8 | Low | `std::cout` debug I/O inside gameplay systems (`ActionSystem`, `BuildingSystem`) — **done**: removed both prints and the now-unused `<iostream>` includes | `ActionSystem.cpp`, `BuildingSystem.cpp` |
+| 9 | Low | duplicated bare policy floats — **done**: promoted `768.0f` (acquisition radius), `10.0f` (damage/hit), `10` (yield) to named constants in `ResourceProfileCatalog.cpp`; `128` (pathfinding nodes/frame) to `defaultPathfindingNodesPerFrame` in `SimulationPipeline.cpp` | `ResourceProfileCatalog.cpp`, `SimulationPipeline.cpp` |
 
-Items 1-6 are **done**. Item 7 was reviewed and deliberately left (rationale in the
-table). Items 8-9 remain as polish.
+Items 1-6 and 8-9 are **done**. Item 7 was reviewed and deliberately left
+(rationale in the table). Remaining architectural phases 5 (done as a data
+table), 7 and 8 (deferred with rationale) are tracked under `## 0` above.
 
 ---
 
@@ -1182,11 +1202,14 @@ Map/Bootstrap → (initialization only) → World/Rendering
 **Strategy**: Incremental - add `ComponentRegistry` alongside `EntityRegistry`, migrate one system at a time
 
 ### Phase 5: Data-Driven Archetype Catalog (P1-6)
-**Files**: `EntityAssemblyCatalog.cpp` → `EntityArchetypeCatalog.{hpp,cpp}` + JSON/data file
-**Changes**: Move `applyRuntimeDefinition` data to external format; catalog loads at bootstrap
+**Status**: **DONE (as a data table)**
+**Files**: `EntityAssemblyCatalog.cpp`
+**Changes**: `applyRuntimeDefinition` `EntityKind` switch → `runtimeArchetypePatches`
+table indexed by kind (health, building geometry, agent flags). Done in-code
+rather than external JSON: see Phase 8 deferral note below.
 **Dependencies**: Phase 4 (new component registration)
 **Risk**: Medium (data format design)
-**Benefit**: Designer-friendly; hot-reloadable; no recompile for new entities
+**Benefit**: Adding a new authored kind is one data row, not a switch case.
 
 ### Phase 6: Parameter Objects for Systems (P1-5)
 **Status**: **DONE** — `WorkerOrderExecutionContext` + `HarvestContext`.
@@ -1197,18 +1220,27 @@ Map/Bootstrap → (initialization only) → World/Rendering
 **Benefit**: Maintainability; easier to add context
 
 ### Phase 7: Collision Broad Phase (P2-8)
+**Status**: **DEFERRED (decided: no-op at 52 entities)**
 **Files**: `CollisionWorld.{hpp,cpp}`, new `SpatialHash.{hpp,cpp}`
 **Changes**: Add spatial hash grid for dynamic bodies; use in `projectPosition`/`allowsPosition`
 **Dependencies**: Phase 4 (component access)
 **Risk**: Medium (correctness critical)
 **Benefit**: O(1) collision queries; scales to 5000+ entities
+**Deferral**: `EntityCollisionPolicy::pushOutAtLevel` sweeps all bodies per query
+(O(N)); with N=52 this is not a measured stall. Per AGENTS, algorithm swaps
+require profiling first — skip until entity count grows or a stall appears.
 
 ### Phase 8: External Catalog Data (P2-10)
+**Status**: **DEFERRED (decided: not worth it)**
 **Files**: Animation/Visual/UI catalogs + new data files
 **Changes**: Move Aseprite metadata, sprite partitions, UI profiles to JSON/msgpack
 **Dependencies**: Phase 5 (data loading pipeline)
 **Risk**: Medium (asset pipeline)
 **Benefit**: Artist iteration; modding support
+**Deferral**: No designer/tooling or hot-reload need exists in this project; the
+in-code immutable catalogs remain authoritative and are already validated at
+startup (`--validate-animations`). An external format only adds a parse layer
+and failure surface.
 
 ---
 

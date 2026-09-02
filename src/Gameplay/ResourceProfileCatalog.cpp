@@ -12,11 +12,15 @@ constexpr float pawnInteractKnifeDuration = 0.4f;
 constexpr float pawnIdleKnifeDuration = 0.8f;
 constexpr float pawnInteractPickaxeDuration = 0.6f;
 
+constexpr float defaultAcquisitionRadius = 768.0f;
+constexpr float defaultHarvestDamagePerHit = 10.0f;
+constexpr int defaultHarvestYield = 10;
+
 const Gameplay::ResourceSourceProfile treeSource{
     {30.0f},
     {
         ResourceKind::Wood,
-        10,
+        defaultHarvestYield,
         {{32.0f, 16.0f}, {}},
     },
 };
@@ -25,7 +29,7 @@ const Gameplay::ResourceSourceProfile sheepSource{
     {100.0f},
     {
         ResourceKind::Meat,
-        10,
+        defaultHarvestYield,
         {},
         ResourceDepletionPolicy::RemoveEntity,
     },
@@ -35,7 +39,7 @@ const Gameplay::ResourceSourceProfile goldSource{
     {100.0f},
     {
         ResourceKind::Gold,
-        10,
+        defaultHarvestYield,
         {},
         ResourceDepletionPolicy::RemoveEntity,
     },
@@ -44,31 +48,31 @@ const Gameplay::ResourceSourceProfile goldSource{
 const Gameplay::ResourceWorkStrategy lumberjackWork{
     PawnJob::Lumberjack,
     ResourceKind::Wood,
-    768.0f,
+    defaultAcquisitionRadius,
     pawnInteractAxeDuration,
     0.0f,
     pawnInteractAxeDuration,
-    10.0f,
+    defaultHarvestDamagePerHit,
 };
 
 const Gameplay::ResourceWorkStrategy butcherWork{
     PawnJob::Butcher,
     ResourceKind::Meat,
-    768.0f,
+    defaultAcquisitionRadius,
     pawnInteractKnifeDuration,
     pawnIdleKnifeDuration,
     pawnInteractKnifeDuration * 0.5f,
-    10.0f,
+    defaultHarvestDamagePerHit,
 };
 
 const Gameplay::ResourceWorkStrategy minerWork{
     PawnJob::Miner,
     ResourceKind::Gold,
-    768.0f,
+    defaultAcquisitionRadius,
     pawnInteractPickaxeDuration,
     0.0f,
     pawnInteractPickaxeDuration,
-    10.0f,
+    defaultHarvestDamagePerHit,
 };
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WorldSnapshot.hpp"
+#include "HitReactionCatalog.hpp"
 #include "../Gameplay/GameplayEvent.hpp"
 
 #include <vector>
@@ -16,17 +17,10 @@ public:
     void apply(RenderSnapshot& snapshot) const;
 
 private:
-    enum class HitReactionStyle
-    {
-        TreeSway,
-        SheepBounce,
-        GoldImpact,
-    };
-
     struct HitReaction
     {
         EntityId entity;
-        HitReactionStyle style = HitReactionStyle::TreeSway;
+        HitReactionStyle style = HitReactionStyle::None;
         float directionSign = 1.0f;
         float elapsed = 0.0f;
     };

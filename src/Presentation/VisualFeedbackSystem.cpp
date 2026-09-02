@@ -13,24 +13,6 @@ constexpr float sheepBounceDuration = 0.24f;
 constexpr float goldImpactDuration = 0.10f;
 constexpr float pi = 3.14159265358979323846f;
 
-bool isTree(EntityKind kind)
-{
-    return kind == EntityKind::Tree1 ||
-           kind == EntityKind::Tree2 ||
-           kind == EntityKind::Tree3 ||
-           kind == EntityKind::Tree4;
-}
-
-bool isGoldStone(EntityKind kind)
-{
-    return kind == EntityKind::Gold1 ||
-           kind == EntityKind::Gold2 ||
-           kind == EntityKind::Gold3 ||
-           kind == EntityKind::Gold4 ||
-           kind == EntityKind::Gold5 ||
-           kind == EntityKind::Gold6;
-}
-
 Presentation::VisualTransform sampleTreeSway(
     float elapsed,
     float directionSign)
@@ -137,19 +119,8 @@ void VisualFeedbackSystem::consume(
             continue;
         }
 
-        std::optional<HitReactionStyle> style;
-        if (isTree(damaged->targetKind))
-        {
-            style = HitReactionStyle::TreeSway;
-        }
-        else if (damaged->targetKind == EntityKind::Sheep)
-        {
-            style = HitReactionStyle::SheepBounce;
-        }
-        else if (isGoldStone(damaged->targetKind))
-        {
-            style = HitReactionStyle::GoldImpact;
-        }
+        std::optional<HitReactionStyle> style =
+            hitReactionStyleForKind(damaged->targetKind);
         if (!style)
         {
             continue;

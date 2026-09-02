@@ -4,7 +4,6 @@
 #include "../Physics/CollisionWorld.hpp"
 
 #include <cmath>
-#include <iostream>
 
 namespace
 {
@@ -80,8 +79,6 @@ void ActionSystem::apply(const LevelOverrideIntent& intent) const
     }
     m_collisionWorld.updateBody(
         CollisionBodyAdapter::fromEntity(intent.actor, m_components));
-    std::cout << "[ActionSystem] Controlled entity level="
-              << intent.level << "\n";
 }
 
 void ActionSystem::apply(

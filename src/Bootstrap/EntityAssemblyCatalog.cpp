@@ -38,55 +38,102 @@ constexpr std::array<EntityKind, 25> entityKinds{
     EntityKind::House,
 };
 
-void applyRuntimeDefinition(EntityAssemblyProfile& profile)
+// Overrides that can't come from a single gameplay/physics/resource catalog:
+// health, building geometry, and the agent capability flags. Kind is indexed
+// directly into this table, so adding a new authored kind is a data row, not a
+// switch case.
+constexpr float defaultUnitHealth = 100.0f;
+
+struct RuntimeArchetypePatch
 {
-    switch (profile.kind)
-    {
-    case EntityKind::Hero:
-        profile.health = HealthComponentDefinition{100.0f};
-        break;
-    case EntityKind::Lancer:
-        profile.health = HealthComponentDefinition{100.0f};
-        break;
-    case EntityKind::Castle:
-        profile.health = HealthComponentDefinition{100.0f};
-        profile.building = BuildingComponentDefinition{
-            // Cursor04 outer frame: local x=[-160, 160], y=[-64, 64].
+    std::optional<HealthComponentDefinition> health;
+    std::optional<BuildingComponentDefinition> building;
+    bool pawn = false;
+    bool worker = false;
+    bool navigationAgent = false;
+    bool agentOrders = false;
+};
+
+const std::array<RuntimeArchetypePatch, 25> runtimeArchetypePatches{
+    // Unknown
+    RuntimeArchetypePatch{},
+    // Hero
+    RuntimeArchetypePatch{HealthComponentDefinition{defaultUnitHealth}},
+    // Warrior
+    RuntimeArchetypePatch{},
+    // Lancer
+    RuntimeArchetypePatch{HealthComponentDefinition{defaultUnitHealth}},
+    // Sheep
+    RuntimeArchetypePatch{},
+    // Tree1..Tree4
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    // Gold1..Gold6
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    // Bushe1..Bushe4
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    RuntimeArchetypePatch{},
+    // Castle (Cursor04 outer frame: local x=[-160,160], y=[-64,64])
+    RuntimeArchetypePatch{
+        HealthComponentDefinition{defaultUnitHealth},
+        BuildingComponentDefinition{
             {{-160.0f, -64.0f}, {320.0f, 128.0f}},
             64.0f,
             0.3f,
             true,
-        };
-        break;
-    case EntityKind::Barrack:
-        profile.health = HealthComponentDefinition{100.0f};
-        profile.building = BuildingComponentDefinition{
-            // Cursor04 outer frame: local x=[-96, 96], y=[-64, 48].
+        }},
+    // Barrack (Cursor04 outer frame: local x=[-96,96], y=[-64,48])
+    RuntimeArchetypePatch{
+        HealthComponentDefinition{defaultUnitHealth},
+        BuildingComponentDefinition{
             {{-96.0f, -64.0f}, {192.0f, 112.0f}},
             64.0f,
             0.3f,
             true,
-        };
-        break;
-    case EntityKind::Pawn:
-        profile.pawn = true;
-        profile.worker = true;
-        profile.navigationAgent = true;
-        profile.agentOrders = true;
-        break;
-    case EntityKind::House:
-        profile.health = HealthComponentDefinition{100.0f};
-        profile.building = BuildingComponentDefinition{
-            // Cursor04 outer frame: local x=[-64, 64], y=[-48, 48].
+        }},
+    // RampRight
+    RuntimeArchetypePatch{},
+    // RampLeft
+    RuntimeArchetypePatch{},
+    // Pawn
+    RuntimeArchetypePatch{{}, {}, true, true, true, true},
+    // House (Cursor04 outer frame: local x=[-64,64], y=[-48,48])
+    RuntimeArchetypePatch{
+        HealthComponentDefinition{defaultUnitHealth},
+        BuildingComponentDefinition{
             {{-64.0f, -48.0f}, {128.0f, 96.0f}},
             64.0f,
             0.3f,
             true,
-        };
-        break;
-    default:
-        break;
+        }},
+};
+
+void applyRuntimeDefinition(EntityAssemblyProfile& profile)
+{
+    const RuntimeArchetypePatch& patch =
+        runtimeArchetypePatches[static_cast<std::size_t>(profile.kind)];
+
+    if (patch.health)
+    {
+        profile.health = *patch.health;
     }
+    if (patch.building)
+    {
+        profile.building = *patch.building;
+    }
+    profile.pawn = patch.pawn;
+    profile.worker = patch.worker;
+    profile.navigationAgent = patch.navigationAgent;
+    profile.agentOrders = patch.agentOrders;
 }
 }
 

@@ -208,6 +208,7 @@
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp" />
     <ClCompile Include="src\Presentation\WorldSnapshotBuilder.cpp" />
     <ClCompile Include="src\Presentation\VisualFeedbackSystem.cpp" />
+    <ClCompile Include="src\Presentation\HitReactionCatalog.cpp" />
     <ClCompile Include="src\Rendering\AsepriteAnimationValidation.cpp" />
     <ClCompile Include="src\Rendering\AnimationSampling.cpp" />
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp" />
@@ -358,6 +359,7 @@
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp" />
     <ClInclude Include="src\Presentation\WorldSnapshot.hpp" />
     <ClInclude Include="src\Presentation\VisualFeedbackSystem.hpp" />
+    <ClInclude Include="src\Presentation\HitReactionCatalog.hpp" />
     <ClInclude Include="src\Presentation\WorldSnapshotBuilder.hpp" />
     <ClInclude Include="src\Presentation\WorldSnapshotRequest.hpp" />
     <ClInclude Include="src\Rendering\AsepriteAnimationValidation.hpp" />

@@ -56,6 +56,8 @@ void prewarmNavigationSurfaces(
 }
 }
 
+inline constexpr int defaultPathfindingNodesPerFrame = 128;
+
 void SimulationPipeline::initialize(const World::GameWorld& world)
 {
     m_aiIntents.configure(world);
@@ -76,8 +78,9 @@ void SimulationPipeline::initialize(const World::GameWorld& world)
 
     // Preserve the historical global expansion budget while allowing route
     // qualification and live movement searches to progress independently.
-    m_navigation.setPathfindingNodesPerFrame(128);
-    m_resourceRouteQualification.setPathfindingNodesPerFrame(128);
+    m_navigation.setPathfindingNodesPerFrame(defaultPathfindingNodesPerFrame);
+    m_resourceRouteQualification.setPathfindingNodesPerFrame(
+        defaultPathfindingNodesPerFrame);
 }
 
 void SimulationPipeline::update(
