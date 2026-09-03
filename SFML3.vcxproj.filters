@@ -152,6 +152,9 @@
     <ClCompile Include="src\Entity\KnockbackComponent.cpp"><Filter>Source Files\Entity</Filter></ClCompile>
     <ClCompile Include="src\Map\LdtkPathResolver.cpp"><Filter>Source Files\Map</Filter></ClCompile>
     <ClCompile Include="src\Map\LdtkProjectSource.cpp"><Filter>Source Files\Map</Filter></ClCompile>
+    <ClCompile Include="src\Map\LdtkEntityParser.cpp"><Filter>Source Files\Map</Filter></ClCompile>
+    <ClCompile Include="src\Map\LdtkRenderParser.cpp"><Filter>Source Files\Map</Filter></ClCompile>
+    <ClCompile Include="src\Map\LdtkTerrainParser.cpp"><Filter>Source Files\Map</Filter></ClCompile>
     <ClCompile Include="src\Map\LdtkWorldLoader.cpp"><Filter>Source Files\Map</Filter></ClCompile>
     <ClCompile Include="src\Physics\CollisionGeometryQueries.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Physics\CollisionProfileCatalog.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
@@ -294,6 +297,10 @@
     <ClInclude Include="src\Map\LdtkWorldLoader.hpp"><Filter>Header Files\Map</Filter></ClInclude>
     <ClInclude Include="src\Map\AuthoredRenderData.hpp"><Filter>Header Files\Map</Filter></ClInclude>
     <ClInclude Include="src\Map\AuthoredWorldDto.hpp"><Filter>Header Files\Map</Filter></ClInclude>
+    <ClInclude Include="src\Map\LdtkEntityParser.hpp"><Filter>Header Files\Map</Filter></ClInclude>
+    <ClInclude Include="src\Map\LdtkRenderParser.hpp"><Filter>Header Files\Map</Filter></ClInclude>
+    <ClInclude Include="src\Map\LdtkTerrainParser.hpp"><Filter>Header Files\Map</Filter></ClInclude>
+    <ClInclude Include="src\Map\MapParseShared.hpp"><Filter>Header Files\Map</Filter></ClInclude>
     <ClInclude Include="src\Map\MapRuntime.hpp"><Filter>Header Files\Map</Filter></ClInclude>
     <ClInclude Include="src\Navigation\AStarPathfinder.hpp"><Filter>Header Files\Navigation</Filter></ClInclude>
     <ClInclude Include="src\Navigation\HierarchicalRoutePlanner.hpp"><Filter>Header Files\Navigation</Filter></ClInclude>

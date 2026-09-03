@@ -194,6 +194,9 @@
     <ClCompile Include="src\Entity\KnockbackComponent.cpp" />
     <ClCompile Include="src\Map\LdtkPathResolver.cpp" />
     <ClCompile Include="src\Map\LdtkProjectSource.cpp" />
+    <ClCompile Include="src\Map\LdtkEntityParser.cpp" />
+    <ClCompile Include="src\Map\LdtkRenderParser.cpp" />
+    <ClCompile Include="src\Map\LdtkTerrainParser.cpp" />
     <ClCompile Include="src\Map\LdtkWorldLoader.cpp" />
     <ClCompile Include="src\Physics\CollisionGeometryQueries.cpp" />
     <ClCompile Include="src\Physics\CollisionProfileCatalog.cpp" />
@@ -333,9 +336,13 @@
     <ClInclude Include="src\Map\LdtkWorldLoader.hpp" />
     <ClInclude Include="src\Map\AuthoredRenderData.hpp" />
     <ClInclude Include="src\Map\AuthoredWorldDto.hpp" />
+    <ClInclude Include="src\Map\LdtkEntityParser.hpp" />
     <ClInclude Include="src\Map\LdtkEntitySemantics.hpp" />
     <ClInclude Include="src\Map\LdtkPathResolver.hpp" />
     <ClInclude Include="src\Map\LdtkProjectSource.hpp" />
+    <ClInclude Include="src\Map\LdtkRenderParser.hpp" />
+    <ClInclude Include="src\Map\LdtkTerrainParser.hpp" />
+    <ClInclude Include="src\Map\MapParseShared.hpp" />
     <ClInclude Include="src\Map\MapRuntime.hpp" />
     <ClInclude Include="src\Navigation\AStarPathfinder.hpp" />
     <ClInclude Include="src\Navigation\HierarchicalRoutePlanner.hpp" />
