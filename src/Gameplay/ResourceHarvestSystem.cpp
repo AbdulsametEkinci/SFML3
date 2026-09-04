@@ -82,6 +82,13 @@ void ResourceHarvestSystem::apply(
         stockpile.deposit(
             components.getResourceSource(hit->source)->kind(),
             components.getResourceSource(hit->source)->yieldPerHit());
+        const ResourceSourceComponent* harvestedSource =
+            components.getResourceSource(hit->source);
+        outEvents.emplace_back(
+            ResourceDepositedEvent{
+                harvestedSource->kind(),
+                harvestedSource->yieldPerHit(),
+            });
         if (!components.getHealth(hit->source)->depleted())
         {
             continue;

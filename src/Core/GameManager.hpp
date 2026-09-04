@@ -33,6 +33,16 @@ public:
     [[nodiscard]] const Presentation::ResourceStockpileState&
     resourceStockpile() const;
 
+    // Direct access to the authoritative stockpile (not the one-frame-behind
+    // snapshot). Used by event-driven consumers that need immediate values.
+    [[nodiscard]] const Gameplay::ResourceStockpile&
+    resourceStockpileDirect() const;
+
+    // Forwards to the presenter's event publisher so UI can react to deposits
+    // instead of polling the stockpile each frame.
+    void subscribeDeposited(
+        Presentation::GameplayEventPublisher::DepositedHandler handler);
+
 private:
     void updateSession(float dt, const Input::InputSnapshot& input);
 

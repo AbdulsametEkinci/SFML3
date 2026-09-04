@@ -15,6 +15,8 @@ namespace Presentation
 class GameplayEventPublisher
 {
 public:
+    using DepositedHandler =
+        Events::Signal<Gameplay::ResourceDepositedEvent>::Handler;
     void subscribeDamaged(Events::Signal<Gameplay::EntityDamagedEvent>::Handler h)
     {
         m_damaged.subscribe(std::move(h));
@@ -30,6 +32,10 @@ public:
     void subscribeDefeated(Events::Signal<Gameplay::EntityDefeatedEvent>::Handler h)
     {
         m_defeated.subscribe(std::move(h));
+    }
+    void subscribeDeposited(Events::Signal<Gameplay::ResourceDepositedEvent>::Handler h)
+    {
+        m_deposited.subscribe(std::move(h));
     }
 
     void publish(const Gameplay::GameplayEventBuffer& buffer) const
@@ -50,10 +56,12 @@ private:
     void route(const Gameplay::AttackImpactEvent& event) const { m_impact.publish(event); }
     void route(const Gameplay::AttackResolvedEvent& event) const { m_resolved.publish(event); }
     void route(const Gameplay::EntityDefeatedEvent& event) const { m_defeated.publish(event); }
+    void route(const Gameplay::ResourceDepositedEvent& event) const { m_deposited.publish(event); }
 
     Events::Signal<Gameplay::EntityDamagedEvent> m_damaged;
     Events::Signal<Gameplay::AttackImpactEvent> m_impact;
     Events::Signal<Gameplay::AttackResolvedEvent> m_resolved;
     Events::Signal<Gameplay::EntityDefeatedEvent> m_defeated;
+    Events::Signal<Gameplay::ResourceDepositedEvent> m_deposited;
 };
 }

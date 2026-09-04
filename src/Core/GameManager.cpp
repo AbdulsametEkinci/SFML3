@@ -90,6 +90,18 @@ GameManager::resourceStockpile() const
     return m_presenter.snapshot().resources;
 }
 
+const Gameplay::ResourceStockpile&
+GameManager::resourceStockpileDirect() const
+{
+    return m_session.resources();
+}
+
+void GameManager::subscribeDeposited(
+    Presentation::GameplayEventPublisher::DepositedHandler handler)
+{
+    m_presenter.subscribeDeposited(std::move(handler));
+}
+
 bool GameManager::worldPointerPressed(sf::Vector2f position)
 {
     if (!m_loaded)

@@ -1,5 +1,7 @@
 #include "GameApplication.hpp"
 
+#include "../Gameplay/GameplayEvent.hpp"
+
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Window/ContextSettings.hpp>
 #include <SFML/Window/Mouse.hpp>
@@ -80,6 +82,16 @@ bool GameApplication::initialize()
                      "the native cursor will remain active\n";
     }
     synchronizeScene(m_controller.state());
+    m_game.subscribeDeposited(
+        [this](const Gameplay::ResourceDepositedEvent&)
+        {
+            const Gameplay::ResourceStockpile& stockpile =
+                m_game.resourceStockpileDirect();
+            m_screenUi.setResourceModel(
+                {stockpile.amount(ResourceKind::Wood),
+                 stockpile.amount(ResourceKind::Meat),
+                 stockpile.amount(ResourceKind::Gold)});
+        });
     m_clock.restart();
     return true;
 }
@@ -188,6 +200,12 @@ void GameApplication::synchronizeScene(ApplicationState state)
     {
         m_screenUi.setScene(UI::ScreenUiScene::Gameplay);
         m_camera.snapTo(m_game.cameraTarget().position);
+        const Gameplay::ResourceStockpile& stockpile =
+            m_game.resourceStockpileDirect();
+        m_screenUi.setResourceModel(
+            {stockpile.amount(ResourceKind::Wood),
+             stockpile.amount(ResourceKind::Meat),
+             stockpile.amount(ResourceKind::Gold)});
         return;
     }
     m_screenUi.setScene(UI::ScreenUiScene::MainMenu);
@@ -202,10 +220,6 @@ void GameApplication::update(float dt)
         m_game.worldPointerMoved(
             worldPosition(sf::Mouse::getPosition(m_window)));
         m_game.update(dt, m_input.captureSnapshot());
-        const Presentation::ResourceStockpileState& resources =
-            m_game.resourceStockpile();
-        m_screenUi.setResourceModel(
-            {resources.wood, resources.meat, resources.gold});
 
         // Presentation follows gameplay, matching a Unity LateUpdate camera.
         m_camera.update(m_game.cameraTarget().position, dt);

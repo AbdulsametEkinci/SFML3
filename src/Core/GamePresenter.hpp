@@ -39,6 +39,11 @@ public:
         const World::GameWorld& world) const;
     [[nodiscard]] const Presentation::WorldSnapshot& snapshot() const;
 
+    // Lets an external owner (e.g. the application's screen UI) react to
+    // confirmed resource deposits without polling the stockpile each frame.
+    void subscribeDeposited(
+        Presentation::GameplayEventPublisher::DepositedHandler handler);
+
 private:
     [[nodiscard]] static Presentation::WorldSnapshotRequest
     snapshotRequest(const Gameplay::GameSession& session);

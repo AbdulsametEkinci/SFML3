@@ -21,6 +21,12 @@ void GamePresenter::publishEvents(
     m_publisher.publish(events);
 }
 
+void GamePresenter::subscribeDeposited(
+    Presentation::GameplayEventPublisher::DepositedHandler handler)
+{
+    m_publisher.subscribeDeposited(std::move(handler));
+}
+
 bool GamePresenter::initialize(Rendering::RenderScene scene)
 {
     if (!m_renderer.initialize(std::move(scene)))

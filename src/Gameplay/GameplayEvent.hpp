@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Entity/EntityKind.hpp"
+#include "../Entity/ResourceKind.hpp"
 #include "../World/EntityId.hpp"
 
 #include <SFML/System/Vector2.hpp>
@@ -66,10 +67,19 @@ struct EntityDefeatedEvent
     int level = 0;
 };
 
+// A resource was added to the stockpile (e.g. wood from a felled tree).
+// Presentation/UI react to it so they no longer poll the stockpile each frame.
+struct ResourceDepositedEvent
+{
+    ResourceKind kind;
+    int amount;
+};
+
 using GameplayEvent = std::variant<
     EntityDamagedEvent,
     AttackImpactEvent,
     AttackResolvedEvent,
-    EntityDefeatedEvent>;
+    EntityDefeatedEvent,
+    ResourceDepositedEvent>;
 using GameplayEventBuffer = std::vector<GameplayEvent>;
 }
