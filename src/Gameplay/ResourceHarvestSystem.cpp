@@ -96,6 +96,14 @@ void ResourceHarvestSystem::apply(
 
         components.getResourceSource(hit->source)->deplete();
         outEvents.emplace_back(
+            ResourceDepletedEvent{
+                hit->source,
+                entities.kind(hit->source),
+                components.getResourceSource(hit->source)->kind(),
+                components.getTransform(hit->source)->position,
+                components.getLevel(hit->source)->current,
+            });
+        outEvents.emplace_back(
             EntityDefeatedEvent{
                 hit->source,
                 entities.kind(hit->source),

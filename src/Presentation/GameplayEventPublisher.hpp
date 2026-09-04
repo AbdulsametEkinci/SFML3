@@ -37,6 +37,10 @@ public:
     {
         m_deposited.subscribe(std::move(h));
     }
+    void subscribeDepleted(Events::Signal<Gameplay::ResourceDepletedEvent>::Handler h)
+    {
+        m_depleted.subscribe(std::move(h));
+    }
 
     void publish(const Gameplay::GameplayEventBuffer& buffer) const
     {
@@ -57,11 +61,13 @@ private:
     void route(const Gameplay::AttackResolvedEvent& event) const { m_resolved.publish(event); }
     void route(const Gameplay::EntityDefeatedEvent& event) const { m_defeated.publish(event); }
     void route(const Gameplay::ResourceDepositedEvent& event) const { m_deposited.publish(event); }
+    void route(const Gameplay::ResourceDepletedEvent& event) const { m_depleted.publish(event); }
 
     Events::Signal<Gameplay::EntityDamagedEvent> m_damaged;
     Events::Signal<Gameplay::AttackImpactEvent> m_impact;
     Events::Signal<Gameplay::AttackResolvedEvent> m_resolved;
     Events::Signal<Gameplay::EntityDefeatedEvent> m_defeated;
     Events::Signal<Gameplay::ResourceDepositedEvent> m_deposited;
+    Events::Signal<Gameplay::ResourceDepletedEvent> m_depleted;
 };
 }

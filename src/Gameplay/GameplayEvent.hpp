@@ -75,11 +75,25 @@ struct ResourceDepositedEvent
     int amount;
 };
 
+// A resource source ran out of HP and was depleted. The entity may remain in
+// the world (RemainInWorld → stump) or be removed (RemoveEntity). This fact
+// is independent of EntityDefeatedEvent: a felled tree is both depleted and
+// defeated but the two facts carry different payloads for different consumers.
+struct ResourceDepletedEvent
+{
+    EntityId source;
+    EntityKind sourceKind = EntityKind::Unknown;
+    ResourceKind resourceKind = ResourceKind::Wood;
+    sf::Vector2f position;
+    int level = 0;
+};
+
 using GameplayEvent = std::variant<
     EntityDamagedEvent,
     AttackImpactEvent,
     AttackResolvedEvent,
     EntityDefeatedEvent,
-    ResourceDepositedEvent>;
+    ResourceDepositedEvent,
+    ResourceDepletedEvent>;
 using GameplayEventBuffer = std::vector<GameplayEvent>;
 }
