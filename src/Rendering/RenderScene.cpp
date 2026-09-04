@@ -4,6 +4,16 @@
 
 namespace Rendering
 {
+const EntityVisual* RenderScene::findDustVisual() const
+{
+    return dustEffects.empty() ? nullptr : &dustEffects.front();
+}
+
+const EntityVisual* RenderScene::findDustOverlayVisual() const
+{
+    return dustEffects.size() < 2 ? nullptr : &dustEffects[1];
+}
+
 const EntityVisual* RenderScene::findEntity(EntityId entityId) const
 {
     const auto found = std::find_if(

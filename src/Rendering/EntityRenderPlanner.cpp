@@ -1,5 +1,7 @@
 #include "EntityRenderPlanner.hpp"
 
+#include "AnimationSampling.hpp"
+#include "DustEffectCatalog.hpp"
 #include "EntityAnimationCatalog.hpp"
 #include "RampRenderBuilder.hpp"
 #include "SpritePartition.hpp"
@@ -368,6 +370,229 @@ void appendRampItems(
         }
     }
 }
+
+namespace
+{
+// The fallen unit fades from full opacity to 0 over the first 0.6 s and is
+// fully transparent for the remaining 0.4 s. The dust puffs stay at full
+// opacity for the whole 1.0 s clip.
+constexpr float dyingUnitFadeTime = 0.6f;
+// The offset puff sits this many world px down and right of the main puff's
+// anchor point.
+const sf::Vector2f dustOverlayOffset{16.0f, 16.0f};
+}
+
+namespace
+{
+// Draws a single dust puff, always at full opacity, for the given visual /
+// definition and the anchor position of that puff. sampleElapsed is the
+// animation clock to sample from.
+void appendDustPuff(
+    const Rendering::RenderScene& scene,
+    const Presentation::EffectParticleState& effect,
+    const sf::Vector2f& anchorPosition,
+    float sampleElapsed,
+    const Rendering::EntityVisual& dust,
+    const Rendering::DustEffectDefinition& definition,
+    Rendering::RenderPlan& plan)
+{
+    if (dust.sourceRect.size.x <= 0 || dust.sourceRect.size.y <= 0)
+    {
+        return;
+    }
+    const Rendering::EntityVisual* source =
+        scene.resolveEntityVisual(
+            effect.sourceId,
+            effect.sourceKind);
+
+    const float frameSizeX =
+        static_cast<float>(definition.frameSize.x);
+    const float frameSizeY =
+        static_cast<float>(definition.frameSize.y);
+    // Authored on-screen footprint (96x96), not scaled to the source unit.
+    // Centered on the unit's visual body so it appears over it.
+    const sf::Vector2f dustDisplaySize = definition.displaySize;
+    const sf::Vector2f sourceDisplaySize =
+        (source && source->displaySize.x > 0.0f &&
+         source->displaySize.y > 0.0f)
+            ? source->displaySize
+            : sf::Vector2f{frameSizeX, frameSizeY};
+    const sf::Vector2f sourcePivot =
+        source ? source->pivot : definition.anchorPivot;
+    const float unitCenterX =
+        anchorPosition.x +
+        sourceDisplaySize.x * (0.5f - sourcePivot.x);
+    const float unitCenterY =
+        anchorPosition.y +
+        sourceDisplaySize.y * (0.5f - sourcePivot.y);
+    const sf::Vector2f topLeft{
+        unitCenterX - dustDisplaySize.x * 0.5f,
+        unitCenterY - dustDisplaySize.y * 0.5f,
+    };
+    const sf::Vector2f scale{
+        dustDisplaySize.x / frameSizeX,
+        dustDisplaySize.y / frameSizeY,
+    };
+
+    const sf::IntRect frame = Rendering::animationSourceRect(
+        dust.sourceRect,
+        dust.animation.idle,
+        sampleElapsed);
+
+    Rendering::EntityPartCommand part;
+    part.tilesetUid = dust.tilesetUid;
+    part.sourceRect = frame;
+    part.position = topLeft;
+    part.scale = scale;
+    part.color = sf::Color::White;
+    part.rotationPivot = topLeft;
+
+    Rendering::PlannedEntityRenderItem item{
+        effect.level,
+        effect.position.y,
+        dust.stableOrder,
+        {std::move(part)},
+        effect.sourceKind,
+    };
+    plan.entityItems.push_back(std::move(item));
+}
+}
+
+void appendEffectItems(
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot,
+    Rendering::RenderPlan& plan)
+{
+    const Rendering::EntityVisual* mainDust = scene.findDustVisual();
+    const Rendering::EntityVisual* overlayDust =
+        scene.findDustOverlayVisual();
+    const Rendering::DustEffectDefinition& mainDefinition =
+        Rendering::dustMainDefinition();
+    const Rendering::DustEffectDefinition& overlayDefinition =
+        Rendering::dustOverlayDefinition();
+
+    for (const Presentation::EffectParticleState& effect :
+         snapshot.effects)
+    {
+        // The defeated entity was removed from the world, but its immutable
+        // render visual is still in the scene and provides the footprint and
+        // pivot for both the dying ghost and the dust anchors.
+        const Rendering::EntityVisual* source =
+            scene.resolveEntityVisual(
+                effect.sourceId,
+                effect.sourceKind);
+
+        if (effect.type == Presentation::EffectType::DyingUnit)
+        {
+            if (!source || source->sourceRect.size.x <= 0 ||
+                source->sourceRect.size.y <= 0 ||
+                source->displaySize.x <= 0.0f ||
+                source->displaySize.y <= 0.0f)
+            {
+                continue;
+            }
+
+            if (effect.elapsed >= dyingUnitFadeTime)
+            {
+                // Fully transparent for the last 0.4 s of the timeline.
+                continue;
+            }
+
+            const float normalize = std::clamp(
+                effect.elapsed / dyingUnitFadeTime,
+                0.0f,
+                1.0f);
+            const auto alpha = static_cast<std::uint8_t>(std::lround(
+                255.0f * (1.0f - normalize)));
+            if (alpha == 0)
+            {
+                continue;
+            }
+
+            const sf::Vector2f scale{
+                source->displaySize.x /
+                    static_cast<float>(source->sourceRect.size.x),
+                source->displaySize.y /
+                    static_cast<float>(source->sourceRect.size.y),
+            };
+            // Anchored at the unit pivot exactly like the live entity.
+            const sf::Vector2f topLeft{
+                effect.position.x -
+                    source->displaySize.x * source->pivot.x,
+                effect.position.y -
+                    source->displaySize.y * source->pivot.y,
+            };
+
+            Rendering::EntityPartCommand part;
+            part.tilesetUid = source->tilesetUid;
+            part.sourceRect = source->sourceRect;
+            part.position = topLeft;
+            part.scale = scale;
+            part.color = sf::Color{255, 255, 255, alpha};
+            part.rotationPivot = topLeft;
+
+            Rendering::PlannedEntityRenderItem item{
+                effect.level,
+                effect.position.y,
+                source->stableOrder,
+                {std::move(part)},
+                effect.sourceKind,
+            };
+            plan.entityItems.push_back(std::move(item));
+            continue;
+        }
+
+        if (effect.type == Presentation::EffectType::Dust02 && mainDust)
+        {
+            appendDustPuff(
+                scene,
+                effect,
+                effect.position,
+                effect.elapsed,
+                *mainDust,
+                mainDefinition,
+                plan);
+            continue;
+        }
+
+        if (effect.type == Presentation::EffectType::Dust01 && overlayDust)
+        {
+            // Both puffs start together. The overlay (8 frames) ends at 0.8 s;
+            // only Dust02 (10 frames) continues to 1.0 s.
+            const float overlayDuration =
+                static_cast<float>(overlayDefinition.frameCount) *
+                overlayDefinition.secondsPerFrame;
+            if (effect.elapsed >= overlayDuration)
+            {
+                continue;
+            }
+            // Dust01 is an overlay only when a matching Dust02 (main puff)
+            // is also present (unit kinds). A standalone Dust01 (Sheep) is a
+            // centered puff, so no overlay offset is applied.
+            const bool hasMainPuff = std::any_of(
+                snapshot.effects.begin(),
+                snapshot.effects.end(),
+                [&effect](const Presentation::EffectParticleState& other)
+                {
+                    return other.type ==
+                               Presentation::EffectType::Dust02 &&
+                           other.sourceId == effect.sourceId;
+                });
+            const sf::Vector2f anchor =
+                hasMainPuff
+                    ? effect.position + dustOverlayOffset
+                    : effect.position;
+            appendDustPuff(
+                scene,
+                effect,
+                anchor,
+                effect.elapsed,
+                *overlayDust,
+                overlayDefinition,
+                plan);
+        }
+    }
+}
 }
 
 namespace Rendering
@@ -380,6 +605,7 @@ RenderPlan EntityRenderPlanner::build(
     result.entityItems.reserve(snapshot.entities.size() * 2);
     appendStandardEntityItems(scene, snapshot, result);
     appendRampItems(scene, snapshot, result);
+    appendEffectItems(scene, snapshot, result);
     return result;
 }
 }

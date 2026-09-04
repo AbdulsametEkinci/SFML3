@@ -59,8 +59,8 @@ const std::array<RuntimeArchetypePatch, 25> runtimeArchetypePatches{
     RuntimeArchetypePatch{},
     // Hero
     RuntimeArchetypePatch{HealthComponentDefinition{defaultUnitHealth}},
-    // Warrior
-    RuntimeArchetypePatch{},
+    // Warrior (combat unit, same hittable profile as Lancer)
+    RuntimeArchetypePatch{HealthComponentDefinition{defaultUnitHealth}},
     // Lancer
     RuntimeArchetypePatch{HealthComponentDefinition{defaultUnitHealth}},
     // Sheep

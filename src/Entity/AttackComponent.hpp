@@ -46,6 +46,11 @@ struct AttackProfile
     AttackAreaProfile area;
     AttackTargetProfile target;
     AttackEffectProfile effect;
+    // Fraction of the attack duration where the blow visually connects
+    // (0..1). Visual hit feedback is emitted here; authoritative damage is
+    // still applied when the attack ends. Positioned at the end so existing
+    // positional aggregate initializers keep their meaning.
+    float impactFraction = 0.5f;
 };
 
 struct AttackComponent

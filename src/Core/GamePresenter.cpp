@@ -7,7 +7,18 @@
 void GamePresenter::reset()
 {
     m_snapshot = {};
-    m_visualFeedback.reset();
+    m_attackerFeedback.reset();
+    m_targetDamageFeedback.reset();
+    m_particles.reset();
+    m_attackerFeedback.connect(m_publisher);
+    m_targetDamageFeedback.connect(m_publisher);
+    m_particles.connect(m_publisher);
+}
+
+void GamePresenter::publishEvents(
+    const Gameplay::GameplayEventBuffer& events) const
+{
+    m_publisher.publish(events);
 }
 
 bool GamePresenter::initialize(Rendering::RenderScene scene)
@@ -23,8 +34,10 @@ void GamePresenter::update(
     float dt,
     const Gameplay::GameSession& session)
 {
-    m_visualFeedback.consume(session.events());
-    m_visualFeedback.update(dt);
+    publishEvents(session.events());
+    m_attackerFeedback.update(dt);
+    m_targetDamageFeedback.update(dt);
+    m_particles.update(dt);
     rebuild(session);
 }
 
@@ -34,7 +47,9 @@ void GamePresenter::rebuild(
     m_snapshot = Presentation::WorldSnapshotBuilder{}.build(
         session.world(),
         snapshotRequest(session));
-    m_visualFeedback.apply(m_snapshot.render);
+    m_attackerFeedback.apply(m_snapshot.render);
+    m_targetDamageFeedback.apply(m_snapshot.render);
+    m_particles.apply(m_snapshot.render);
 
     const Gameplay::ResourceStockpile& resources =
         session.resources();

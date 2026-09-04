@@ -96,6 +96,9 @@
     <Filter Include="Header Files\Navigation">
       <UniqueIdentifier>{89661731-C0C8-4FC3-93E1-BB51E7CB0C49}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Event">
+      <UniqueIdentifier>{F9779927-953B-4B00-8533-B80043042D25}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Validation">
       <UniqueIdentifier>{5402672C-8FF9-4DA5-A9E7-74EE4A0A018A}</UniqueIdentifier>
     </Filter>
@@ -113,6 +116,7 @@
     <ClCompile Include="src\Core\WorldInteractionController.cpp"><Filter>Source Files\Core</Filter></ClCompile>
     <ClCompile Include="src\Input\SfmlInputAdapter.cpp"><Filter>Source Files\Input</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\AttackResolver.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\DefeatedSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\BuildingPlacementSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\BuildingPlacementValidator.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\BuildingSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
@@ -168,10 +172,14 @@
     <ClCompile Include="src\Physics\RampTraversalStateMachine.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Presentation\WorldSnapshotBuilder.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
-    <ClCompile Include="src\Presentation\VisualFeedbackSystem.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
+    <ClCompile Include="src\Presentation\ParticleEffectSystem.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
+    <ClCompile Include="src\Presentation\AttackerFeedback.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
+    <ClCompile Include="src\Presentation\TargetDamageFeedback.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
+    <ClCompile Include="src\Presentation\HitReactionBuffer.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
     <ClCompile Include="src\Presentation\HitReactionCatalog.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
     <ClCompile Include="src\Rendering\AsepriteAnimationValidation.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\AnimationSampling.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\Rendering\DustEffectCatalog.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityAnimationCatalog.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityVisualCatalog.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp"><Filter>Source Files\Rendering</Filter></ClCompile>
@@ -232,6 +240,7 @@
     <ClInclude Include="src\Input\InputSnapshot.hpp"><Filter>Header Files\Input</Filter></ClInclude>
     <ClInclude Include="src\Input\SfmlInputAdapter.hpp"><Filter>Header Files\Input</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\AttackResolver.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\DefeatedSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\BuildingPlacementState.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\BuildingPlacementSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\BuildingPlacementValidator.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
@@ -323,12 +332,18 @@
     <ClInclude Include="src\Physics\RampTraversalStateMachine.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Presentation\WorldSnapshot.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
-    <ClInclude Include="src\Presentation\VisualFeedbackSystem.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
+    <ClInclude Include="src\Presentation\ParticleEffectSystem.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
+    <ClInclude Include="src\Presentation\GameplayEventPublisher.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
+    <ClInclude Include="src\Event\Signal.hpp"><Filter>Header Files\Event</Filter></ClInclude>
+    <ClInclude Include="src\Presentation\AttackerFeedback.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
+    <ClInclude Include="src\Presentation\TargetDamageFeedback.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
+    <ClInclude Include="src\Presentation\HitReactionBuffer.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\HitReactionCatalog.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\WorldSnapshotBuilder.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\WorldSnapshotRequest.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Rendering\AsepriteAnimationValidation.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\AnimationSampling.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\Rendering\DustEffectCatalog.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityAnimationCatalog.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityVisualCatalog.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>
     <ClInclude Include="src\Rendering\EntityRenderPlanner.hpp"><Filter>Header Files\Rendering</Filter></ClInclude>

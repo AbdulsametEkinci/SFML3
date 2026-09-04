@@ -1,5 +1,6 @@
 #include "RenderSceneBuilder.hpp"
 
+#include "DustEffectCatalog.hpp"
 #include "EntityAnimationCatalog.hpp"
 #include "ResourceVisualCatalog.hpp"
 #include "ShorelineFoamBuilder.hpp"
@@ -417,6 +418,12 @@ bool RenderSceneBuilder::build(
                 outScene,
                 render));
     }
+
+    // Dust effects draw in front of every world entity, so their stableOrder
+    // must exceed both the instance and prototype orders assigned above.
+    const std::size_t dustStableOrder =
+        outScene.entities.size() + outScene.entityPrototypes.size();
+    appendDustEffectVisual(outScene, dustStableOrder);
 
     std::cout << "[RenderSceneBuilder] tiles=" << outScene.tiles.size()
               << " prototypes=" << outScene.entityPrototypes.size()

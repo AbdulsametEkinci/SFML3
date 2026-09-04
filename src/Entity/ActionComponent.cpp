@@ -4,6 +4,7 @@
 
 bool ActionComponent::startAttack(
     float duration,
+    float impactFraction,
     HorizontalFacing facing,
     FacingDirection direction)
 {
@@ -15,6 +16,9 @@ bool ActionComponent::startAttack(
     m_state = ActionState::Attacking;
     m_elapsed = 0.0f;
     m_duration = duration;
+    m_impactTime = duration * std::max(0.0f, std::min(1.0f, impactFraction));
+    m_attackImpacted = false;
+    m_attackFinished = false;
     m_facing = facing;
     m_direction = direction;
     return true;
@@ -28,12 +32,33 @@ void ActionComponent::update(float dt)
     }
 
     m_elapsed += std::max(dt, 0.0f);
+    if (!m_attackImpacted && m_impactTime > 0.0f &&
+        m_elapsed >= m_impactTime)
+    {
+        m_attackImpacted = true;
+    }
     if (m_elapsed >= m_duration)
     {
         m_state = ActionState::None;
         m_elapsed = 0.0f;
         m_duration = 0.0f;
+        m_impactTime = 0.0f;
+        m_attackFinished = true;
     }
+}
+
+bool ActionComponent::consumeAttackImpact()
+{
+    const bool impacted = m_attackImpacted;
+    m_attackImpacted = false;
+    return impacted;
+}
+
+bool ActionComponent::consumeAttackFinished()
+{
+    const bool finished = m_attackFinished;
+    m_attackFinished = false;
+    return finished;
 }
 
 ActionState ActionComponent::state() const

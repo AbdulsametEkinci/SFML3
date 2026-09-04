@@ -27,6 +27,19 @@ const AttackProfile lancerCombat{
     {EntityKind::Hero},
     {AttackEffectKind::Knockback, 0.24f, 20.0f},
 };
+
+const AttackProfile warriorCombat{
+    0.45f,
+    {
+        AttackAreaShape::DirectionalSector,
+        {0.0f, -16.0f},
+        {72.0f, 72.0f},
+        AreaOrientationPolicy::HorizontalTwoWay,
+        180.0f,
+    },
+    {EntityKind::Hero},
+    {AttackEffectKind::None, 0.0f, 18.0f},
+};
 }
 
 namespace Gameplay
@@ -39,6 +52,8 @@ const AttackProfile* combatProfile(EntityKind kind)
         return &heroCombat;
     case EntityKind::Lancer:
         return &lancerCombat;
+    case EntityKind::Warrior:
+        return &warriorCombat;
     default:
         return nullptr;
     }

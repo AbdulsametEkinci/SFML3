@@ -58,6 +58,34 @@ void ActionSystem::startAttacks(
     }
 }
 
+void ActionSystem::resolveAttackImpacts(
+    GameplayEventBuffer& outEvents)
+{
+    for (const EntityId& id : m_entities.ids())
+    {
+        ActionComponent* action = m_components.getAction(id);
+        if (!action || !action->consumeAttackImpact())
+        {
+            continue;
+        }
+        m_attackResolver.resolve(id, outEvents, /*applyDamage=*/false);
+    }
+}
+
+void ActionSystem::resolveFinishedAttacks(
+    GameplayEventBuffer& outEvents)
+{
+    for (const EntityId& id : m_entities.ids())
+    {
+        ActionComponent* action = m_components.getAction(id);
+        if (!action || !action->consumeAttackFinished())
+        {
+            continue;
+        }
+        m_attackResolver.resolve(id, outEvents, /*applyDamage=*/true);
+    }
+}
+
 void ActionSystem::apply(const LevelOverrideIntent& intent) const
 {
     if (!m_entities.contains(intent.actor) ||
@@ -115,6 +143,7 @@ void ActionSystem::apply(
                                                  : FacingDirection::Right);
     if (actorAction->startAttack(
             attackComponent->profile.duration,
+            attackComponent->profile.impactFraction,
             horizontal,
             direction))
     {
@@ -123,7 +152,9 @@ void ActionSystem::apply(
         {
             motion->velocity = {};
         }
-        m_attackResolver.resolve(intent.actor, outEvents);
+        // Damage is NOT applied here. The attack plays its animation first and
+        // a combat system resolves it on impact (feedback) and when the
+        // animation finishes (authoritative damage).
     }
 }
 

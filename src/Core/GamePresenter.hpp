@@ -1,7 +1,10 @@
 #pragma once
 
 #include "../Gameplay/GameSession.hpp"
-#include "../Presentation/VisualFeedbackSystem.hpp"
+#include "../Presentation/AttackerFeedback.hpp"
+#include "../Presentation/GameplayEventPublisher.hpp"
+#include "../Presentation/ParticleEffectSystem.hpp"
+#include "../Presentation/TargetDamageFeedback.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
 #include "../Presentation/WorldSnapshotRequest.hpp"
 #include "../Rendering/RenderScene.hpp"
@@ -12,7 +15,8 @@
 #include <SFML/Graphics/RenderTarget.hpp>
 
 // Coordinates the read-only simulation-to-presentation boundary. It builds
-// immutable snapshots and owns presentation-only feedback and renderers.
+// immutable snapshots and owns the presentation-only publisher that fans
+// confirmed gameplay facts out to read-model listeners.
 class GamePresenter
 {
 public:
@@ -39,7 +43,14 @@ private:
     [[nodiscard]] static Presentation::WorldSnapshotRequest
     snapshotRequest(const Gameplay::GameSession& session);
 
-    Presentation::VisualFeedbackSystem m_visualFeedback;
+    void publishEvents(const Gameplay::GameplayEventBuffer& events) const;
+
+    Presentation::GameplayEventPublisher m_publisher;
+    // One subscriber per actor role: the attacker reacts to the mid-swing
+    // impact; the target reacts to confirmed damage; particles react to defeat.
+    Presentation::AttackerFeedback m_attackerFeedback;
+    Presentation::TargetDamageFeedback m_targetDamageFeedback;
+    Presentation::ParticleEffectSystem m_particles;
     Rendering::WorldRenderer m_renderer;
     Rendering::WorldDebugRenderer m_debugRenderer;
     UI::WorldUiRenderer m_worldUiRenderer;

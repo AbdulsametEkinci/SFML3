@@ -60,6 +60,10 @@ std::set<int> collectRequiredTilesets(const Rendering::RenderScene& scene)
     {
         collectEntityTilesets(resource.visual, result);
     }
+    for (const Rendering::EntityVisual& dust : scene.dustEffects)
+    {
+        collectEntityTilesets(dust, result);
+    }
     return result;
 }
 }

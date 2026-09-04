@@ -21,9 +21,10 @@ namespace Gameplay
 
 // Owns authoritative combat resolution. Given one attacking entity it finds
 // every valid target hit by the attack geometry, applies damage and knockback,
-// emits confirmed GameplayEvents, and removes defeated targets (deferred until
-// after the hit sweep). It mirrors ResourceHarvestSystem so both combat paths
-// share the same intent -> fact contract.
+// and emits confirmed GameplayEvents. It does not remove defeated targets:
+// that is a confirmed-fact reaction performed later by the gameplay
+// DefeatedSystem (event-driven removal). It mirrors ResourceHarvestSystem so
+// both combat paths share the same intent -> fact contract.
 class AttackResolver
 {
 public:
@@ -32,9 +33,14 @@ public:
         EntityRegistry& entities,
         ComponentRegistry& components);
 
+    // Resolve one attack. When applyDamage is true this applies knockback,
+    // health damage, and (on depletion) emits EntityDefeatedEvent; removal is
+    // left to DefeatedSystem. When false it performs the same geometry sweep
+    // and emits AttackImpactEvent for visual feedback only (no damage).
     void resolve(
         EntityId attackerId,
-        Gameplay::GameplayEventBuffer& outEvents);
+        Gameplay::GameplayEventBuffer& outEvents,
+        bool applyDamage);
 
 private:
     CollisionWorld& m_collisionWorld;

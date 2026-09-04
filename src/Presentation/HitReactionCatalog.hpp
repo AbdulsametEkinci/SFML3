@@ -12,6 +12,8 @@ enum class HitReactionStyle
     TreeSway,
     SheepBounce,
     GoldImpact,
+    CombatHit,
+    AttackAction,
 };
 
 [[nodiscard]] std::optional<HitReactionStyle>

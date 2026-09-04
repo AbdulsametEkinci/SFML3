@@ -56,9 +56,34 @@ struct RenderEntityState
     VisualTransform visualTransform;
 };
 
+// A presentation-only, id-less effect (for example a dust puff on defeat or
+// the brief fade-out of a fallen unit). It is not a world entity: gameplay,
+// UI, and debug layers ignore it.
+//
+// Dust02 is the centered puff that starts immediately. Dust01 starts two
+// frames (0.2 s) later, offset +16 px on each axis, so both end at the same
+// time and Dust01 does not cover the opening of Dust02.
+enum class EffectType
+{
+    Dust02,
+    Dust01,
+    DyingUnit,
+};
+
+struct EffectParticleState
+{
+    EffectType type = EffectType::Dust02;
+    EntityId sourceId;
+    EntityKind sourceKind = EntityKind::Unknown;
+    sf::Vector2f position;
+    int level = 0;
+    float elapsed = 0.0f;
+};
+
 struct RenderSnapshot
 {
     std::vector<RenderEntityState> entities;
+    std::vector<EffectParticleState> effects;
 };
 
 struct WorldUiBuildingState

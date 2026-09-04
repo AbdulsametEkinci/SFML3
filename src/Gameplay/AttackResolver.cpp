@@ -1,5 +1,4 @@
 #include "AttackResolver.hpp"
-#include "CollisionBodyAdapter.hpp"
 #include "InteractionAreaQueries.hpp"
 
 #include "../Entity/AttackComponent.hpp"
@@ -243,7 +242,8 @@ AttackResolver::AttackResolver(
 
 void AttackResolver::resolve(
     EntityId attackerId,
-    Gameplay::GameplayEventBuffer& outEvents)
+    Gameplay::GameplayEventBuffer& outEvents,
+    bool applyDamage)
 {
     const AttackComponent* attackComponent =
         m_components.getAttack(attackerId);
@@ -273,9 +273,7 @@ void AttackResolver::resolve(
     const int attackerLevel =
         m_collisionWorld.collisionLevel(attackerId);
 
-    std::vector<EntityId> pendingRemovals;
-    const std::vector<EntityId>& order = m_entities.ids();
-    for (const EntityId& targetId : order)
+        const std::vector<EntityId>& order = m_entities.ids();    for (const EntityId& targetId : order)
     {
         if (targetId == attackerId ||
             !m_entities.contains(targetId))
@@ -329,6 +327,9 @@ void AttackResolver::resolve(
 
         const sf::Vector2f targetCenter =
             targetBounds->position + targetBounds->size * 0.5f;
+        const sf::Vector2f direction =
+            Gameplay::damageDirection(m_components, attackerId, targetId);
+        sf::Vector2f knockback{};
         if (attack.effect.kind == AttackEffectKind::Knockback)
         {
             const std::optional<sf::Vector2f> correction = attackSeparation(
@@ -345,13 +346,36 @@ void AttackResolver::resolve(
                     correction->y * correction->y;
                 if (distanceSquared > minimumDistanceSquared)
                 {
-                    m_components.setKnockback(
-                        targetId,
-                        KnockbackComponent{
-                            *correction,
-                            attack.effect.duration});
+                    knockback = *correction;
                 }
             }
+        }
+
+        if (!applyDamage)
+        {
+            // Knockback is an immediate gameplay effect applied at the
+            // impact moment so the push is concurrent with the attack
+            // animation rather than delayed to its end.
+            if (attack.effect.kind == AttackEffectKind::Knockback &&
+                knockback.x * knockback.x + knockback.y * knockback.y > 0.0f)
+            {
+                m_components.setKnockback(
+                    targetId,
+                    KnockbackComponent{
+                        knockback,
+                        attack.effect.duration});
+            }
+            // Visual hit feedback at the impact moment.
+            outEvents.emplace_back(
+                Gameplay::AttackImpactEvent{
+                    attackerId,
+                    targetId,
+                    targetKind,
+                    attackCenter,
+                    direction,
+                    knockback,
+                });
+            continue;
         }
 
         HealthComponent* targetHealth =
@@ -368,31 +392,33 @@ void AttackResolver::resolve(
                         targetId,
                         targetKind,
                         appliedDamage,
-                        Gameplay::damageDirection(m_components, attackerId, targetId),
+                        direction,
                     });
-            }
-            if (targetHealth->depleted())
-            {
-                const LevelComponent* targetLevel =
-                    m_components.getLevel(targetId);
+                const bool killed = targetHealth->depleted();
                 outEvents.emplace_back(
-                    Gameplay::EntityDefeatedEvent{
+                    Gameplay::AttackResolvedEvent{
+                        attackerId,
                         targetId,
                         targetKind,
-                        targetTransform->position,
-                        targetLevel ? targetLevel->current : 0,
+                        appliedDamage,
+                        attackCenter,
+                        direction,
+                        knockback,
+                        killed,
                     });
-                pendingRemovals.push_back(targetId);
+                if (killed)
+                {
+                    const LevelComponent* targetLevel =
+                        m_components.getLevel(targetId);
+                    outEvents.emplace_back(
+                        Gameplay::EntityDefeatedEvent{
+                            targetId,
+                            targetKind,
+                            targetTransform->position,
+                            targetLevel ? targetLevel->current : 0,
+                        });
+                }
             }
         }
-    }
-
-    for (const EntityId entity : pendingRemovals)
-    {
-        Gameplay::CollisionBodyAdapter::remove(
-            entity,
-            m_entities,
-            m_components,
-            m_collisionWorld);
     }
 }

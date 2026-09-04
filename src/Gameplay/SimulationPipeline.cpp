@@ -4,6 +4,7 @@
 #include "BuildingSystem.hpp"
 #include "BuildingPlacementSystem.hpp"
 #include "CollisionBodyAdapter.hpp"
+#include "DefeatedSystem.hpp"
 #include "EntityStateSystem.hpp"
 #include "ExternalMotionSystem.hpp"
 #include "MovementSystem.hpp"
@@ -160,5 +161,14 @@ void SimulationPipeline::update(
     ExternalMotionSystem{collisionWorld}.update(
         entities, components, frame.dt);
     EntityStateSystem{}.update(entities, components, frame.dt);
+    // Attacks resolve in two stages after the action timer advances:
+    // 1) mid-swing impact -> AttackImpactEvent for visual hit feedback.
+    // 2) animation finished -> authoritative damage / knockback / defeat.
+    actions.resolveAttackImpacts(state.events);
+    actions.resolveFinishedAttacks(state.events);
+    // Event-driven removal: consume the confirmed defeat facts emitted during
+    // combat resolution and drop the defeated entities from the world this
+    // same frame (before the snapshot is rebuilt).
+    DefeatedSystem{collisionWorld, entities, components}.apply(state.events);
 }
 }

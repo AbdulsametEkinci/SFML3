@@ -119,8 +119,15 @@ struct RenderScene
     std::vector<EntityVisual> entityPrototypes;
     std::vector<EntityVisual> entities;
     std::vector<ResourceEntityVisual> resourceVisuals;
+    // Presentation-only runtime effect prefabs (for example the dust on unit
+    // defeat). They have no gameplay entity and are drawn from
+    // Presentation::RenderSnapshot::effects.
+    std::vector<EntityVisual> dustEffects;
     std::vector<RenderRampGeometry> ramps;
 
+    [[nodiscard]] const EntityVisual* findDustVisual() const;
+    // One-based convenience: 1 = main (Dust02), 2 = overlay (Dust01).
+    [[nodiscard]] const EntityVisual* findDustOverlayVisual() const;
     [[nodiscard]] const EntityVisual* findEntity(EntityId entityId) const;
     [[nodiscard]] const EntityVisual* resolveEntityVisual(
         EntityId entityId,
