@@ -1,26 +1,26 @@
 #include "WorldUiInteraction.hpp"
 
-#include "EntityUiProfile.hpp"
+#include "UiControl.hpp"
+#include "WorldUiControl.hpp"
+#include "../Rendering/RenderScene.hpp"
 
 #include <algorithm>
+#include <vector>
 
 namespace
 {
-sf::FloatRect translatedRect(
-    const sf::FloatRect& local,
-    sf::Vector2f entityPosition)
-{
-    return {local.position + entityPosition, local.size};
-}
+using Presentation::RenderEntityState;
 
-bool sameAction(
-    const UI::WorldUiAction& lhs,
-    const UI::WorldUiAction& rhs)
+UI::UiControlState controlState(const RenderEntityState& entity)
 {
-    return lhs.kind == rhs.kind &&
-           lhs.entity == rhs.entity &&
-           lhs.pawnJob == rhs.pawnJob &&
-           lhs.buildingArchetype == rhs.buildingArchetype;
+    return {
+        entity.id,
+        entity.position,
+        entity.selected,
+        entity.showPawnTools,
+        entity.showBuildingMenu,
+        entity.animation.pawnJob,
+    };
 }
 }
 
@@ -28,15 +28,17 @@ namespace UI
 {
 bool WorldUiInteraction::pointerPressed(
     sf::Vector2f worldPosition,
-    const Presentation::WorldUiViewModel& viewModel)
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot)
 {
-    m_captured = targetAt(worldPosition, viewModel);
+    m_captured = targetAt(worldPosition, scene, snapshot);
     return m_captured.has_value();
 }
 
 WorldUiReleaseResult WorldUiInteraction::pointerReleased(
     sf::Vector2f worldPosition,
-    const Presentation::WorldUiViewModel& viewModel)
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot)
 {
     if (!m_captured)
     {
@@ -44,9 +46,9 @@ WorldUiReleaseResult WorldUiInteraction::pointerReleased(
     }
 
     const std::optional<WorldUiAction> released =
-        targetAt(worldPosition, viewModel);
+        targetAt(worldPosition, scene, snapshot);
     const std::optional<WorldUiAction> action =
-        released && sameAction(*m_captured, *released)
+        released && *released == *m_captured
             ? released
             : std::nullopt;
     m_captured.reset();
@@ -60,28 +62,28 @@ void WorldUiInteraction::cancel()
 
 bool WorldUiInteraction::isInteractiveAt(
     sf::Vector2f worldPosition,
-    const Presentation::WorldUiViewModel& viewModel) const
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot) const
 {
-    return interactiveTargetAt(worldPosition, viewModel).has_value();
+    return interactiveTargetAt(worldPosition, scene, snapshot).has_value();
 }
 
 std::optional<WorldUiAction> WorldUiInteraction::targetAt(
     sf::Vector2f worldPosition,
-    const Presentation::WorldUiViewModel& viewModel)
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot)
 {
     if (const std::optional<WorldUiAction> target =
-            interactiveTargetAt(worldPosition, viewModel))
+            interactiveTargetAt(worldPosition, scene, snapshot))
     {
         return target;
     }
 
+    // Clicking empty space while something is selected deselects it.
     const bool hasSelection = std::any_of(
-        viewModel.entities.begin(),
-        viewModel.entities.end(),
-        [](const Presentation::WorldUiEntityState& entity)
-        {
-            return entity.selected;
-        });
+        snapshot.entities.begin(),
+        snapshot.entities.end(),
+        [](const RenderEntityState& entity) { return entity.selected; });
     if (hasSelection)
     {
         return WorldUiAction{
@@ -96,88 +98,45 @@ std::optional<WorldUiAction> WorldUiInteraction::targetAt(
 
 std::optional<WorldUiAction> WorldUiInteraction::interactiveTargetAt(
     sf::Vector2f worldPosition,
-    const Presentation::WorldUiViewModel& viewModel)
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot)
 {
-    const auto selected = std::find_if(
-        viewModel.entities.begin(),
-        viewModel.entities.end(),
-        [](const Presentation::WorldUiEntityState& entity)
-        {
-            return entity.selected;
-        });
-    if (selected != viewModel.entities.end() &&
-        selected->showBuildingMenu)
+    // Iterate the selected entity first so its interactive overlays (build
+    // menu, tool palette) take priority over any other entity's selection
+    // area. Non-selected entities only expose their selection area through the
+    // controls' isEnabled gating.
+    std::vector<const RenderEntityState*> ordered;
+    ordered.reserve(snapshot.entities.size());
+    for (const RenderEntityState& entity : snapshot.entities)
     {
-        const EntityUiProfile& profile = entityUiProfile(selected->kind);
-        if (profile.pawnBuildingMenu)
-        {
-            for (const PawnBuildingChoiceProfile& choice :
-                 profile.pawnBuildingMenu->choices)
-            {
-                if (translatedRect(
-                        choice.clickableBoundsFromEntityPivot,
-                        selected->position)
-                        .contains(worldPosition))
-                {
-                    return WorldUiAction{
-                        WorldUiActionKind::ChooseBuilding,
-                        selected->id,
-                        PawnJob::Unassigned,
-                        choice.archetype,
-                    };
-                }
-            }
-        }
+        ordered.push_back(&entity);
     }
+    std::stable_partition(
+        ordered.begin(),
+        ordered.end(),
+        [](const RenderEntityState* entity) { return entity->selected; });
 
-    if (selected != viewModel.entities.end() &&
-        selected->showPawnTools)
+    for (const RenderEntityState* entity : ordered)
     {
-        const EntityUiProfile& profile = entityUiProfile(selected->kind);
-        if (profile.pawnToolPalette)
-        {
-            for (const PawnToolSlotProfile& slot :
-                 profile.pawnToolPalette->slots)
-            {
-                if (translatedRect(
-                        slot.clickableBoundsFromEntityPivot,
-                        selected->position)
-                        .contains(worldPosition))
-                {
-                    return WorldUiAction{
-                        WorldUiActionKind::AssignPawnJob,
-                        selected->id,
-                        slot.job,
-                        BuildingArchetype::House,
-                    };
-                }
-            }
-        }
-    }
-
-    for (auto entity = viewModel.entities.rbegin();
-         entity != viewModel.entities.rend();
-         ++entity)
-    {
-        const EntityUiProfile& profile = entityUiProfile(entity->kind);
-        if (!profile.pawnToolPalette || !entity->pawnJob)
+        const Rendering::EntityVisual* visual =
+            scene.findEntity(entity->id);
+        if (!visual)
         {
             continue;
         }
-        if (translatedRect(
-                profile.pawnToolPalette->selectionBoundsFromEntityPivot,
-                entity->position)
-                .contains(worldPosition))
+        const UiControlState state = controlState(*entity);
+        for (const auto& control : visual->uiControls)
         {
-            return WorldUiAction{
-                WorldUiActionKind::SelectEntity,
-                entity->id,
-                PawnJob::Unassigned,
-                BuildingArchetype::House,
-            };
+            if (control->contains(worldPosition, state))
+            {
+                if (const std::optional<WorldUiAction> action =
+                        control->resolve(state))
+                {
+                    return action;
+                }
+            }
         }
     }
-
     return std::nullopt;
 }
 }

@@ -110,7 +110,8 @@ bool GameManager::worldPointerPressed(sf::Vector2f position)
     }
     return m_worldInteraction.pointerPressed(
         position,
-        m_presenter.snapshot().worldUi,
+        m_presenter.scene(),
+        m_presenter.snapshot().render,
         m_session);
 }
 
@@ -123,7 +124,8 @@ bool GameManager::worldPointerReleased(sf::Vector2f position)
 
     return m_worldInteraction.pointerReleased(
         position,
-        m_presenter.snapshot().worldUi,
+        m_presenter.scene(),
+        m_presenter.snapshot().render,
         m_session);
 }
 
@@ -146,7 +148,8 @@ bool GameManager::isWorldUiInteractive(sf::Vector2f position) const
     return m_loaded &&
            m_worldInteraction.isInteractiveAt(
                position,
-               m_presenter.snapshot().worldUi,
+               m_presenter.scene(),
+               m_presenter.snapshot().render,
                m_session);
 }
 

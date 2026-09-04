@@ -8,6 +8,9 @@
 #include "../UI/HealthBarChild.hpp"
 #include "../UI/ToolPaletteChild.hpp"
 #include "../UI/BuildingMenuChild.hpp"
+#include "../UI/ToolSlotControl.hpp"
+#include "../UI/BuildChoiceControl.hpp"
+#include "../UI/SelectionControl.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -185,6 +188,33 @@ Rendering::EntityVisual buildEntityVisual(
         visual.uiChildren.push_back(
             std::make_unique<UI::BuildingMenuChild>(
                 *profile.pawnBuildingMenu));
+    }
+
+    // Populate UI controls (tappable regions) from the same profile. Insertion
+    // order expresses hit-test priority per entity: build menu choices, then
+    // tool palette slots, then the body selection area. The selection area
+    // exists for any entity carrying a tool palette (a real unit), mirroring
+    // the original hit-test gating.
+    if (profile.pawnBuildingMenu)
+    {
+        for (const UI::PawnBuildingChoiceProfile& choice :
+             profile.pawnBuildingMenu->choices)
+        {
+            visual.uiControls.push_back(
+                std::make_unique<UI::BuildChoiceControl>(choice));
+        }
+    }
+    if (profile.pawnToolPalette)
+    {
+        for (const UI::PawnToolSlotProfile& slot :
+             profile.pawnToolPalette->slots)
+        {
+            visual.uiControls.push_back(
+                std::make_unique<UI::ToolSlotControl>(slot));
+        }
+        visual.uiControls.push_back(
+            std::make_unique<UI::SelectionControl>(
+                profile.pawnToolPalette->selectionBoundsFromEntityPivot));
     }
 
     return visual;

@@ -61,6 +61,7 @@ struct RenderEntityState
     bool isUnconstructedBuilding = false;
     bool showPawnTools = false;
     bool showBuildingMenu = false;
+    bool selected = false;
 };
 
 // A presentation-only, id-less effect (for example a dust puff on defeat or
@@ -93,26 +94,6 @@ struct RenderSnapshot
     std::vector<EffectParticleState> effects;
 };
 
-struct WorldUiBuildingState
-{
-    bool constructed = true;
-    sf::FloatRect placementBounds;
-};
-
-struct WorldUiEntityState
-{
-    EntityId id;
-    EntityKind kind = EntityKind::Unknown;
-    sf::Vector2f position;
-    std::optional<float> normalizedHealth;
-    std::optional<WorldUiBuildingState> building;
-    std::optional<PawnJob> pawnJob;
-    std::optional<ResourceSourceState> resourceState;
-    bool selected = false;
-    bool showPawnTools = false;
-    bool showBuildingMenu = false;
-};
-
 struct BuildingPlacementPreviewState
 {
     EntityKind kind = EntityKind::Unknown;
@@ -120,12 +101,6 @@ struct BuildingPlacementPreviewState
     sf::FloatRect placementBoundsFromPivot;
     int gridSize = 0;
     bool canBuild = true;
-};
-
-struct WorldUiViewModel
-{
-    std::vector<WorldUiEntityState> entities;
-    std::optional<BuildingPlacementPreviewState> buildingPlacement;
 };
 
 struct DebugAttackState
@@ -166,7 +141,7 @@ struct ResourceStockpileState
 struct WorldSnapshot
 {
     RenderSnapshot render;
-    WorldUiViewModel worldUi;
+    std::optional<BuildingPlacementPreviewState> buildingPlacement;
     WorldDebugSnapshot debug;
     CameraTarget camera;
     ResourceStockpileState resources;

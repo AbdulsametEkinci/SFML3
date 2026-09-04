@@ -5,7 +5,6 @@ namespace
 const UI::EntityUiProfile noWorldUi;
 
 const UI::EntityUiProfile heroWorldUi{
-    {},
     {
         {
             UI::SkinId::SmallBarBase,
@@ -22,7 +21,6 @@ const UI::EntityUiProfile heroWorldUi{
 UI::EntityUiProfile treeWorldUi(float anchorY)
 {
     return {
-        {},
         {
             {
                 UI::SkinId::SmallBarBase,
@@ -42,7 +40,6 @@ const UI::EntityUiProfile tree3WorldUi = treeWorldUi(-156.0f);
 const UI::EntityUiProfile tree4WorldUi = treeWorldUi(-144.0f);
 
 const UI::EntityUiProfile castleWorldUi{
-    {},
     {
         {
             UI::SkinId::BigBarBase,
@@ -59,7 +56,6 @@ const UI::EntityUiProfile castleWorldUi{
 };
 
 const UI::EntityUiProfile barrackWorldUi{
-    {},
     {
         {
             UI::SkinId::BigBarBase,
@@ -77,14 +73,12 @@ const UI::EntityUiProfile barrackWorldUi{
 
 const UI::EntityUiProfile houseWorldUi{
     {},
-    {},
     UI::WorldPlacementCursorElementProfile{
         UI::SkinId::Cursor04,
     },
 };
 
 const UI::EntityUiProfile pawnWorldUi{
-    {},
     {},
     std::nullopt,
     UI::PawnToolPaletteProfile{

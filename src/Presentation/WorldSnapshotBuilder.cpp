@@ -22,7 +22,6 @@ WorldSnapshot WorldSnapshotBuilder::build(
     const ComponentRegistry& components = world.components();
     const std::vector<EntityId>& order = registry.ids();
     result.render.entities.reserve(order.size());
-    result.worldUi.entities.reserve(order.size());
     result.debug.entities.reserve(order.size());
 
     for (const EntityId& id : order)
@@ -108,32 +107,8 @@ WorldSnapshot WorldSnapshotBuilder::build(
                 isUnconstructedBuilding,
                 showPawnTools,
                 showBuildingMenu,
+                selected,
             });
-
-        WorldUiEntityState uiState;
-        uiState.id = id;
-        uiState.kind = registry.kind(id);
-        uiState.position = transform->position;
-        uiState.normalizedHealth = normalizedHealth;
-        if (building)
-        {
-            uiState.building = WorldUiBuildingState{
-                building->isConstructed(),
-                building->placementBounds(),
-            };
-        }
-        if (components.getPawn(id))
-        {
-            uiState.pawnJob = components.getPawn(id)->job;
-        }
-        if (resourceSource)
-        {
-            uiState.resourceState = resourceSource->state();
-        }
-        uiState.selected = selected;
-        uiState.showPawnTools = showPawnTools;
-        uiState.showBuildingMenu = showBuildingMenu;
-        result.worldUi.entities.push_back(std::move(uiState));
 
         DebugEntityState debugState;
         debugState.id = id;
@@ -172,7 +147,7 @@ WorldSnapshot WorldSnapshotBuilder::build(
         preview.level = placement.level;
         preview.opacity = 0.3f;
         result.render.entities.push_back(std::move(preview));
-        result.worldUi.buildingPlacement =
+        result.buildingPlacement =
             BuildingPlacementPreviewState{
                 placement.kind,
                 placement.position,

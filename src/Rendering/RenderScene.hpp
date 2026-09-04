@@ -5,6 +5,7 @@
 #include "../Entity/PawnComponent.hpp"
 #include "../Entity/ResourceSourceComponent.hpp"
 #include "../UI/EntityUiChild.hpp"
+#include "../UI/WorldUiControl.hpp"
 #include "../World/EntityId.hpp"
 #include "../World/WorldGeometry.hpp"
 
@@ -92,6 +93,10 @@ struct EntityVisual
     // UI children anchored to this entity (health bar, tool palette, etc.).
     // Drawn immediately after the entity sprite in the same depth layer.
     std::vector<std::unique_ptr<UI::EntityUiChild>> uiChildren;
+    // Tappable rectangular regions anchored to this entity (tool slots, build
+    // choices, selection area) — the Unity Collider/Button analogue. Hit
+    // testing resolves these into WorldUiActions.
+    std::vector<std::unique_ptr<UI::WorldUiControl>> uiControls;
 };
 
 struct ResourceEntityVisual

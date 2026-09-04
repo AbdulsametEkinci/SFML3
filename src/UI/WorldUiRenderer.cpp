@@ -64,22 +64,21 @@ bool WorldUiRenderer::initialize()
 
 void WorldUiRenderer::draw(
     sf::RenderTarget& target,
-    const Presentation::WorldUiViewModel& viewModel) const
+    const Presentation::WorldSnapshot& snapshot) const
 {
-    if (viewModel.buildingPlacement)
-    {
-        drawPlacementGrid(
-            target,
-            viewModel.buildingPlacement->gridSize);
-    }
-
-    if (!viewModel.buildingPlacement)
+    const Presentation::BuildingPlacementPreviewState* placement =
+        snapshot.buildingPlacement
+            ? &*snapshot.buildingPlacement
+            : nullptr;
+    if (!placement)
     {
         return;
     }
 
+    drawPlacementGrid(target, placement->gridSize);
+
     const EntityUiProfile& previewProfile =
-        entityUiProfile(viewModel.buildingPlacement->kind);
+        entityUiProfile(placement->kind);
     if (!previewProfile.placementCursor)
     {
         return;
@@ -93,9 +92,9 @@ void WorldUiRenderer::draw(
 
     PlacementCursorWidget widget;
     const sf::FloatRect localBounds =
-        viewModel.buildingPlacement->placementBoundsFromPivot;
+        placement->placementBoundsFromPivot;
     const sf::Vector2f topLeft =
-        viewModel.buildingPlacement->position + localBounds.position;
+        placement->position + localBounds.position;
     const float right = topLeft.x + localBounds.size.x;
     const float bottom = topLeft.y + localBounds.size.y;
     const float topCursorAnchorY =
@@ -113,7 +112,7 @@ void WorldUiRenderer::draw(
             bottom,
         },
     }};
-    widget.color = viewModel.buildingPlacement->canBuild
+    widget.color = placement->canBuild
                        ? sf::Color::White
                        : sf::Color(235, 72, 72);
     m_placementCursorRenderer.draw(

@@ -23,7 +23,7 @@ public:
 
     void draw(
         sf::RenderTarget& target,
-        const Presentation::WorldUiViewModel& viewModel) const;
+        const Presentation::WorldSnapshot& snapshot) const;
 
     [[nodiscard]] const UiAssets& assets() const { return m_assets; }
     [[nodiscard]] const UiRenderers& renderers() const { return m_renderers; }

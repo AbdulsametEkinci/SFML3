@@ -86,7 +86,7 @@ void GamePresenter::draw(
         target,
         m_snapshot.render,
         presentationTime);
-    m_worldUiRenderer.draw(target, m_snapshot.worldUi);
+    m_worldUiRenderer.draw(target, m_snapshot);
     if (showDebug)
     {
         m_debugRenderer.draw(
@@ -117,6 +117,12 @@ const Presentation::WorldSnapshot&
 GamePresenter::snapshot() const
 {
     return m_snapshot;
+}
+
+const Rendering::RenderScene&
+GamePresenter::scene() const
+{
+    return m_renderer.scene();
 }
 
 Presentation::WorldSnapshotRequest

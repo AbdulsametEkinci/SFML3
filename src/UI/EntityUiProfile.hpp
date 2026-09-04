@@ -15,13 +15,6 @@
 
 namespace UI
 {
-struct WorldThreeSliceElementProfile
-{
-    SkinId skin = SkinId::BigBarBase;
-    LayoutTransform layoutFromEntityPivot;
-    std::size_t centerRepeatCount = 1;
-};
-
 struct WorldProgressBarElementProfile
 {
     SkinId baseSkin = SkinId::BigBarBase;
@@ -65,7 +58,6 @@ struct PawnToolPaletteProfile
 
 struct EntityUiProfile
 {
-    std::vector<WorldThreeSliceElementProfile> threeSliceElements;
     std::vector<WorldProgressBarElementProfile> progressBarElements;
     std::optional<WorldPlacementCursorElementProfile> placementCursor;
     std::optional<PawnToolPaletteProfile> pawnToolPalette;

@@ -5,6 +5,11 @@
 
 #include <SFML/System/Vector2.hpp>
 
+namespace Rendering
+{
+struct RenderScene;
+}
+
 // Bridges presentation-owned world UI hit testing to typed gameplay intents.
 // It owns no gameplay state; GameSession remains the authoritative receiver.
 class WorldInteractionController
@@ -12,11 +17,13 @@ class WorldInteractionController
 public:
     [[nodiscard]] bool pointerPressed(
         sf::Vector2f position,
-        const Presentation::WorldUiViewModel& viewModel,
+        const Rendering::RenderScene& scene,
+        const Presentation::RenderSnapshot& snapshot,
         Gameplay::GameSession& session);
     [[nodiscard]] bool pointerReleased(
         sf::Vector2f position,
-        const Presentation::WorldUiViewModel& viewModel,
+        const Rendering::RenderScene& scene,
+        const Presentation::RenderSnapshot& snapshot,
         Gameplay::GameSession& session);
     void pointerMoved(
         sf::Vector2f position,
@@ -26,7 +33,8 @@ public:
         Gameplay::GameSession& session);
     [[nodiscard]] bool isInteractiveAt(
         sf::Vector2f position,
-        const Presentation::WorldUiViewModel& viewModel,
+        const Rendering::RenderScene& scene,
+        const Presentation::RenderSnapshot& snapshot,
         const Gameplay::GameSession& session) const;
     void reset();
     void cancel(Gameplay::GameSession& session);

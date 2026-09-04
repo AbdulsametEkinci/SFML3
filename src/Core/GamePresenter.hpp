@@ -39,13 +39,16 @@ public:
         const World::GameWorld& world) const;
     [[nodiscard]] const Presentation::WorldSnapshot& snapshot() const;
 
+    // The immutable render scene holds the entity prefabs (including UI
+    // controls) that world hit testing consumes.
+    [[nodiscard]] const Rendering::RenderScene& scene() const;
+
     // Lets an external owner (e.g. the application's screen UI) react to
     // confirmed resource deposits without polling the stockpile each frame.
     void subscribeDeposited(
         Presentation::GameplayEventPublisher::DepositedHandler handler);
 
-private:
-    [[nodiscard]] static Presentation::WorldSnapshotRequest
+private:    [[nodiscard]] static Presentation::WorldSnapshotRequest
     snapshotRequest(const Gameplay::GameSession& session);
 
     void publishEvents(const Gameplay::GameplayEventBuffer& events) const;

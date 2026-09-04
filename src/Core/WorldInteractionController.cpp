@@ -2,7 +2,8 @@
 
 bool WorldInteractionController::pointerPressed(
     sf::Vector2f position,
-    const Presentation::WorldUiViewModel& viewModel,
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot,
     Gameplay::GameSession& session)
 {
     if (session.buildingPlacement().isPositioning())
@@ -11,16 +12,17 @@ bool WorldInteractionController::pointerPressed(
             Gameplay::ConfirmBuildingPlacementIntent{position});
         return true;
     }
-    return m_interaction.pointerPressed(position, viewModel);
+    return m_interaction.pointerPressed(position, scene, snapshot);
 }
 
 bool WorldInteractionController::pointerReleased(
     sf::Vector2f position,
-    const Presentation::WorldUiViewModel& viewModel,
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot,
     Gameplay::GameSession& session)
 {
     const UI::WorldUiReleaseResult result =
-        m_interaction.pointerReleased(position, viewModel);
+        m_interaction.pointerReleased(position, scene, snapshot);
     if (!result.action)
     {
         return result.consumed;
@@ -52,11 +54,12 @@ bool WorldInteractionController::cancelBuildingPlacement(
 
 bool WorldInteractionController::isInteractiveAt(
     sf::Vector2f position,
-    const Presentation::WorldUiViewModel& viewModel,
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot,
     const Gameplay::GameSession& session) const
 {
     return session.buildingPlacement().isPositioning() ||
-           m_interaction.isInteractiveAt(position, viewModel);
+           m_interaction.isInteractiveAt(position, scene, snapshot);
 }
 
 void WorldInteractionController::reset()
