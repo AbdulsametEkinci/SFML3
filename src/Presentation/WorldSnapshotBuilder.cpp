@@ -89,8 +89,8 @@ WorldSnapshot WorldSnapshotBuilder::build(
                               components.getPawn(id)->job}
                         : std::nullopt,
                     components.getWorker(id)
-                        ? std::optional<WorkerPhase>{
-                              components.getWorker(id)->phase}
+                        ? std::optional<WorkerSubPhase>{
+                              components.getWorker(id)->subPhase}
                         : std::nullopt,
                     components.getWorker(id)
                         ? components.getWorker(id)->workElapsed

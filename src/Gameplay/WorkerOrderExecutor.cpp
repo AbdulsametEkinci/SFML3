@@ -68,6 +68,10 @@ void abandonOrder(
         workerId,
         components,
         WorkerNavigationReset::ClearRoute);
+    if (WorkerComponent* state = components.getWorker(workerId))
+    {
+        state->isMoving = false;
+    }
     context.outIntents.emplace_back(MoveIntent{workerId, {}});
 }
 
@@ -126,6 +130,10 @@ void settleWithoutWork(
     {
         agent->clear();
     }
+    if (WorkerComponent* state = components.getWorker(workerId))
+    {
+        state->isMoving = false;
+    }
     context.outIntents.emplace_back(MoveIntent{workerId, {}});
 }
 
@@ -135,7 +143,8 @@ void standIdle(
     WorkerOrderExecutionContext& context)
 {
     WorkerComponent& state = *components.getWorker(workerId);
-    state.phase = WorkerPhase::Idle;
+    state.subPhase = WorkerSubPhase::Idle;
+    state.isMoving = false;
     state.workElapsed = 0.0f;
     state.impactTriggered = false;
     NavigationAgentComponent* agent = navigationAgent(components, workerId);
@@ -293,7 +302,8 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
 
     if (!attackFacing)
     {
-        workerState.phase = WorkerPhase::MovingToTarget;
+        workerState.subPhase = WorkerSubPhase::Idle;
+        workerState.isMoving = true;
         workerState.workElapsed = 0.0f;
         workerState.impactTriggered = false;
 
@@ -350,6 +360,7 @@ WorkerOrderExecutionResult WorkerOrderExecutor::execute(
     context.routeQualification.cancel(workerId);
     context.assignment.clearTargetValidation(workerId);
     clearNavigation(context.navigation, workerId, agent);
+    workerState.isMoving = false;
     context.outIntents.emplace_back(MoveIntent{workerId, {}});
     const int impacts =
         strategy->advanceInteraction(workerState, context.dt);

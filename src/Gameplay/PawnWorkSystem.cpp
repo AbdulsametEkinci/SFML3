@@ -45,7 +45,7 @@ void PawnWorkSystem::collect(WorkerOrderExecutionContext& execution) const
         const bool hasOrder = !components.getOrder(id)->empty();
         const bool mayRetarget =
             hasOrder &&
-            components.getWorker(id)->phase == WorkerPhase::MovingToTarget &&
+            components.getWorker(id)->isMoving &&
             components.getWorker(id)->targetRecheckRemaining <= 0.0f &&
             !components.getRampTraversal(id)->activeRampId &&
             (!components.getNavigationAgent(id) ||

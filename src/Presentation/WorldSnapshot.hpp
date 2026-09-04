@@ -38,7 +38,7 @@ struct RenderAnimationState
     HorizontalFacing actionFacing = HorizontalFacing::Right;
     FacingDirection actionDirection = FacingDirection::Right;
     std::optional<PawnJob> pawnJob;
-    std::optional<WorkerPhase> workerPhase;
+    std::optional<WorkerSubPhase> workSubPhase;
     float workerElapsed = 0.0f;
 };
 

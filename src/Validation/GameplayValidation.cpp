@@ -258,7 +258,7 @@ bool validateResourceWorkCadence()
             earlyImpacts == 0 && impact == 1,
             "lumberjack impact cadence drifted from its authored threshold") ||
         !require(
-            worker.phase == WorkerPhase::Interacting,
+            worker.subPhase == WorkerSubPhase::Interacting,
             "zero-recovery work did not begin the next interaction cycle"))
     {
         return false;
@@ -276,7 +276,7 @@ bool validateResourceWorkCadence()
                    recoveryEntry == 0,
                "butcher interaction emitted duplicate impacts") &&
            require(
-               worker.phase == WorkerPhase::Recovering,
+               worker.subPhase == WorkerSubPhase::Recovering,
                "butcher interaction did not enter recovery");
 }
 

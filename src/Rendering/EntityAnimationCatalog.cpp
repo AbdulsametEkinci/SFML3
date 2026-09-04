@@ -215,21 +215,21 @@ SampledEntityFrame EntityAnimationSampler::sample(
         {
             usesPawnJobAnimation = true;
             clip = &variant->idle;
-            if (state.workerPhase == WorkerPhase::Interacting &&
+            if (state.workSubPhase == WorkerSubPhase::Interacting &&
                 variant->interacting)
             {
                 clip = &*variant->interacting;
                 elapsed = state.workerElapsed;
             }
-            else if (state.workerPhase == WorkerPhase::Recovering)
+            else if (state.workSubPhase == WorkerSubPhase::Recovering)
             {
-                // Recovery intentionally plays the job-specific idle clip
-                // from its first frame instead of continuing a global timer.
+                // Recovery (today butcher/sheep): brief pause between strikes.
+                // Take the job-specific idle clip from the worker timer so it
+                // flashes fresh from frame one each strike instead of looping
+                // on the global motion clock.
                 elapsed = state.workerElapsed;
             }
-            else if (state.workerPhase ==
-                         WorkerPhase::MovingToTarget &&
-                     state.motion == Animation::MotionState::Moving &&
+            else if (state.motion == Animation::MotionState::Moving &&
                      variant->moving)
             {
                 clip = &*variant->moving;

@@ -1,4 +1,4 @@
-#include "ResourceProfileCatalog.hpp"
+﻿#include "ResourceProfileCatalog.hpp"
 
 #include <algorithm>
 
@@ -87,18 +87,19 @@ int ResourceWorkStrategy::advanceInteraction(
     WorkerComponent& worker,
     float dt) const
 {
+    worker.isMoving = false;
     if (interactionDuration <= 0.0f)
     {
-        worker.phase = WorkerPhase::Idle;
+        worker.subPhase = WorkerSubPhase::Idle;
         worker.workElapsed = 0.0f;
         worker.impactTriggered = false;
         return 0;
     }
 
-    if (worker.phase != WorkerPhase::Interacting &&
-        worker.phase != WorkerPhase::Recovering)
+    if (worker.subPhase != WorkerSubPhase::Interacting &&
+        worker.subPhase != WorkerSubPhase::Recovering)
     {
-        worker.phase = WorkerPhase::Interacting;
+        worker.subPhase = WorkerSubPhase::Interacting;
         worker.workElapsed = 0.0f;
         worker.impactTriggered = false;
     }
@@ -108,11 +109,11 @@ int ResourceWorkStrategy::advanceInteraction(
     constexpr float epsilon = 0.00001f;
     while (remaining > epsilon)
     {
-        if (worker.phase == WorkerPhase::Recovering)
+        if (worker.subPhase == WorkerSubPhase::Recovering)
         {
             if (recoveryDuration <= 0.0f)
             {
-                worker.phase = WorkerPhase::Interacting;
+                worker.subPhase = WorkerSubPhase::Interacting;
                 worker.workElapsed = 0.0f;
                 worker.impactTriggered = false;
                 continue;
@@ -126,7 +127,7 @@ int ResourceWorkStrategy::advanceInteraction(
             remaining -= step;
             if (worker.workElapsed + epsilon >= recoveryDuration)
             {
-                worker.phase = WorkerPhase::Interacting;
+                worker.subPhase = WorkerSubPhase::Interacting;
                 worker.workElapsed = 0.0f;
                 worker.impactTriggered = false;
             }
@@ -153,9 +154,9 @@ int ResourceWorkStrategy::advanceInteraction(
 
         if (worker.workElapsed + epsilon >= interactionDuration)
         {
-            worker.phase = recoveryDuration > 0.0f
-                               ? WorkerPhase::Recovering
-                               : WorkerPhase::Interacting;
+            worker.subPhase = recoveryDuration > 0.0f
+                               ? WorkerSubPhase::Recovering
+                               : WorkerSubPhase::Interacting;
             worker.workElapsed = 0.0f;
             worker.impactTriggered = false;
         }
