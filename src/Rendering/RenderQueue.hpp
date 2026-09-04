@@ -2,6 +2,7 @@
 
 #include "RenderScene.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
+#include "../UI/EntityUiChild.hpp"
 
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/Rect.hpp>
@@ -49,6 +50,17 @@ struct RenderQueue
 {
     std::vector<DrawCommand> commands;
     std::vector<EntityId> unresolvedActors;
+
+    // UI children drawn after entity sprites, in the same depth layer.
+    struct UiChildDrawItem
+    {
+        int level = 0;
+        float sortY = 0.0f;
+        std::size_t stableOrder = 0;
+        const UI::EntityUiChild* child = nullptr;
+        UI::EntityUiChildContext context;
+    };
+    std::vector<UiChildDrawItem> uiChildDraws;
 };
 
 class RenderQueueBuilder

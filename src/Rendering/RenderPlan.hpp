@@ -3,6 +3,7 @@
 #include "RenderQueue.hpp"
 
 #include <map>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -26,6 +27,18 @@ struct PlannedEntityRenderItem
     std::optional<RampMaskLocalSort> rampMaskLocalSort;
 };
 
+// A UI child drawn immediately after its parent entity's sprite parts,
+// in the same depth layer. The child pointer is non-owning; ownership
+// stays with EntityVisual::uiChildren.
+struct PlannedUiChildItem
+{
+    int level = 0;
+    float sortY = 0.0f;
+    std::size_t stableOrder = 0;
+    const UI::EntityUiChild* child = nullptr;
+    UI::EntityUiChildContext context;
+};
+
 using WallAttachmentMap = std::map<
     const TerrainTileVisual*,
     std::vector<EntityPartCommand>>;
@@ -33,6 +46,7 @@ using WallAttachmentMap = std::map<
 struct RenderPlan
 {
     std::vector<PlannedEntityRenderItem> entityItems;
+    std::vector<PlannedUiChildItem> uiChildItems;
     WallAttachmentMap wallAttachments;
     std::vector<EntityId> unresolvedActors;
 };

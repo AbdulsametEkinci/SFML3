@@ -2,6 +2,7 @@
 
 #include "AnimationSampling.hpp"
 #include "WorldTextureStore.hpp"
+#include "../UI/EntityUiChild.hpp"
 
 #include <SFML/Graphics/RenderStates.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
@@ -248,6 +249,7 @@ void RenderCommandExecutor::drawTerrainBatch(
 void RenderCommandExecutor::draw(
     sf::RenderTarget& target,
     const RenderQueue& queue,
+    const RenderScene& scene,
     const WorldTextureStore& textures,
     const RampMaskBits& rampMaskBits,
     float animationTime) const
@@ -361,6 +363,25 @@ void RenderCommandExecutor::draw(
                 command.rampMaskMode);
         }
         ++commandIndex;
+    }
+
+    // Draw entity UI children (health bars, tool palettes, etc.) after all
+    // entity sprites, using the UI resources stored in the scene.
+    if (scene.uiAssets && scene.uiRenderers && scene.uiFont)
+    {
+        for (const RenderQueue::UiChildDrawItem& item :
+             queue.uiChildDraws)
+        {
+            if (item.child)
+            {
+                item.child->draw(
+                    target,
+                    *scene.uiAssets,
+                    *scene.uiRenderers,
+                    *scene.uiFont,
+                    item.context);
+            }
+        }
     }
 }
 }

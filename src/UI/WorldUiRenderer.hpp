@@ -6,6 +6,7 @@
 #include "SpriteWidget.hpp"
 #include "Text.hpp"
 #include "UiAssets.hpp"
+#include "EntityUiChild.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
@@ -24,13 +25,14 @@ public:
         sf::RenderTarget& target,
         const Presentation::WorldUiViewModel& viewModel) const;
 
+    [[nodiscard]] const UiAssets& assets() const { return m_assets; }
+    [[nodiscard]] const UiRenderers& renderers() const { return m_renderers; }
+    [[nodiscard]] const sf::Font& font() const { return m_font; }
+
 private:
     UiAssets m_assets;
-    HorizontalThreeSliceRenderer m_threeSliceRenderer;
-    ProgressBarRenderer m_progressBarRenderer;
+    UiRenderers m_renderers;
     PlacementCursorRenderer m_placementCursorRenderer;
-    SpriteWidgetRenderer m_spriteRenderer;
-    TextRenderer m_textRenderer;
     sf::Font m_font;
 };
 }

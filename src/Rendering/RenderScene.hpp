@@ -4,16 +4,25 @@
 #include "../Entity/FacingComponent.hpp"
 #include "../Entity/PawnComponent.hpp"
 #include "../Entity/ResourceSourceComponent.hpp"
+#include "../UI/EntityUiChild.hpp"
 #include "../World/EntityId.hpp"
 #include "../World/WorldGeometry.hpp"
 
+#include <SFML/Graphics/Font.hpp>
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
+
+namespace UI
+{
+class UiAssets;
+struct UiRenderers;
+}
 
 namespace Rendering
 {
@@ -80,6 +89,9 @@ struct EntityVisual
     sf::IntRect partitionRect;
     std::size_t stableOrder = 0;
     EntityAnimationVisual animation;
+    // UI children anchored to this entity (health bar, tool palette, etc.).
+    // Drawn immediately after the entity sprite in the same depth layer.
+    std::vector<std::unique_ptr<UI::EntityUiChild>> uiChildren;
 };
 
 struct ResourceEntityVisual
@@ -124,6 +136,12 @@ struct RenderScene
     // Presentation::RenderSnapshot::effects.
     std::vector<EntityVisual> dustEffects;
     std::vector<RenderRampGeometry> ramps;
+
+    // UI resources shared by entity UI children during rendering.
+    // Owned by WorldUiRenderer; RenderScene holds non-owning pointers.
+    const UI::UiAssets* uiAssets = nullptr;
+    const UI::UiRenderers* uiRenderers = nullptr;
+    const sf::Font* uiFont = nullptr;
 
     [[nodiscard]] const EntityVisual* findDustVisual() const;
     // One-based convenience: 1 = main (Dust02), 2 = overlay (Dust01).

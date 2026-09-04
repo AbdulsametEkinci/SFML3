@@ -51,6 +51,24 @@ WorldSnapshot WorldSnapshotBuilder::build(
         {
             opacity = building->previewOpacity();
         }
+
+        const ResourceSourceComponent* resourceSource =
+            components.getResourceSource(id);
+        std::optional<float> normalizedHealth;
+        if (components.getHealth(id) &&
+            (!resourceSource || resourceSource->available()))
+        {
+            normalizedHealth =
+                components.getHealth(id)->normalized();
+        }
+        const bool isUnconstructedBuilding =
+            building && !building->isConstructed();
+        const bool selected = id == request.selectedEntity;
+        const bool showPawnTools =
+            selected && request.pawnToolPaletteOpen;
+        const bool showBuildingMenu =
+            selected && request.buildingMenuOwner == id;
+
         result.render.entities.push_back(
             {
                 id,
@@ -84,20 +102,19 @@ WorldSnapshot WorldSnapshotBuilder::build(
                           components.getResourceSource(id)->state()}
                     : std::nullopt,
                 opacity,
+                sf::Color::White,
+                Presentation::VisualTransform{},
+                normalizedHealth,
+                isUnconstructedBuilding,
+                showPawnTools,
+                showBuildingMenu,
             });
 
         WorldUiEntityState uiState;
         uiState.id = id;
         uiState.kind = registry.kind(id);
         uiState.position = transform->position;
-        const ResourceSourceComponent* resourceSource =
-            components.getResourceSource(id);
-        if (components.getHealth(id) &&
-            (!resourceSource || resourceSource->available()))
-        {
-            uiState.normalizedHealth =
-                components.getHealth(id)->normalized();
-        }
+        uiState.normalizedHealth = normalizedHealth;
         if (building)
         {
             uiState.building = WorldUiBuildingState{
@@ -113,12 +130,9 @@ WorldSnapshot WorldSnapshotBuilder::build(
         {
             uiState.resourceState = resourceSource->state();
         }
-        uiState.selected = id == request.selectedEntity;
-        uiState.showPawnTools =
-            uiState.selected && request.pawnToolPaletteOpen;
-        uiState.showBuildingMenu =
-            uiState.selected &&
-            request.buildingMenuOwner == id;
+        uiState.selected = selected;
+        uiState.showPawnTools = showPawnTools;
+        uiState.showBuildingMenu = showBuildingMenu;
         result.worldUi.entities.push_back(std::move(uiState));
 
         DebugEntityState debugState;

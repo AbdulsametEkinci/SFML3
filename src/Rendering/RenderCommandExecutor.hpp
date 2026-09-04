@@ -20,6 +20,7 @@ public:
     void draw(
         sf::RenderTarget& target,
         const RenderQueue& queue,
+        const RenderScene& scene,
         const WorldTextureStore& textures,
         const RampMaskBits& rampMaskBits,
         float animationTime) const;

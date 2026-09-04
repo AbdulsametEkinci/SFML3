@@ -54,6 +54,13 @@ struct RenderEntityState
     float opacity = 1.0f;
     sf::Color tint = sf::Color::White;
     VisualTransform visualTransform;
+
+    // Entity UI child context (health, selection, menu visibility). Populated
+    // by the snapshot builder so the render planner can build UiChildContext.
+    std::optional<float> normalizedHealth;
+    bool isUnconstructedBuilding = false;
+    bool showPawnTools = false;
+    bool showBuildingMenu = false;
 };
 
 // A presentation-only, id-less effect (for example a dust puff on defeat or

@@ -22,6 +22,7 @@ public:
     [[nodiscard]] int pixelWidth() const;
     [[nodiscard]] int pixelHeight() const;
     [[nodiscard]] const RenderScene& scene() const;
+    [[nodiscard]] RenderScene& sceneMut();
 
 private:
     RenderScene m_scene;

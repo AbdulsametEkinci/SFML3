@@ -5,6 +5,7 @@
 #include "EntityAnimationCatalog.hpp"
 #include "RampRenderBuilder.hpp"
 #include "SpritePartition.hpp"
+#include "../UI/EntityUiChild.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -595,6 +596,45 @@ void appendEffectItems(
 }
 }
 
+void appendUiChildItems(
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot,
+    Rendering::RenderPlan& plan)
+{
+    for (const Presentation::RenderEntityState& actor :
+         snapshot.entities)
+    {
+        const Rendering::EntityVisual* visual =
+            scene.resolveEntityVisual(
+                actor.id,
+                actor.kind,
+                actor.resourceState);
+        if (!visual || visual->uiChildren.empty())
+        {
+            continue;
+        }
+
+        UI::EntityUiChildContext ctx;
+        ctx.position = actor.position;
+        ctx.normalizedHealth = actor.normalizedHealth;
+        ctx.isUnconstructedBuilding = actor.isUnconstructedBuilding;
+        ctx.showPawnTools = actor.showPawnTools;
+        ctx.showBuildingMenu = actor.showBuildingMenu;
+        ctx.pawnJob = actor.animation.pawnJob;
+
+        for (const auto& child : visual->uiChildren)
+        {
+            Rendering::PlannedUiChildItem item;
+            item.level = actor.level;
+            item.sortY = actor.position.y;
+            item.stableOrder = visual->stableOrder * 2 + 1;
+            item.child = child.get();
+            item.context = ctx;
+            plan.uiChildItems.push_back(std::move(item));
+        }
+    }
+}
+
 namespace Rendering
 {
 RenderPlan EntityRenderPlanner::build(
@@ -606,6 +646,7 @@ RenderPlan EntityRenderPlanner::build(
     appendStandardEntityItems(scene, snapshot, result);
     appendRampItems(scene, snapshot, result);
     appendEffectItems(scene, snapshot, result);
+    appendUiChildItems(scene, snapshot, result);
     return result;
 }
 }

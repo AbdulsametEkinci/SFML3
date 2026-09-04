@@ -104,6 +104,19 @@ RenderQueue LevelRenderComposer::compose(
     RenderQueue result;
     result.unresolvedActors = plan.unresolvedActors;
 
+    // UI children are already sorted by the planner; pass through directly.
+    result.uiChildDraws.reserve(plan.uiChildItems.size());
+    for (const PlannedUiChildItem& item : plan.uiChildItems)
+    {
+        RenderQueue::UiChildDrawItem draw;
+        draw.level = item.level;
+        draw.sortY = item.sortY;
+        draw.stableOrder = item.stableOrder;
+        draw.child = item.child;
+        draw.context = item.context;
+        result.uiChildDraws.push_back(std::move(draw));
+    }
+
     int maximumLevel = 0;
     for (const TerrainTileVisual& tile : scene.tiles)
     {

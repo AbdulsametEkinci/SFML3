@@ -33,7 +33,17 @@ bool GamePresenter::initialize(Rendering::RenderScene scene)
     {
         return false;
     }
-    return m_worldUiRenderer.initialize();
+    if (!m_worldUiRenderer.initialize())
+    {
+        return false;
+    }
+
+    // Wire UI resources into the scene so entity UI children can draw.
+    Rendering::RenderScene& s = m_renderer.sceneMut();
+    s.uiAssets = &m_worldUiRenderer.assets();
+    s.uiRenderers = &m_worldUiRenderer.renderers();
+    s.uiFont = &m_worldUiRenderer.font();
+    return true;
 }
 
 void GamePresenter::update(

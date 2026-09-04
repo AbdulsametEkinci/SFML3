@@ -4,6 +4,10 @@
 #include "EntityAnimationCatalog.hpp"
 #include "ResourceVisualCatalog.hpp"
 #include "ShorelineFoamBuilder.hpp"
+#include "../UI/EntityUiProfile.hpp"
+#include "../UI/HealthBarChild.hpp"
+#include "../UI/ToolPaletteChild.hpp"
+#include "../UI/BuildingMenuChild.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -145,7 +149,8 @@ Rendering::EntityVisual buildEntityVisual(
             authoredDisplaySize,
             authoredPivot,
             tilesetPixelSize(scene, tilesetUid));
-    return {
+
+    Rendering::EntityVisual visual{
         entityId,
         kind,
         tilesetUid,
@@ -159,6 +164,30 @@ Rendering::EntityVisual buildEntityVisual(
             tilesetUid,
             scene.tilesets),
     };
+
+    // Populate UI children from the entity's UI profile.
+    const UI::EntityUiProfile& profile =
+        UI::entityUiProfile(kind);
+    for (const UI::WorldProgressBarElementProfile& bar :
+         profile.progressBarElements)
+    {
+        visual.uiChildren.push_back(
+            std::make_unique<UI::HealthBarChild>(bar));
+    }
+    if (profile.pawnToolPalette)
+    {
+        visual.uiChildren.push_back(
+            std::make_unique<UI::ToolPaletteChild>(
+                *profile.pawnToolPalette));
+    }
+    if (profile.pawnBuildingMenu)
+    {
+        visual.uiChildren.push_back(
+            std::make_unique<UI::BuildingMenuChild>(
+                *profile.pawnBuildingMenu));
+    }
+
+    return visual;
 }
 
 void appendDepletedResourceVisuals(Rendering::RenderScene& scene)

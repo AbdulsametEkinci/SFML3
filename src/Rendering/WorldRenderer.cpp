@@ -27,6 +27,7 @@ void WorldRenderer::draw(
     m_commandExecutor.draw(
         target,
         queue,
+        m_scene,
         m_textures,
         rampMaskBits,
         animationTime);
@@ -43,6 +44,11 @@ int WorldRenderer::pixelHeight() const
 }
 
 const RenderScene& WorldRenderer::scene() const
+{
+    return m_scene;
+}
+
+RenderScene& WorldRenderer::sceneMut()
 {
     return m_scene;
 }
