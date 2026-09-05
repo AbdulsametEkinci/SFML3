@@ -113,6 +113,7 @@ void ActionSystem::apply(
     const AttackIntent& intent,
     GameplayEventBuffer& outEvents)
 {
+    (void)outEvents;
     if (!m_entities.contains(intent.actor))
     {
         return;
@@ -141,21 +142,30 @@ void ActionSystem::apply(
                                           : (horizontal == HorizontalFacing::Left
                                                  ? FacingDirection::Left
                                                  : FacingDirection::Right);
-    if (actorAction->startAttack(
-            attackComponent->profile.duration,
-            attackComponent->profile.impactFraction,
-            horizontal,
-            direction))
+    const AttackProfile& profile = attackComponent->profile;
+    if (!actorAction->canStartAttack(profile.duration))
     {
-        if (MotionComponent* motion =
-                m_components.getMotion(intent.actor))
-        {
-            motion->velocity = {};
-        }
-        // Damage is NOT applied here. The attack plays its animation first and
-        // a combat system resolves it on impact (feedback) and when the
-        // animation finishes (authoritative damage).
+        return;
     }
+
+    // No sound event is emitted here: swing audio is a presentation concern,
+    // sampled from the action-animation clock the renderer consumes (it fires
+    // the frame this flip to Attacking is drawn). Gameplay only starts the
+    // attack.
+    actorAction->startAttack(
+        profile.duration,
+        profile.impactFraction,
+        horizontal,
+        direction,
+        profile.variantCount);
+    if (MotionComponent* motion =
+            m_components.getMotion(intent.actor))
+    {
+        motion->velocity = {};
+    }
+    // Damage is NOT applied here. The attack plays its animation first and
+    // a combat system resolves it on impact (feedback) and when the
+    // animation finishes (authoritative damage).
 }
 
 }

@@ -50,6 +50,9 @@
     <Filter Include="Source Files\Validation">
       <UniqueIdentifier>{8F3423E7-680C-4977-A897-CB09FD3E3E73}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Audio">
+      <UniqueIdentifier>{6D953159-F19F-4BF0-9A11-B3E86E4B5E22}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files">
       <UniqueIdentifier>{93995380-89BD-4B04-88EB-625FBE52EBFB}</UniqueIdentifier>
       <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
@@ -101,6 +104,9 @@
     </Filter>
     <Filter Include="Header Files\Validation">
       <UniqueIdentifier>{5402672C-8FF9-4DA5-A9E7-74EE4A0A018A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Audio">
+      <UniqueIdentifier>{5B20ACD7-48D2-47CE-A800-6F2D240E7E34}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -173,6 +179,9 @@
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Presentation\WorldSnapshotBuilder.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
     <ClCompile Include="src\Presentation\ParticleEffectSystem.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
+    <ClCompile Include="src\Audio\AudioLibrary.cpp"><Filter>Source Files\Audio</Filter></ClCompile>
+    <ClCompile Include="src\Audio\AudioPlayer.cpp"><Filter>Source Files\Audio</Filter></ClCompile>
+    <ClCompile Include="src\Audio\AudioSystem.cpp"><Filter>Source Files\Audio</Filter></ClCompile>
     <ClCompile Include="src\Presentation\AttackerFeedback.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
     <ClCompile Include="src\Presentation\TargetDamageFeedback.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
     <ClCompile Include="src\Presentation\HitReactionBuffer.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
@@ -335,6 +344,9 @@
     <ClInclude Include="src\Presentation\ParticleEffectSystem.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\GameplayEventPublisher.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Event\Signal.hpp"><Filter>Header Files\Event</Filter></ClInclude>
+    <ClInclude Include="src\Audio\AudioLibrary.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
+    <ClInclude Include="src\Audio\AudioPlayer.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
+    <ClInclude Include="src\Audio\AudioSystem.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
     <ClInclude Include="src\Presentation\AttackerFeedback.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\TargetDamageFeedback.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\HitReactionBuffer.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>

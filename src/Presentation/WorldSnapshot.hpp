@@ -40,6 +40,9 @@ struct RenderAnimationState
     std::optional<PawnJob> pawnJob;
     std::optional<WorkerSubPhase> workSubPhase;
     float workerElapsed = 0.0f;
+    // Which attack clip variant this swing plays (0 = primary, 1 = secondary).
+    // Decided by gameplay (ActionComponent) so animation and audio agree.
+    int actionVariant = 0;
 };
 
 struct RenderEntityState

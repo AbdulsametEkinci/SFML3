@@ -13,6 +13,7 @@ enum class AsepriteAnimationId
     WarriorIdle,
     WarriorRun,
     WarriorAttack1,
+    WarriorAttack2,
     LancerIdle,
     LancerRun,
     LancerUpAttack,

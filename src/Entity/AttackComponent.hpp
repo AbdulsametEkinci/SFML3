@@ -51,6 +51,11 @@ struct AttackProfile
     // still applied when the attack ends. Positioned at the end so existing
     // positional aggregate initializers keep their meaning.
     float impactFraction = 0.5f;
+    // How many distinct animation/sound variants this weapon swings through
+    // (0/1 alternation: variant = attackCount % variantCount). 1 = single
+    // attack, any unit shares. Authorized per prefab (Warrior/Hero = 2,
+    // Lancer = 1).
+    int variantCount = 1;
 };
 
 struct AttackComponent

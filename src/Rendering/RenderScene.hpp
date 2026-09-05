@@ -64,6 +64,7 @@ struct EntityAnimationVisual
     AnimationClipVisual idle;
     std::optional<AnimationClipVisual> moving;
     std::optional<AnimationClipVisual> attacking;
+    std::optional<AnimationClipVisual> attackingSecondary;
     std::vector<DirectionalAnimationClipVisual> directionalAttacks;
     std::vector<PawnJobAnimationSetVisual> pawnJobVariants;
 };

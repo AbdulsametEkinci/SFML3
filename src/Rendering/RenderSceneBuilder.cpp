@@ -103,6 +103,7 @@ void ensureEntityAnimationAssets(
     ensureAnimationAsset(scene, authored, definition.idleAsset);
     ensureAnimationAsset(scene, authored, definition.moving);
     ensureAnimationAsset(scene, authored, definition.attacking);
+    ensureAnimationAsset(scene, authored, definition.attackingSecondary);
     for (const Rendering::DirectionalAnimationAsset& directional :
          definition.directionalAttacks)
     {

@@ -4,6 +4,7 @@ namespace
 {
 constexpr int warriorRunTilesetUid = 110002;
 constexpr int warriorAttackTilesetUid = 110003;
+constexpr int warriorAttack2TilesetUid = 110020;
 constexpr int lancerRunTilesetUid = 110004;
 constexpr int lancerDownAttackTilesetUid = 110005;
 constexpr int lancerDownRightAttackTilesetUid = 110006;
@@ -36,6 +37,11 @@ const Rendering::AlternateAnimationAsset warriorAttack{
     warriorAttackTilesetUid,
     "Warrior_Attack1",
     Rendering::AsepriteAnimationId::WarriorAttack1,
+};
+const Rendering::AlternateAnimationAsset warriorAttack2{
+    warriorAttack2TilesetUid,
+    "Warrior_Attack2",
+    Rendering::AsepriteAnimationId::WarriorAttack2,
 };
 const Rendering::AlternateAnimationAsset lancerRun{
     lancerRunTilesetUid,
@@ -153,14 +159,18 @@ const Rendering::EntityAnimationDefinition heroAnimation{
     Rendering::AsepriteAnimationId::WarriorIdle,
     &warriorRun,
     &warriorAttack,
+    &warriorAttack2,
 };
 const Rendering::EntityAnimationDefinition warriorAnimation{
     Rendering::AsepriteAnimationId::WarriorIdle,
     &warriorRun,
+    &warriorAttack,
+    &warriorAttack2,
 };
 const Rendering::EntityAnimationDefinition lancerAnimation{
     Rendering::AsepriteAnimationId::LancerIdle,
     &lancerRun,
+    nullptr,
     nullptr,
     {
         {FacingDirection::Right, &lancerRightAttack, false},
@@ -202,6 +212,7 @@ const Rendering::EntityAnimationDefinition bush4Animation{
 };
 const Rendering::EntityAnimationDefinition pawnAnimation{
     Rendering::AsepriteAnimationId::PawnIdle,
+    nullptr,
     nullptr,
     nullptr,
     {},

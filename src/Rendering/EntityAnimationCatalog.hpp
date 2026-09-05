@@ -33,6 +33,7 @@ struct EntityAnimationDefinition
     AsepriteAnimationId idleAnimation = AsepriteAnimationId::None;
     const AlternateAnimationAsset* moving = nullptr;
     const AlternateAnimationAsset* attacking = nullptr;
+    const AlternateAnimationAsset* attackingSecondary = nullptr;
     std::vector<DirectionalAnimationAsset> directionalAttacks;
     std::vector<PawnJobAnimationSetAsset> pawnJobVariants;
     const AlternateAnimationAsset* idleAsset = nullptr;

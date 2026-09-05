@@ -13,6 +13,8 @@ const AttackProfile heroCombat{
     },
     {},
     {AttackEffectKind::None, 0.0f, 25.0f},
+    0.5f,
+    2,
 };
 
 const AttackProfile lancerCombat{
@@ -39,6 +41,8 @@ const AttackProfile warriorCombat{
     },
     {EntityKind::Hero},
     {AttackEffectKind::None, 0.0f, 18.0f},
+    0.5f,
+    2,
 };
 }
 

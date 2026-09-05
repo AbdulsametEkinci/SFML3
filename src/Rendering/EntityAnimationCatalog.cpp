@@ -75,6 +75,12 @@ EntityAnimationVisual buildEntityAnimationVisual(
             *definition.attacking,
             tilesets);
     }
+    if (definition.attackingSecondary)
+    {
+        result.attackingSecondary = buildAlternateClip(
+            *definition.attackingSecondary,
+            tilesets);
+    }
     result.directionalAttacks.reserve(
         definition.directionalAttacks.size());
     for (const DirectionalAnimationAsset& directional :
@@ -253,7 +259,12 @@ SampledEntityFrame EntityAnimationSampler::sample(
         }
         else if (visual.animation.attacking)
         {
-            clip = &*visual.animation.attacking;
+            const bool useSecondary =
+                state.actionVariant > 0 &&
+                visual.animation.attackingSecondary.has_value();
+            clip = useSecondary
+                       ? &*visual.animation.attackingSecondary
+                       : &*visual.animation.attacking;
             flipHorizontally =
                 state.actionFacing ==
                 HorizontalFacing::Left;

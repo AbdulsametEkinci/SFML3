@@ -95,6 +95,7 @@ WorldSnapshot WorldSnapshotBuilder::build(
                     components.getWorker(id)
                         ? components.getWorker(id)->workElapsed
                         : 0.0f,
+                    action->attackVariant(),
                 },
                 components.getResourceSource(id)
                     ? std::optional<ResourceSourceState>{
