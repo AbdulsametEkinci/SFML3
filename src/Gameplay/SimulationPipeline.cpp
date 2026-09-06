@@ -160,7 +160,8 @@ void SimulationPipeline::update(
         intents, entities, components, frame.dt);
     ExternalMotionSystem{collisionWorld}.update(
         entities, components, frame.dt);
-    EntityStateSystem{}.update(entities, components, frame.dt);
+    EntityStateSystem{}.update(
+        entities, components, frame.dt, state.events);
     // Attacks resolve in two stages after the action timer advances:
     // 1) mid-swing impact -> AttackImpactEvent for visual hit feedback.
     // 2) animation finished -> authoritative damage / knockback / defeat.

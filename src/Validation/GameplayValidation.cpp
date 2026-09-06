@@ -251,7 +251,7 @@ bool validateResourceWorkCadence()
 
     WorkerComponent worker;
     const int earlyImpacts =
-        lumberjack->advanceInteraction(worker, 0.59f);
+        lumberjack->advanceInteraction(worker, 0.29f);
     const int impact =
         lumberjack->advanceInteraction(worker, 0.01f);
     if (!require(

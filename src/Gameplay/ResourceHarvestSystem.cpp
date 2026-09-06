@@ -79,6 +79,16 @@ void ResourceHarvestSystem::apply(
                 damageDirection(components, hit->worker, hit->source),
             });
 
+        // The gatherer's tool contacted the resource (interim impact marker).
+        // The cue follows the gameplay hit moment for now; a later animation
+        // pass may move it to the actual work-impact frame of the clip.
+        outEvents.emplace_back(
+            WorkImpactCue{
+                hit->worker,
+                components.getPawn(hit->worker)->job,
+                components.getTransform(hit->worker)->position,
+            });
+
         stockpile.deposit(
             components.getResourceSource(hit->source)->kind(),
             components.getResourceSource(hit->source)->yieldPerHit());

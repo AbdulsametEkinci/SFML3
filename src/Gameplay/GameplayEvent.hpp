@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Entity/EntityKind.hpp"
+#include "../Entity/PawnComponent.hpp"
 #include "../Entity/ResourceKind.hpp"
 #include "../World/EntityId.hpp"
 
@@ -88,12 +89,55 @@ struct ResourceDepletedEvent
     int level = 0;
 };
 
+// ---- Animation / presentation cues -----------------------------------------
+//
+// Cues are suggestions, not gameplay-authoritative facts: an entity started
+// an attack swing, a gatherer struck a resource, a walker's foot hit the
+// ground. They travel on the same frame-owned transport and are routed to
+// presentation subscribers (AudioSystem plays them only if the voice manager
+// admits the request). Consumers must not use a cue to decide legality or to
+// mutate gameplay state.
+
+// "The attack swing just began" - emitted the frame ActionComponent flips to
+// Attacking. The weapon clip set is picked from the attacker kind, and the
+// same variant the animation samples keeps the clip paired to the swing.
+struct SwingCue
+{
+    EntityId attacker;
+    EntityKind attackerKind = EntityKind::Unknown;
+    int variant = 0;
+    sf::Vector2f position;
+};
+
+// "A gatherer's strike contacted a resource" - emitted at the moment the
+// resource actually takes damage (the interim work-impact marker). The job
+// selects the impact clip family (Lumberjack -> Chop, Miner -> Mine).
+struct WorkImpactCue
+{
+    EntityId worker;
+    PawnJob job = PawnJob::Unassigned;
+    sf::Vector2f position;
+};
+
+// "A walker's foot struck the ground" - produced by the walk-animation clock
+// owner (Animation::Playback), so audio never re-derives cadence from raw
+// motion timers.
+struct FootstepCue
+{
+    EntityId walker;
+    EntityKind kind = EntityKind::Unknown;
+    sf::Vector2f position;
+};
+
 using GameplayEvent = std::variant<
     EntityDamagedEvent,
     AttackImpactEvent,
     AttackResolvedEvent,
     EntityDefeatedEvent,
     ResourceDepositedEvent,
-    ResourceDepletedEvent>;
+    ResourceDepletedEvent,
+    SwingCue,
+    WorkImpactCue,
+    FootstepCue>;
 using GameplayEventBuffer = std::vector<GameplayEvent>;
 }

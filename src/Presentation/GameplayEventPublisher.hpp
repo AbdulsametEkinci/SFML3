@@ -41,6 +41,18 @@ public:
     {
         m_depleted.subscribe(std::move(h));
     }
+    void subscribeSwing(Events::Signal<Gameplay::SwingCue>::Handler h)
+    {
+        m_swing.subscribe(std::move(h));
+    }
+    void subscribeWorkImpact(Events::Signal<Gameplay::WorkImpactCue>::Handler h)
+    {
+        m_workImpact.subscribe(std::move(h));
+    }
+    void subscribeFootstep(Events::Signal<Gameplay::FootstepCue>::Handler h)
+    {
+        m_footstep.subscribe(std::move(h));
+    }
 
     void publish(const Gameplay::GameplayEventBuffer& buffer) const
     {
@@ -62,6 +74,9 @@ private:
     void route(const Gameplay::EntityDefeatedEvent& event) const { m_defeated.publish(event); }
     void route(const Gameplay::ResourceDepositedEvent& event) const { m_deposited.publish(event); }
     void route(const Gameplay::ResourceDepletedEvent& event) const { m_depleted.publish(event); }
+    void route(const Gameplay::SwingCue& event) const { m_swing.publish(event); }
+    void route(const Gameplay::WorkImpactCue& event) const { m_workImpact.publish(event); }
+    void route(const Gameplay::FootstepCue& event) const { m_footstep.publish(event); }
 
     Events::Signal<Gameplay::EntityDamagedEvent> m_damaged;
     Events::Signal<Gameplay::AttackImpactEvent> m_impact;
@@ -69,5 +84,8 @@ private:
     Events::Signal<Gameplay::EntityDefeatedEvent> m_defeated;
     Events::Signal<Gameplay::ResourceDepositedEvent> m_deposited;
     Events::Signal<Gameplay::ResourceDepletedEvent> m_depleted;
+    Events::Signal<Gameplay::SwingCue> m_swing;
+    Events::Signal<Gameplay::WorkImpactCue> m_workImpact;
+    Events::Signal<Gameplay::FootstepCue> m_footstep;
 };
 }

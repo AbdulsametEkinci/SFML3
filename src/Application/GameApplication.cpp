@@ -15,8 +15,8 @@
 
 namespace
 {
-constexpr unsigned int windowWidth = 1920;
-constexpr unsigned int windowHeight = 1080;
+constexpr unsigned int windowWidth = 1280;
+constexpr unsigned int windowHeight = 720;
 }
 
 namespace Application

@@ -45,13 +45,16 @@ const Gameplay::ResourceSourceProfile goldSource{
     },
 };
 
+// The axe lands mid-swing (half of the 0.6s interact cycle, like the butcher's
+// knife), so the chop sound accompanies the blade reaching the trunk instead of
+// waiting for the cycle to wrap.
 const Gameplay::ResourceWorkStrategy lumberjackWork{
     PawnJob::Lumberjack,
     ResourceKind::Wood,
     defaultAcquisitionRadius,
     pawnInteractAxeDuration,
     0.0f,
-    pawnInteractAxeDuration,
+    pawnInteractAxeDuration * 0.5f,
     defaultHarvestDamagePerHit,
 };
 

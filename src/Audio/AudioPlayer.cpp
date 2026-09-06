@@ -38,10 +38,10 @@ const std::filesystem::path takeDamageClipPaths[takeDamageClipCount] = {
 // footfall plays slightly higher or lower than its neighbors.
 constexpr float footstepPitchMin = 0.95f;
 constexpr float footstepPitchMax = 1.05f;
-// A swing clip must have played through this fraction of its length before a
-// re-attack on the same source may restart it; earlier re-triggers are
-// swallowed so a fast attack combo never truncates a whoosh mid-swell.
-constexpr float swingRestartFraction = 0.6f;
+// The restart guard for the take-damage impact clip: a victim struck by
+// several attackers' thunks can be hit again while the shared per-source voice
+// still rings, and restarting it truncates the buffer and clicks.
+constexpr float takeDamageRestartFraction = 0.6f;
 
 std::mt19937& footstepRng()
 {
@@ -56,16 +56,13 @@ bool AudioPlayer::initialize()
 {
     m_swingClips.clear();
     m_voices.clear();
-    m_voiceBySource.clear();
     m_footsteps.clear();
     m_footstepVoices.clear();
-    m_footstepVoiceBySource.clear();
     m_chopClips.clear();
     m_chopClipIndex = 0;
     m_mineClips.clear();
     m_mineClipIndex = 0;
     m_workVoices.clear();
-    m_workVoiceBySource.clear();
     m_nextWorkVoice = 0;
 
     m_takeDamageClips.clear();
@@ -215,9 +212,6 @@ void AudioPlayer::reset()
     {
         voice.stop();
     }
-    m_voiceBySource.clear();
-    m_footstepVoiceBySource.clear();
-    m_workVoiceBySource.clear();
     m_impactVoiceBySource.clear();
     m_nextVoice = 0;
     m_nextFootstepVoice = 0;
@@ -236,6 +230,165 @@ void AudioPlayer::setVolume(float volume)
     {
         voice.setVolume(m_volume);
     }
+}
+
+void AudioPlayer::playSlot(
+    AudioCategory category,
+    std::size_t slotIndex,
+    int clipIndex,
+    std::uint32_t sourceId,
+    float volumeGain)
+{
+    sf::Sound* voice = nullptr;
+    const sf::SoundBuffer* buffer = nullptr;
+    float baseVolume = m_volume;
+    bool pitchJitter = false;
+
+    switch (category)
+    {
+    case AudioCategory::Swing:
+        if (slotIndex < m_voices.size() &&
+            clipIndex >= 0 &&
+            clipIndex < static_cast<int>(m_swingClips.size()))
+        {
+            voice = &m_voices[slotIndex];
+            buffer = &m_swingClips[static_cast<std::size_t>(clipIndex)];
+            baseVolume = m_volume;
+        }
+        break;
+    case AudioCategory::WorkImpact:
+        if (slotIndex < m_workVoices.size())
+        {
+            voice = &m_workVoices[slotIndex];
+            baseVolume = m_workVolume;
+            if (clipIndex == 2 && !m_mineClips.empty())
+            {
+                const std::size_t mineIndex =
+                    m_mineClipIndex % m_mineClips.size();
+                ++m_mineClipIndex;
+                buffer = &m_mineClips[mineIndex];
+            }
+            else if (!m_chopClips.empty())
+            {
+                const std::size_t chopIndex =
+                    m_chopClipIndex % m_chopClips.size();
+                ++m_chopClipIndex;
+                buffer = &m_chopClips[chopIndex];
+            }
+        }
+        break;
+    case AudioCategory::Footstep:
+        if (slotIndex < m_footstepVoices.size() &&
+            !m_footsteps.empty())
+        {
+            voice = &m_footstepVoices[slotIndex];
+            baseVolume = m_footstepVolume;
+            const std::size_t footstepIndex =
+                m_footstepClipIndex % m_footsteps.size();
+            ++m_footstepClipIndex;
+            buffer = &m_footsteps[footstepIndex];
+            pitchJitter = true;
+        }
+        break;
+    case AudioCategory::Impact:
+    case AudioCategory::Death:
+    case AudioCategory::UI:
+    default:
+        break;
+    }
+
+    if (!voice || !buffer || buffer->getSampleCount() == 0)
+    {
+        return;
+    }
+    if (pitchJitter)
+    {
+        std::uniform_real_distribution<float> pitch(
+            footstepPitchMin, footstepPitchMax);
+        voice->setPitch(pitch(footstepRng()));
+    }
+    voice->setVolume(
+        baseVolume * std::clamp(volumeGain, 0.0f, 1.0f));
+    voice->setBuffer(*buffer);
+    voice->play();
+}
+
+void AudioPlayer::stopSlot(
+    AudioCategory category,
+    std::size_t slotIndex)
+{
+    switch (category)
+    {
+    case AudioCategory::Swing:
+        if (slotIndex < m_voices.size())
+        {
+            m_voices[slotIndex].stop();
+        }
+        break;
+    case AudioCategory::WorkImpact:
+        if (slotIndex < m_workVoices.size())
+        {
+            m_workVoices[slotIndex].stop();
+        }
+        break;
+    case AudioCategory::Footstep:
+        if (slotIndex < m_footstepVoices.size())
+        {
+            m_footstepVoices[slotIndex].stop();
+        }
+        break;
+    case AudioCategory::Impact:
+    case AudioCategory::Death:
+    case AudioCategory::UI:
+    default:
+        break;
+    }
+}
+
+float AudioPlayer::clipDuration(
+    AudioCategory category,
+    int clipIndex) const
+{
+    switch (category)
+    {
+    case AudioCategory::Swing:
+        if (clipIndex >= 0 &&
+            clipIndex < static_cast<int>(m_swingClips.size()))
+        {
+            return m_swingClips[static_cast<std::size_t>(clipIndex)]
+                .getDuration()
+                .asSeconds();
+        }
+        break;
+    case AudioCategory::WorkImpact:
+        if (clipIndex == 2 && !m_mineClips.empty())
+        {
+            return m_mineClips[m_mineClipIndex % m_mineClips.size()]
+                .getDuration()
+                .asSeconds();
+        }
+        if (!m_chopClips.empty())
+        {
+            return m_chopClips[m_chopClipIndex % m_chopClips.size()]
+                .getDuration()
+                .asSeconds();
+        }
+        break;
+    case AudioCategory::Footstep:
+        if (!m_footsteps.empty())
+        {
+            return m_footsteps[m_footstepClipIndex % m_footsteps.size()]
+                .getDuration()
+                .asSeconds();
+        }
+        break;
+    case AudioCategory::Impact:
+    case AudioCategory::Death:
+    case AudioCategory::UI:
+    default:
+        break;
+    }
+    return 0.0f;
 }
 
 std::size_t AudioPlayer::assignVoice(
@@ -265,116 +418,6 @@ std::size_t AudioPlayer::assignVoice(
     return slot;
 }
 
-void AudioPlayer::playSwing(int clipIndex, std::uint32_t sourceId)
-{
-    if (m_voices.empty() ||
-        clipIndex < 0 ||
-        clipIndex >= static_cast<int>(m_swingClips.size()))
-    {
-        return;
-    }
-    const sf::SoundBuffer& buffer =
-        m_swingClips[static_cast<std::size_t>(clipIndex)];
-    if (buffer.getSampleCount() == 0)
-    {
-        return;
-    }
-    const std::size_t slot =
-        assignVoice(sourceId, m_voices, m_voiceBySource, m_nextVoice);
-    sf::Sound& voice = m_voices[slot];
-    if (voice.getStatus() == sf::SoundSource::Status::Playing)
-    {
-        // A rapid re-attack must not truncate the previous whoosh mid-air:
-        // while the clip is still in its attack swell, let it ring instead of
-        // restarting from scratch. Restart once it has played through most of
-        // its length so a deliberate follow-up swing sounds fresh.
-        const float duration = buffer.getDuration().asSeconds();
-        const float played = voice.getPlayingOffset().asSeconds();
-        if (duration > 0.0f && played < duration * swingRestartFraction)
-        {
-            return;
-        }
-    }
-    voice.setBuffer(buffer);
-    voice.play();
-}
-
-void AudioPlayer::playFootstep(
-    std::uint32_t sourceId,
-    float volumeGain)
-{
-    if (m_footsteps.empty() || m_footstepVoices.empty())
-    {
-        return;
-    }
-    const std::size_t clipIndex = m_footstepClipIndex % m_footsteps.size();
-    ++m_footstepClipIndex;
-    if (m_footsteps[clipIndex].getSampleCount() == 0)
-    {
-        return;
-    }
-
-    const std::size_t slot = assignVoice(
-        sourceId,
-        m_footstepVoices,
-        m_footstepVoiceBySource,
-        m_nextFootstepVoice);
-    sf::Sound& voice = m_footstepVoices[slot];
-    std::uniform_real_distribution<float> pitch(
-        footstepPitchMin, footstepPitchMax);
-    voice.setPitch(pitch(footstepRng()));
-    voice.setVolume(
-        m_footstepVolume * std::clamp(volumeGain, 0.0f, 1.0f));
-    voice.setBuffer(m_footsteps[clipIndex]);
-    voice.play();
-}
-
-void AudioPlayer::playChop(std::uint32_t sourceId)
-{
-    if (m_chopClips.empty() || m_workVoices.empty())
-    {
-        return;
-    }
-    const std::size_t clipIndex = m_chopClipIndex % m_chopClips.size();
-    ++m_chopClipIndex;
-    if (m_chopClips[clipIndex].getSampleCount() == 0)
-    {
-        return;
-    }
-    const std::size_t slot = assignVoice(
-        sourceId,
-        m_workVoices,
-        m_workVoiceBySource,
-        m_nextWorkVoice);
-    sf::Sound& voice = m_workVoices[slot];
-    voice.setVolume(m_workVolume);
-    voice.setBuffer(m_chopClips[clipIndex]);
-    voice.play();
-}
-
-void AudioPlayer::playMine(std::uint32_t sourceId)
-{
-    if (m_mineClips.empty() || m_workVoices.empty())
-    {
-        return;
-    }
-    const std::size_t clipIndex = m_mineClipIndex % m_mineClips.size();
-    ++m_mineClipIndex;
-    if (m_mineClips[clipIndex].getSampleCount() == 0)
-    {
-        return;
-    }
-    const std::size_t slot = assignVoice(
-        sourceId,
-        m_workVoices,
-        m_workVoiceBySource,
-        m_nextWorkVoice);
-    sf::Sound& voice = m_workVoices[slot];
-    voice.setVolume(m_workVolume);
-    voice.setBuffer(m_mineClips[clipIndex]);
-    voice.play();
-}
-
 void AudioPlayer::playTakeDamage(std::uint32_t sourceId)
 {
     if (m_takeDamageClips.empty() || m_impactVoices.empty())
@@ -394,6 +437,20 @@ void AudioPlayer::playTakeDamage(std::uint32_t sourceId)
         m_impactVoiceBySource,
         m_nextImpactVoice);
     sf::Sound& voice = m_impactVoices[slot];
+    if (voice.getStatus() == sf::SoundSource::Status::Playing)
+    {
+        // Several attackers' thunks can hit the victim again while the shared
+        // per-source voice still rings: don't restart it mid-ring (truncates
+        // the buffer and clicks). Ring it out, then a fresh hit plays clean.
+        const float duration =
+            m_takeDamageClips[clipIndex].getDuration().asSeconds();
+        const float played = voice.getPlayingOffset().asSeconds();
+        if (duration > 0.0f &&
+            played < duration * takeDamageRestartFraction)
+        {
+            return;
+        }
+    }
     voice.setVolume(m_impactVolume);
     voice.setBuffer(m_takeDamageClips[clipIndex]);
     voice.play();

@@ -59,12 +59,10 @@ void GamePresenter::update(
     m_particles.update(dt);
     rebuild(session);
     // The camera looks at the hero, so its position is the listener for
-    // distance-attenuated footstep audio.
-    m_audio.update(
-        collectFootsteps(),
-        collectWorkStrikes(),
-        collectSwingAttacks(),
-        m_snapshot.camera.position);
+    // distance-attenuated cadence audio. The cue batch was filled this frame
+    // when publishEvents fanned the swing/work-impact/footstep cues out to
+    // this service.
+    m_audio.update(m_snapshot.camera.position);
 }
 
 void GamePresenter::rebuild(
@@ -105,72 +103,6 @@ void GamePresenter::draw(
             m_renderer.scene(),
             m_snapshot.debug);
     }
-}
-
-std::vector<Presentation::FootstepInput>
-GamePresenter::collectFootsteps() const
-{
-    std::vector<Presentation::FootstepInput> footfalls;
-    for (const Presentation::RenderEntityState& entity :
-         m_snapshot.render.entities)
-    {
-        if (entity.animation.motion !=
-            Animation::MotionState::Moving)
-        {
-            continue;
-        }
-        footfalls.push_back(
-            Presentation::FootstepInput{
-                entity.id.value,
-                entity.position,
-                entity.animation.motionElapsed,
-            });
-    }
-    return footfalls;
-}
-
-std::vector<Presentation::WorkStrikeInput>
-GamePresenter::collectWorkStrikes() const
-{
-    std::vector<Presentation::WorkStrikeInput> strikes;
-    for (const Presentation::RenderEntityState& entity :
-         m_snapshot.render.entities)
-    {
-        if (!entity.animation.pawnJob ||
-            entity.animation.workSubPhase !=
-                WorkerSubPhase::Interacting)
-        {
-            continue;
-        }
-        strikes.push_back(
-            Presentation::WorkStrikeInput{
-                entity.id.value,
-                entity.animation.workerElapsed,
-                *entity.animation.pawnJob,
-            });
-    }
-    return strikes;
-}
-
-std::vector<Presentation::SwingInput>
-GamePresenter::collectSwingAttacks() const
-{
-    std::vector<Presentation::SwingInput> swings;
-    for (const Presentation::RenderEntityState& entity :
-         m_snapshot.render.entities)
-    {
-        if (entity.animation.action != ActionState::Attacking)
-        {
-            continue;
-        }
-        swings.push_back(
-            Presentation::SwingInput{
-                entity.id.value,
-                entity.kind,
-                entity.animation.actionVariant,
-            });
-    }
-    return swings;
 }
 
 int GamePresenter::scenePixelWidth(

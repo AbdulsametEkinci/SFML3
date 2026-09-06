@@ -113,7 +113,6 @@ void ActionSystem::apply(
     const AttackIntent& intent,
     GameplayEventBuffer& outEvents)
 {
-    (void)outEvents;
     if (!m_entities.contains(intent.actor))
     {
         return;
@@ -148,16 +147,28 @@ void ActionSystem::apply(
         return;
     }
 
-    // No sound event is emitted here: swing audio is a presentation concern,
-    // sampled from the action-animation clock the renderer consumes (it fires
-    // the frame this flip to Attacking is drawn). Gameplay only starts the
-    // attack.
-    actorAction->startAttack(
+    // The swing sound is a presentation cue, but it is emitted here the
+    // moment the attack genuinely starts (state flips to Attacking) so audio
+    // follows the gameplay decision instead of sampling the drawn animation.
+    // The variant is settled by startAttack, keeping the clip paired to the
+    // swing the animation will play.
+    const bool started = actorAction->startAttack(
         profile.duration,
         profile.impactFraction,
         horizontal,
         direction,
         profile.variantCount);
+    if (!started)
+    {
+        return;
+    }
+    outEvents.emplace_back(
+        SwingCue{
+            intent.actor,
+            m_entities.kind(intent.actor),
+            actorAction->attackVariant(),
+            m_components.getTransform(intent.actor)->position,
+        });
     if (MotionComponent* motion =
             m_components.getMotion(intent.actor))
     {
