@@ -6,6 +6,9 @@
 
 #include <SFML/System/Vector2.hpp>
 
+#include <cstdint>
+#include <unordered_set>
+
 namespace Presentation
 {
 class GameplayEventPublisher;
@@ -38,6 +41,14 @@ public:
     // stop/play commands, which AudioPlayer executes on its slot-addressed
     // voices.
     void update(sf::Vector2f listenerPosition);
+
+    // Reclaims cooldown rows whose source no longer exists. Call periodically
+    // (not every frame) with the live entity id set; without this the cooldown
+    // ledger grows for every unit that ever played and, because new games
+    // restart entity ids at 1, a fresh source could inherit a dead one's
+    // suppress window.
+    void pruneCooldowns(
+        const std::unordered_set<std::uint32_t>& aliveSources);
 
 private:
     void handleImpact(const Gameplay::AttackImpactEvent& event);

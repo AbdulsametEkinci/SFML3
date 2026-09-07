@@ -77,6 +77,7 @@ void ResourceHarvestSystem::apply(
                 entities.kind(hit->source),
                 appliedDamage,
                 damageDirection(components, hit->worker, hit->source),
+                components.getTransform(hit->source)->position,
             });
 
         // The gatherer's tool contacted the resource (interim impact marker).

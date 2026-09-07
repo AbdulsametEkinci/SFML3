@@ -74,7 +74,7 @@ const Gameplay::ResourceWorkStrategy minerWork{
     defaultAcquisitionRadius,
     pawnInteractPickaxeDuration,
     0.0f,
-    pawnInteractPickaxeDuration,
+    pawnInteractPickaxeDuration * 0.5f,
     defaultHarvestDamagePerHit,
 };
 }

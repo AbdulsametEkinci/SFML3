@@ -21,6 +21,9 @@ struct EntityDamagedEvent
     EntityKind targetKind = EntityKind::Unknown;
     float damage = 0.0f;
     sf::Vector2f direction;
+    // World position of the victim, for distance-attenuated presentation
+    // reactions (e.g. the harm thunk's voice allocation).
+    sf::Vector2f position;
 };
 
 // The attack blow visually connects mid-swing. Pure feedback: no damage, no

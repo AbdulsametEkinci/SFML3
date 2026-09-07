@@ -4,6 +4,27 @@
 
 #include <utility>
 
+namespace
+{
+// How often the audio cooldown ledger is swept against the live entity set.
+// Every frame is wasteful (O(ledger) scan); this cadence keeps a bounded table
+// without pruning mid-reaction.
+constexpr std::size_t audioPruneIntervalFrames = 30;
+
+void fillAliveSources(
+    const World::GameWorld& world,
+    std::unordered_set<std::uint32_t>& outAlive)
+{
+    outAlive.clear();
+    const std::vector<EntityId>& order = world.entities().ids();
+    outAlive.reserve(order.size());
+    for (const EntityId& id : order)
+    {
+        outAlive.insert(id.value);
+    }
+}
+}
+
 void GamePresenter::reset()
 {
     m_snapshot = {};
@@ -63,6 +84,16 @@ void GamePresenter::update(
     // when publishEvents fanned the swing/work-impact/footstep cues out to
     // this service.
     m_audio.update(m_snapshot.camera.position);
+
+    // Sweep the audio cooldown ledger against the live entity set so rows of
+    // defunct sources are reclaimed and a fresh entity that reuses an id never
+    // inherits a dead source's suppress window.
+    if (++m_pruneCounter >= audioPruneIntervalFrames)
+    {
+        m_pruneCounter = 0;
+        fillAliveSources(session.world(), m_aliveSources);
+        m_audio.pruneCooldowns(m_aliveSources);
+    }
 }
 
 void GamePresenter::rebuild(

@@ -83,6 +83,10 @@ public:
         std::size_t voiceBudget = 0;
         // Minimum seconds between two plays of the same (sourceId, category).
         float minInterval = 0.0f;
+        // Base dB-free 0..100 playback volume for the family. AudioPlayer
+        // scales each play by this * masterVolume * gain, so tuning one
+        // family never means editing two files.
+        float baseVolume = 0.0f;
     };
 
     VoiceManager();

@@ -15,6 +15,9 @@
 
 #include <SFML/Graphics/RenderTarget.hpp>
 
+#include <cstdint>
+#include <unordered_set>
+
 // Coordinates the read-only simulation-to-presentation boundary. It builds
 // immutable snapshots and owns the presentation-only publisher that fans
 // confirmed gameplay facts out to read-model listeners.
@@ -66,4 +69,8 @@ private:    [[nodiscard]] static Presentation::WorldSnapshotRequest
     Rendering::WorldDebugRenderer m_debugRenderer;
     UI::WorldUiRenderer m_worldUiRenderer;
     Presentation::WorldSnapshot m_snapshot;
+    // Reused across periodic prune passes so cooldown reclamation never
+    // reallocates a fresh set each time.
+    std::unordered_set<std::uint32_t> m_aliveSources;
+    std::size_t m_pruneCounter = 0;
 };

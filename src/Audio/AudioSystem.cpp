@@ -47,6 +47,12 @@ void AudioSystem::connect(GameplayEventPublisher& publisher)
         });
 }
 
+void AudioSystem::pruneCooldowns(
+    const std::unordered_set<std::uint32_t>& aliveSources)
+{
+    m_voiceManager.pruneCooldowns(aliveSources);
+}
+
 void AudioSystem::handleImpact(
     const Gameplay::AttackImpactEvent& event)
 {
@@ -55,12 +61,24 @@ void AudioSystem::handleImpact(
     // lands together with the knockback push, not when the swing finishes.
     // Only combat-preylike units (Hero, Warrior, Lancer) thunk here; trees,
     // gold, and bushes stay silent because their own work-strike sound
-    // already announces the blow.
+    // already announces the blow. The thunk enters the Impact family budget
+    // like any other sound: a damage volley is ranked by priority x distance
+    // and only the winning hits get a voice.
     if (!isUnitKind(event.targetKind))
     {
         return;
     }
-    m_player.playTakeDamage(event.target.value);
+    m_voiceManager.submit(
+        Audio::AudioRequest{
+            0,
+            event.hitPosition,
+            event.target.value,
+            Audio::AudioCategory::Impact,
+            0.0f,
+            1.0f,
+            m_player.clipDuration(
+                Audio::AudioCategory::Impact, 0),
+        });
 }
 
 void AudioSystem::handleDamaged(
@@ -74,7 +92,17 @@ void AudioSystem::handleDamaged(
     {
         return;
     }
-    m_player.playTakeDamage(event.target.value);
+    m_voiceManager.submit(
+        Audio::AudioRequest{
+            0,
+            event.position,
+            event.target.value,
+            Audio::AudioCategory::Impact,
+            0.0f,
+            1.0f,
+            m_player.clipDuration(
+                Audio::AudioCategory::Impact, 0),
+        });
 }
 
 void AudioSystem::handleSwingCue(const Gameplay::SwingCue& cue)
@@ -146,7 +174,13 @@ void AudioSystem::handleFootstepCue(const Gameplay::FootstepCue& cue)
 
 void AudioSystem::update(sf::Vector2f listenerPosition)
 {
-    const Audio::Selection& selection =
+    // Snapshot the allocation decisions by value: VoiceManager owns the slot
+    // ledger and reuses m_selection across frames, so executing through a
+    // live reference would couple apply() to the manager's internal
+    // lifecycle. A copy breaks that tie, so a partially applied frame
+    // (exception mid-loop) can never leave stale decisions visible to the
+    // next publish.
+    const Audio::Selection selection =
         m_voiceManager.resolveSelection(listenerPosition);
     // Stolen voices go quiet before their handoff voice starts.
     for (const Audio::SlotStop& stop : selection.stop)

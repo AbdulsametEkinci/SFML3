@@ -36,6 +36,13 @@ constexpr float impactInterval = 0.20f;
 constexpr float deathInterval = 0.15f;
 constexpr float uiInterval = 0.05f;
 
+constexpr float swingVolume = 70.0f;
+constexpr float impactVolume = 60.0f;
+constexpr float workVolume = 60.0f;
+constexpr float deathVolume = 60.0f;
+constexpr float footstepVolume = 55.0f;
+constexpr float uiVolume = 50.0f;
+
 // A re-trigger on the source's own slot is swallowed while the previous clip
 // still rings through the first fraction of its length, so a rapid combo never
 // truncates a whoosh/swell mid-air and a single source never overlaps itself.
@@ -99,18 +106,22 @@ VoiceManager::CategoryConfig VoiceManager::categoryConfig(
     {
     case AudioCategory::Footstep:
         return {footstepPriority, footstepDistance,
-                footstepBudget, footstepInterval};
+                footstepBudget, footstepInterval, footstepVolume};
     case AudioCategory::WorkImpact:
-        return {workPriority, workDistance, workBudget, workInterval};
+        return {workPriority, workDistance, workBudget, workInterval,
+                workVolume};
     case AudioCategory::Swing:
-        return {swingPriority, swingDistance, swingBudget, swingInterval};
+        return {swingPriority, swingDistance, swingBudget, swingInterval,
+                swingVolume};
     case AudioCategory::Impact:
-        return {impactPriority, impactDistance, impactBudget, impactInterval};
+        return {impactPriority, impactDistance, impactBudget, impactInterval,
+                impactVolume};
     case AudioCategory::Death:
-        return {deathPriority, deathDistance, deathBudget, deathInterval};
+        return {deathPriority, deathDistance, deathBudget, deathInterval,
+                deathVolume};
     case AudioCategory::UI:
     default:
-        return {uiPriority, uiDistance, uiBudget, uiInterval};
+        return {uiPriority, uiDistance, uiBudget, uiInterval, uiVolume};
     }
 }
 
