@@ -215,6 +215,7 @@
     <ClCompile Include="src\Audio\AudioLibrary.cpp" />
     <ClCompile Include="src\Audio\AudioPlayer.cpp" />
     <ClCompile Include="src\Audio\AudioSystem.cpp" />
+    <ClCompile Include="src\Audio\VoiceManager.cpp" />
     <ClCompile Include="src\Presentation\AttackerFeedback.cpp" />
     <ClCompile Include="src\Presentation\TargetDamageFeedback.cpp" />
     <ClCompile Include="src\Presentation\HitReactionBuffer.cpp" />
@@ -386,7 +387,9 @@
     <ClInclude Include="src\Presentation\GameplayEventPublisher.hpp" />
     <ClInclude Include="src\Audio\AudioLibrary.hpp" />
     <ClInclude Include="src\Audio\AudioPlayer.hpp" />
+    <ClInclude Include="src\Audio\AudioRequest.hpp" />
     <ClInclude Include="src\Audio\AudioSystem.hpp" />
+    <ClInclude Include="src\Audio\VoiceManager.hpp" />
     <ClInclude Include="src\Presentation\AttackerFeedback.hpp" />
     <ClInclude Include="src\Presentation\TargetDamageFeedback.hpp" />
     <ClInclude Include="src\Presentation\HitReactionBuffer.hpp" />

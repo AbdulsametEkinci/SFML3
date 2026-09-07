@@ -182,6 +182,7 @@
     <ClCompile Include="src\Audio\AudioLibrary.cpp"><Filter>Source Files\Audio</Filter></ClCompile>
     <ClCompile Include="src\Audio\AudioPlayer.cpp"><Filter>Source Files\Audio</Filter></ClCompile>
     <ClCompile Include="src\Audio\AudioSystem.cpp"><Filter>Source Files\Audio</Filter></ClCompile>
+    <ClCompile Include="src\Audio\VoiceManager.cpp"><Filter>Source Files\Audio</Filter></ClCompile>
     <ClCompile Include="src\Presentation\AttackerFeedback.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
     <ClCompile Include="src\Presentation\TargetDamageFeedback.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
     <ClCompile Include="src\Presentation\HitReactionBuffer.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
@@ -346,7 +347,9 @@
     <ClInclude Include="src\Event\Signal.hpp"><Filter>Header Files\Event</Filter></ClInclude>
     <ClInclude Include="src\Audio\AudioLibrary.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
     <ClInclude Include="src\Audio\AudioPlayer.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
+    <ClInclude Include="src\Audio\AudioRequest.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
     <ClInclude Include="src\Audio\AudioSystem.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
+    <ClInclude Include="src\Audio\VoiceManager.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
     <ClInclude Include="src\Presentation\AttackerFeedback.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\TargetDamageFeedback.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\HitReactionBuffer.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
