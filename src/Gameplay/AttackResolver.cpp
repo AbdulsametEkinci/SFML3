@@ -393,6 +393,7 @@ void AttackResolver::resolve(
                         targetKind,
                         appliedDamage,
                         direction,
+                        targetCenter,
                     });
                 const bool killed = targetHealth->depleted();
                 outEvents.emplace_back(
