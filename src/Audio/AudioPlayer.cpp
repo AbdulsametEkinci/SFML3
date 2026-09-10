@@ -1,39 +1,76 @@
 #include "AudioPlayer.hpp"
 
+#include "AudioConfig.hpp"
+
 #include <algorithm>
 #include <cstdio>
-#include <filesystem>
 #include <iostream>
 #include <random>
-#include <utility>
 
 namespace
 {
-constexpr int voiceCount = 8;
-constexpr int footstepVoiceCount = 8;
-constexpr int workVoiceCount = 8;
-constexpr int impactVoiceCount = 4;
-constexpr int swingClipCount = 3;
-constexpr int footstepClipCount = 6;
-constexpr int chopClipCount = 2;
-constexpr int mineClipCount = 2;
-constexpr int takeDamageClipCount = 2;
-// The two game-authored clip names per resource family: chop uses "chop 1"
-// and "chop 3", mine uses "mine 1" and "mine 4" - only those exist.
-const std::filesystem::path chopClipPaths[chopClipCount] = {
+// The game-authored clip file names per cue. Slot position is meaningful and
+// fixed: a clip that fails to load leaves its slot empty; the others keep
+// their indices (a request for clip 2 never silently becomes clip 1).
+struct CueClipTable
+{
+    Audio::AudioCueId cue;
+    const char* const* paths;
+    std::size_t count;
+};
+
+constexpr const char* swingPaths[] = {
+    "Assets/Audio/Attack/Sword Attack 1.wav",
+    "Assets/Audio/Attack/Sword Attack 2.wav",
+    "Assets/Audio/Attack/Sword Attack 3.wav",
+};
+constexpr const char* woodChopPaths[] = {
     "Assets/Audio/Chop/chop 1.wav",
     "Assets/Audio/Chop/chop 3.wav",
 };
-const std::filesystem::path mineClipPaths[mineClipCount] = {
+constexpr const char* mineStrikePaths[] = {
     "Assets/Audio/Mine/mine 1.wav",
     "Assets/Audio/Mine/mine 4.wav",
 };
-// Only "Sword Impact Hit 1" and "Sword Impact Hit 3" exist for take-damage
-// impacts; the two hit variants cycle so consecutive hits vary.
-const std::filesystem::path takeDamageClipPaths[takeDamageClipCount] = {
+constexpr const char* footstepPaths[] = {
+    "Assets/Audio/Move/WASD Sound Grass Run 01.wav",
+    "Assets/Audio/Move/WASD Sound Grass Run 02.wav",
+    "Assets/Audio/Move/WASD Sound Grass Run 03.wav",
+    "Assets/Audio/Move/WASD Sound Grass Run 04.wav",
+    "Assets/Audio/Move/WASD Sound Grass Run 05.wav",
+    "Assets/Audio/Move/WASD Sound Grass Run 06.wav",
+};
+constexpr const char* impactPaths[] = {
     "Assets/Audio/TakeDamage/Sword Impact Hit 1.wav",
     "Assets/Audio/TakeDamage/Sword Impact Hit 3.wav",
 };
+
+// Index -> clip file list for every cue, kept next to CueDefinition so the
+// two stay in lockstep (cueDefinition().clipCount == table.size()).
+constexpr CueClipTable cueClipTables[] = {
+    {Audio::AudioCueId::Swing, swingPaths, 3},
+    {Audio::AudioCueId::WoodChop, woodChopPaths, 2},
+    {Audio::AudioCueId::MineStrike, mineStrikePaths, 2},
+    {Audio::AudioCueId::Footstep, footstepPaths, 6},
+    {Audio::AudioCueId::Impact, impactPaths, 2},
+};
+
+const CueClipTable& cueClipTable(Audio::AudioCueId cue)
+{
+    for (const CueClipTable& table : cueClipTables)
+    {
+        if (table.cue == cue)
+        {
+            return table;
+        }
+    }
+    // A cue without a clip table degrades to an empty set (play attempts are
+    // silently dropped) instead of crashing the loader.
+    static const CueClipTable empty{
+        Audio::AudioCueId::Count, nullptr, 0};
+    return empty;
+}
+
 // Pitch jitter keeps consecutive footsteps from sounding loop-like: each
 // footfall plays slightly higher or lower than its neighbors.
 constexpr float footstepPitchMin = 0.95f;
@@ -44,185 +81,127 @@ std::mt19937& footstepRng()
     static std::mt19937 rng{std::random_device{}()};
     return rng;
 }
-}
+} // namespace
 
 namespace Audio
 {
 bool AudioPlayer::initialize()
 {
-    m_swingClips.clear();
-    m_voices.clear();
-    m_footsteps.clear();
-    m_footstepVoices.clear();
-    m_chopClips.clear();
-    m_chopClipIndex = 0;
-    m_mineClips.clear();
-    m_mineClipIndex = 0;
-    m_workVoices.clear();
-    m_nextWorkVoice = 0;
+    // Re-teardown order matters: voices hold the buffers their pool is seeded
+    // from, so a voice must outlive nothing. Destroy the voices before the
+    // buffers they reference, or a re-initialize leaves sounds pointing at
+    // freed buffers.
+    for (std::vector<sf::Sound>& pool : m_voicePools)
+    {
+        pool.clear();
+    }
+    for (std::vector<sf::SoundBuffer>& clips : m_clips)
+    {
+        clips.clear();
+    }
+    m_nextClipSlot.fill(0);
 
-    m_takeDamageClips.clear();
-    m_takeDamageClipIndex = 0;
-    m_impactVoices.clear();
-
-    // Each clip group loads independently: a failing swing clip set must not
-    // take footsteps (or any other family) down with it.
-    for (int index = 1; index <= swingClipCount; ++index)
+    // Clips are loaded into their fixed slots, not appended: a failed file
+    // leaves its slot empty so the cue's clip indices never reflow.
+    for (int cueIndex = 0;
+         cueIndex < static_cast<int>(AudioCueId::Count);
+         ++cueIndex)
     {
-        char name[96];
-        std::snprintf(
-            name,
-            sizeof(name),
-            "Assets/Audio/Attack/Sword Attack %d.wav",
-            index);
-        sf::SoundBuffer buffer;
-        if (!buffer.loadFromFile(name))
+        const AudioCueId cue = static_cast<AudioCueId>(cueIndex);
+        const CueClipTable& table = cueClipTable(cue);
+        const CueDefinition definition = cueDefinition(cue);
+        std::vector<sf::SoundBuffer>& clips = m_clips[static_cast<std::size_t>(cue)];
+        clips.reserve(definition.clipCount);
+        for (std::size_t slot = 0; slot < table.count; ++slot)
         {
-            std::cerr << "[AudioPlayer] Failed to load " << name << "\n";
-            continue;
-        }
-        m_swingClips.push_back(std::move(buffer));
-    }
-    if (!m_swingClips.empty())
-    {
-        m_voices.reserve(voiceCount);
-        for (int voice = 0; voice < voiceCount; ++voice)
-        {
-            m_voices.emplace_back(m_swingClips.front());
-            m_voices.back().setVolume(
-                VoiceManager::categoryConfig(AudioCategory::Swing)
-                    .baseVolume *
-                m_masterVolume);
-        }
-    }
-    m_nextVoice = 0;
-
-    for (int index = 1; index <= footstepClipCount; ++index)
-    {
-        char name[96];
-        std::snprintf(
-            name,
-            sizeof(name),
-            "Assets/Audio/Move/WASD Sound Grass Run %02d.wav",
-            index);
-        sf::SoundBuffer buffer;
-        if (!buffer.loadFromFile(name))
-        {
-            std::cerr << "[AudioPlayer] Failed to load " << name << "\n";
-            continue;
-        }
-        m_footsteps.push_back(std::move(buffer));
-    }
-    if (!m_footsteps.empty())
-    {
-        m_footstepVoices.reserve(footstepVoiceCount);
-        for (int voice = 0; voice < footstepVoiceCount; ++voice)
-        {
-            m_footstepVoices.emplace_back(m_footsteps.front());
-            m_footstepVoices.back().setVolume(
-                VoiceManager::categoryConfig(AudioCategory::Footstep)
-                    .baseVolume *
-                m_masterVolume);
-        }
-    }
-    m_nextFootstepVoice = 0;
-    m_footstepClipIndex = 0;
-
-    for (const std::filesystem::path& path : chopClipPaths)
-    {
-        sf::SoundBuffer buffer;
-        if (!buffer.loadFromFile(path.string()))
-        {
-            std::cerr << "[AudioPlayer] Failed to load " << path << "\n";
-            continue;
-        }
-        m_chopClips.push_back(std::move(buffer));
-    }
-    for (const std::filesystem::path& path : mineClipPaths)
-    {
-        sf::SoundBuffer buffer;
-        if (!buffer.loadFromFile(path.string()))
-        {
-            std::cerr << "[AudioPlayer] Failed to load " << path << "\n";
-            continue;
-        }
-        m_mineClips.push_back(std::move(buffer));
-    }
-    if (!m_chopClips.empty() || !m_mineClips.empty())
-    {
-        m_workVoices.reserve(workVoiceCount);
-        const sf::SoundBuffer& seed =
-            m_chopClips.empty() ? m_mineClips.front() : m_chopClips.front();
-        for (int voice = 0; voice < workVoiceCount; ++voice)
-        {
-            m_workVoices.emplace_back(seed);
-            m_workVoices.back().setVolume(
-                VoiceManager::categoryConfig(AudioCategory::WorkImpact)
-                    .baseVolume *
-                m_masterVolume);
-        }
-    }
-    m_nextWorkVoice = 0;
-
-    for (const std::filesystem::path& path : takeDamageClipPaths)
-    {
-        sf::SoundBuffer buffer;
-        if (!buffer.loadFromFile(path.string()))
-        {
-            std::cerr << "[AudioPlayer] Failed to load " << path << "\n";
-            continue;
-        }
-        m_takeDamageClips.push_back(std::move(buffer));
-    }
-    if (!m_takeDamageClips.empty())
-    {
-        m_impactVoices.reserve(impactVoiceCount);
-        for (int voice = 0; voice < impactVoiceCount; ++voice)
-        {
-            m_impactVoices.emplace_back(m_takeDamageClips.front());
-            m_impactVoices.back().setVolume(
-                VoiceManager::categoryConfig(AudioCategory::Impact)
-                    .baseVolume *
-                m_masterVolume);
+            sf::SoundBuffer buffer;
+            if (!buffer.loadFromFile(table.paths[slot]))
+            {
+                std::cerr << "[AudioPlayer] Failed to load "
+                          << table.paths[slot] << "\n";
+            }
+            clips.push_back(std::move(buffer));
         }
     }
 
-    std::cerr << "[AudioPlayer] swing=" << m_swingClips.size()
-              << " footsteps=" << m_footsteps.size()
-              << " chop=" << m_chopClips.size()
-              << " mine=" << m_mineClips.size()
-              << " takeDamage=" << m_takeDamageClips.size()
+    // Each family's pool is sized from its allocation policy - there is one
+    // budget source, and the pool can never silently fall behind the manager's
+    // slots. Pool voices need a seed buffer at construction (sf::Sound has no
+    // default ctor); the family's first loaded clip works because playSlot
+    // re-binds the buffer on every play anyway.
+    auto seedClip = [&](AudioCategory target) -> const sf::SoundBuffer*
+    {
+        for (std::size_t ci = 0;
+             ci < static_cast<std::size_t>(AudioCueId::Count);
+             ++ci)
+        {
+            const AudioCueId cue = static_cast<AudioCueId>(ci);
+            if (cueDefinition(cue).category != target)
+            {
+                continue;
+            }
+            const std::vector<sf::SoundBuffer>& clips = m_clips[ci];
+            for (const sf::SoundBuffer& clip : clips)
+            {
+                if (clip.getSampleCount() != 0)
+                {
+                    return &clip;
+                }
+            }
+        }
+        return nullptr;
+    };
+
+    for (std::size_t categoryIndex = 0;
+         categoryIndex < static_cast<std::size_t>(AudioCategory::Count);
+         ++categoryIndex)
+    {
+        const AudioCategory category =
+            static_cast<AudioCategory>(categoryIndex);
+        const CategoryPolicy policy = categoryPolicy(category);
+        const sf::SoundBuffer* seed = seedClip(category);
+        std::vector<sf::Sound>& pool =
+            m_voicePools[categoryIndex];
+        pool.reserve(policy.voiceBudget);
+        for (std::size_t voice = 0; voice < policy.voiceBudget; ++voice)
+        {
+            if (seed == nullptr)
+            {
+                break;
+            }
+            pool.emplace_back(*seed);
+            pool.back().setVolume(
+                policy.baseVolume * m_masterVolume);
+        }
+    }
+
+    std::size_t loaded = 0;
+    for (const std::vector<sf::SoundBuffer>& clips : m_clips)
+    {
+        for (const sf::SoundBuffer& clip : clips)
+        {
+            if (clip.getSampleCount() == 0)
+            {
+                continue;
+            }
+            ++loaded;
+        }
+    }
+    std::cerr << "[AudioPlayer] clips=" << loaded
               << " master=" << m_masterVolume << "\n";
-    return !m_swingClips.empty() || !m_footsteps.empty() ||
-           !m_chopClips.empty() || !m_mineClips.empty() ||
-           !m_takeDamageClips.empty();
+    return loaded > 0;
 }
 
 void AudioPlayer::reset()
 {
-    for (sf::Sound& voice : m_voices)
+    for (std::vector<sf::Sound>& pool : m_voicePools)
     {
-        voice.stop();
+        for (sf::Sound& voice : pool)
+        {
+            voice.stop();
+        }
     }
-    for (sf::Sound& voice : m_footstepVoices)
-    {
-        voice.stop();
-    }
-    for (sf::Sound& voice : m_workVoices)
-    {
-        voice.stop();
-    }
-    for (sf::Sound& voice : m_impactVoices)
-    {
-        voice.stop();
-    }
-    m_nextVoice = 0;
-    m_nextFootstepVoice = 0;
-    m_footstepClipIndex = 0;
-    m_chopClipIndex = 0;
-    m_mineClipIndex = 0;
-    m_nextWorkVoice = 0;
-    m_takeDamageClipIndex = 0;
+    m_nextClipSlot.fill(0);
 }
 
 void AudioPlayer::setVolume(float volume)
@@ -233,183 +212,127 @@ void AudioPlayer::setVolume(float volume)
 }
 
 void AudioPlayer::playSlot(
-    AudioCategory category,
+    AudioCueId cue,
     std::size_t slotIndex,
-    int clipIndex,
-    std::uint32_t sourceId,
+    int clipVariant,
     float volumeGain)
 {
-    sf::Sound* voice = nullptr;
-    const sf::SoundBuffer* buffer = nullptr;
-    float baseVolume =
-        VoiceManager::categoryConfig(category).baseVolume;
-    bool pitchJitter = false;
-
-    switch (category)
-    {
-    case AudioCategory::Swing:
-        if (slotIndex < m_voices.size() &&
-            clipIndex >= 0 &&
-            clipIndex < static_cast<int>(m_swingClips.size()))
-        {
-            voice = &m_voices[slotIndex];
-            buffer = &m_swingClips[static_cast<std::size_t>(clipIndex)];
-        }
-        break;
-    case AudioCategory::WorkImpact:
-        if (slotIndex < m_workVoices.size())
-        {
-            voice = &m_workVoices[slotIndex];
-            if (clipIndex == 2 && !m_mineClips.empty())
-            {
-                const std::size_t mineIndex =
-                    m_mineClipIndex % m_mineClips.size();
-                ++m_mineClipIndex;
-                buffer = &m_mineClips[mineIndex];
-            }
-            else if (!m_chopClips.empty())
-            {
-                const std::size_t chopIndex =
-                    m_chopClipIndex % m_chopClips.size();
-                ++m_chopClipIndex;
-                buffer = &m_chopClips[chopIndex];
-            }
-        }
-        break;
-    case AudioCategory::Footstep:
-        if (slotIndex < m_footstepVoices.size() &&
-            !m_footsteps.empty())
-        {
-            voice = &m_footstepVoices[slotIndex];
-            const std::size_t footstepIndex =
-                m_footstepClipIndex % m_footsteps.size();
-            ++m_footstepClipIndex;
-            buffer = &m_footsteps[footstepIndex];
-            pitchJitter = true;
-        }
-        break;
-    case AudioCategory::Impact:
-        if (slotIndex < m_impactVoices.size() &&
-            !m_takeDamageClips.empty())
-        {
-            voice = &m_impactVoices[slotIndex];
-            const std::size_t impactIndex =
-                m_takeDamageClipIndex % m_takeDamageClips.size();
-            ++m_takeDamageClipIndex;
-            buffer = &m_takeDamageClips[impactIndex];
-        }
-        break;
-    case AudioCategory::Death:
-    case AudioCategory::UI:
-    default:
-        break;
-    }
-
-    if (!voice || !buffer || buffer->getSampleCount() == 0)
+    const std::size_t cueIndex = static_cast<std::size_t>(cue);
+    if (cueIndex >= m_clips.size())
     {
         return;
     }
-    if (pitchJitter)
+    const CueDefinition definition = cueDefinition(cue);
+    const std::size_t categoryIndex =
+        static_cast<std::size_t>(definition.category);
+    if (categoryIndex >= m_voicePools.size())
+    {
+        return;
+    }
+    std::vector<sf::Sound>& pool = m_voicePools[categoryIndex];
+    if (slotIndex >= pool.size())
+    {
+        return;
+    }
+
+    const std::vector<sf::SoundBuffer>& clips = m_clips[cueIndex];
+    // Resolve the clip slot by the cue's own selection rule. For Indexed cues
+    // the variant is clamped into the fixed clip range; for Cyclic cues the
+    // cursor advances on every attempt and skips empty (failed) slots.
+    std::size_t clipSlot = 0;
+    if (definition.variation == ClipVariation::Indexed)
+    {
+        if (clips.empty())
+        {
+            return;
+        }
+        clipSlot = clipVariant >= 0
+                       ? static_cast<std::size_t>(clipVariant)
+                       : 0u;
+        clipSlot = std::min(clipSlot, clips.size() - 1u);
+    }
+    else
+    {
+        const std::size_t slotCount = clips.size();
+        if (slotCount == 0)
+        {
+            return;
+        }
+        for (std::size_t attempts = 0; attempts < slotCount; ++attempts)
+        {
+            std::size_t& cursor = m_nextClipSlot[cueIndex];
+            clipSlot = cursor % slotCount;
+            ++cursor;
+            if (clips[clipSlot].getSampleCount() != 0)
+            {
+                break;
+            }
+        }
+    }
+
+    sf::Sound& voice = pool[slotIndex];
+    const sf::SoundBuffer& buffer = clips[clipSlot];
+    if (buffer.getSampleCount() == 0)
+    {
+        return;
+    }
+    if (definition.pitchJitter)
     {
         std::uniform_real_distribution<float> pitch(
             footstepPitchMin, footstepPitchMax);
-        voice->setPitch(pitch(footstepRng()));
+        voice.setPitch(pitch(footstepRng()));
     }
-    voice->setVolume(
-        baseVolume * m_masterVolume *
-        std::clamp(volumeGain, 0.0f, 1.0f));
-    voice->setBuffer(*buffer);
-    voice->play();
+    voice.setVolume(
+        categoryPolicy(definition.category).baseVolume *
+        m_masterVolume * std::clamp(volumeGain, 0.0f, 1.0f));
+    voice.setBuffer(buffer);
+    voice.play();
 }
 
 void AudioPlayer::stopSlot(
     AudioCategory category,
     std::size_t slotIndex)
 {
-    switch (category)
+    const std::size_t categoryIndex =
+        static_cast<std::size_t>(category);
+    if (categoryIndex >= m_voicePools.size())
     {
-    case AudioCategory::Swing:
-        if (slotIndex < m_voices.size())
-        {
-            m_voices[slotIndex].stop();
-        }
-        break;
-    case AudioCategory::WorkImpact:
-        if (slotIndex < m_workVoices.size())
-        {
-            m_workVoices[slotIndex].stop();
-        }
-        break;
-    case AudioCategory::Footstep:
-        if (slotIndex < m_footstepVoices.size())
-        {
-            m_footstepVoices[slotIndex].stop();
-        }
-        break;
-    case AudioCategory::Impact:
-        if (slotIndex < m_impactVoices.size())
-        {
-            m_impactVoices[slotIndex].stop();
-        }
-        break;
-    case AudioCategory::Death:
-    case AudioCategory::UI:
-    default:
-        break;
+        return;
+    }
+    std::vector<sf::Sound>& pool = m_voicePools[categoryIndex];
+    if (slotIndex < pool.size())
+    {
+        pool[slotIndex].stop();
     }
 }
 
 float AudioPlayer::clipDuration(
-    AudioCategory category,
-    int clipIndex) const
+    AudioCueId cue,
+    int clipVariant) const
 {
-    switch (category)
+    const std::size_t cueIndex = static_cast<std::size_t>(cue);
+    if (cueIndex >= m_clips.size())
     {
-    case AudioCategory::Swing:
-        if (clipIndex >= 0 &&
-            clipIndex < static_cast<int>(m_swingClips.size()))
-        {
-            return m_swingClips[static_cast<std::size_t>(clipIndex)]
-                .getDuration()
-                .asSeconds();
-        }
-        break;
-    case AudioCategory::WorkImpact:
-        if (clipIndex == 2 && !m_mineClips.empty())
-        {
-            return m_mineClips[m_mineClipIndex % m_mineClips.size()]
-                .getDuration()
-                .asSeconds();
-        }
-        if (!m_chopClips.empty())
-        {
-            return m_chopClips[m_chopClipIndex % m_chopClips.size()]
-                .getDuration()
-                .asSeconds();
-        }
-        break;
-    case AudioCategory::Footstep:
-        if (!m_footsteps.empty())
-        {
-            return m_footsteps[m_footstepClipIndex % m_footsteps.size()]
-                .getDuration()
-                .asSeconds();
-        }
-        break;
-    case AudioCategory::Impact:
-        if (!m_takeDamageClips.empty())
-        {
-            return m_takeDamageClips[
-                       m_takeDamageClipIndex % m_takeDamageClips.size()]
-                .getDuration()
-                .asSeconds();
-        }
-        break;
-    case AudioCategory::Death:
-    case AudioCategory::UI:
-    default:
-        break;
+        return 0.0f;
     }
-    return 0.0f;
+    const std::vector<sf::SoundBuffer>& clips = m_clips[cueIndex];
+    if (clips.empty())
+    {
+        return 0.0f;
+    }
+    const CueDefinition definition = cueDefinition(cue);
+    std::size_t clipSlot = 0;
+    if (definition.variation == ClipVariation::Indexed)
+    {
+        clipSlot = clipVariant >= 0
+                       ? static_cast<std::size_t>(clipVariant)
+                       : 0u;
+        clipSlot = std::min(clipSlot, clips.size() - 1u);
+    }
+    else
+    {
+        clipSlot = m_nextClipSlot[cueIndex] % clips.size();
+    }
+    return clips[clipSlot].getDuration().asSeconds();
 }
-}
+} // namespace Audio

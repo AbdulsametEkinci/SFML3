@@ -1,5 +1,7 @@
 #include "VoiceManager.hpp"
 
+#include "AudioConfig.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -8,41 +10,6 @@ namespace Audio
 {
 namespace
 {
-constexpr float swingPriority = 120.0f;
-constexpr float impactPriority = 110.0f;
-constexpr float workPriority = 100.0f;
-constexpr float deathPriority = 90.0f;
-constexpr float footstepPriority = 60.0f;
-constexpr float uiPriority = 30.0f;
-
-constexpr float swingDistance = 800.0f;
-constexpr float impactDistance = 800.0f;
-constexpr float workDistance = 600.0f;
-constexpr float deathDistance = 800.0f;
-constexpr float footstepDistance = 500.0f;
-constexpr float uiDistance = 500.0f;
-
-constexpr std::size_t swingBudget = 6;
-constexpr std::size_t workBudget = 5;
-constexpr std::size_t footstepBudget = 5;
-constexpr std::size_t impactBudget = 4;
-constexpr std::size_t deathBudget = 2;
-constexpr std::size_t uiBudget = 2;
-
-constexpr float swingInterval = 0.15f;
-constexpr float workInterval = 0.30f;
-constexpr float footstepInterval = 0.12f;
-constexpr float impactInterval = 0.20f;
-constexpr float deathInterval = 0.15f;
-constexpr float uiInterval = 0.05f;
-
-constexpr float swingVolume = 70.0f;
-constexpr float impactVolume = 60.0f;
-constexpr float workVolume = 60.0f;
-constexpr float deathVolume = 60.0f;
-constexpr float footstepVolume = 55.0f;
-constexpr float uiVolume = 50.0f;
-
 // A re-trigger on the source's own slot is swallowed while the previous clip
 // still rings through the first fraction of its length, so a rapid combo never
 // truncates a whoosh/swell mid-air and a single source never overlaps itself.
@@ -60,7 +27,7 @@ VoiceManager::VoiceManager()
          ++category)
     {
         m_slots[category].resize(
-            categoryConfig(static_cast<AudioCategory>(category))
+            categoryPolicy(static_cast<AudioCategory>(category))
                 .voiceBudget);
     }
 }
@@ -94,49 +61,23 @@ void VoiceManager::beginFrame()
     }
 }
 
+AudioCategory VoiceManager::categoryOf(const AudioRequest& request)
+{
+    return cueDefinition(request.cue).category;
+}
+
 void VoiceManager::submit(const AudioRequest& request)
 {
+    // Reject invalid cues before they can reach the slot grid: the default
+    // AudioCueId::Count resolves to AudioCategory::Count, which is one past
+    // the end of m_slots and would be an out-of-bounds access if it ever got
+    // allocated. cueDefinition() is the single authority here - any cue whose
+    // family is Count is not playable.
+    if (cueDefinition(request.cue).category == AudioCategory::Count)
+    {
+        return;
+    }
     m_requests.push_back(request);
-}
-
-VoiceManager::CategoryConfig VoiceManager::categoryConfig(
-    AudioCategory category)
-{
-    switch (category)
-    {
-    case AudioCategory::Footstep:
-        return {footstepPriority, footstepDistance,
-                footstepBudget, footstepInterval, footstepVolume};
-    case AudioCategory::WorkImpact:
-        return {workPriority, workDistance, workBudget, workInterval,
-                workVolume};
-    case AudioCategory::Swing:
-        return {swingPriority, swingDistance, swingBudget, swingInterval,
-                swingVolume};
-    case AudioCategory::Impact:
-        return {impactPriority, impactDistance, impactBudget, impactInterval,
-                impactVolume};
-    case AudioCategory::Death:
-        return {deathPriority, deathDistance, deathBudget, deathInterval,
-                deathVolume};
-    case AudioCategory::UI:
-    default:
-        return {uiPriority, uiDistance, uiBudget, uiInterval, uiVolume};
-    }
-}
-
-std::size_t VoiceManager::totalBudget()
-{
-    std::size_t total = 0;
-    for (std::size_t category = 0;
-         category <= static_cast<std::size_t>(AudioCategory::UI);
-         ++category)
-    {
-        total += categoryConfig(
-                     static_cast<AudioCategory>(category))
-                     .voiceBudget;
-    }
-    return total;
 }
 
 const Selection& VoiceManager::resolveSelection(
@@ -157,8 +98,9 @@ const Selection& VoiceManager::resolveSelection(
     candidates.reserve(requestCount);
     for (const AudioRequest& request : m_requests)
     {
-        const CategoryConfig config = categoryConfig(request.category);
-        const float maxDistance = config.maxDistance;
+        const CategoryPolicy policy =
+            categoryPolicy(categoryOf(request));
+        const float maxDistance = policy.maxDistance;
         const float distance = std::hypot(
             request.position.x - listenerPosition.x,
             request.position.y - listenerPosition.y);
@@ -170,10 +112,7 @@ const Selection& VoiceManager::resolveSelection(
                 0.0f,
                 1.0f - distance / maxDistance);
         }
-        const float score =
-            (request.basePriority > 0.0f ? request.basePriority
-                                         : config.basePriority) *
-            distanceGain;
+        const float score = policy.basePriority * distanceGain;
         AudioRequest ranked = request;
         if (ranked.clipSeconds <= 0.0f)
         {
@@ -183,16 +122,25 @@ const Selection& VoiceManager::resolveSelection(
             {ranked, score, distance, distanceGain});
     }
 
-    // Category cooldown: drop spam before any slot is spent.
+    // Category cooldown: drop spam before any slot is spent. Inaudible
+    // candidates (distanceGain and thus score == 0, i.e. out of the family's
+    // maxDistance) are dropped here too - they must not claim a slot or start
+    // a cooldown for a sound that never plays, or a source would have its
+    // first audible sound delayed after re-entering range.
     std::vector<std::size_t> order;
     for (std::size_t index = 0; index < requestCount; ++index)
     {
+        if (candidates[index].score <= 0.0f)
+        {
+            continue;
+        }
         const AudioRequest& request = m_requests[index];
         const auto last = m_cooldown.find(
-            CooldownKey{request.sourceId, request.category});
-        const CategoryConfig config = categoryConfig(request.category);
+            CooldownKey{request.sourceId, categoryOf(request)});
+        const float minInterval =
+            categoryPolicy(categoryOf(request)).minInterval;
         if (last != m_cooldown.end() &&
-            now - last->second < config.minInterval)
+            now - last->second < minInterval)
         {
             continue;
         }
@@ -234,7 +182,7 @@ void VoiceManager::allocate(
     for (const std::size_t index : order)
     {
         const Candidate& candidate = candidates[index];
-        const AudioCategory category = candidate.request.category;
+        const AudioCategory category = categoryOf(candidate.request);
         const std::size_t categoryIndex =
             static_cast<std::size_t>(category);
         std::vector<Slot>& slots = m_slots[categoryIndex];
@@ -362,7 +310,8 @@ void VoiceManager::recordSelection(
     for (const std::size_t index : played)
     {
         const AudioRequest& request = m_requests[index];
-        m_cooldown[CooldownKey{request.sourceId, request.category}] = now;
+        m_cooldown[CooldownKey{
+            request.sourceId, categoryOf(request)}] = now;
     }
 }
 

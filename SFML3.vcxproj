@@ -386,6 +386,8 @@
     <ClInclude Include="src\Event\Signal.hpp" />
     <ClInclude Include="src\Presentation\GameplayEventPublisher.hpp" />
     <ClInclude Include="src\Audio\AudioLibrary.hpp" />
+    <ClInclude Include="src\Audio\AudioConfig.hpp" />
+    <ClInclude Include="src\Audio\AudioCue.hpp" />
     <ClInclude Include="src\Audio\AudioPlayer.hpp" />
     <ClInclude Include="src\Audio\AudioRequest.hpp" />
     <ClInclude Include="src\Audio\AudioSystem.hpp" />

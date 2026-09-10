@@ -346,6 +346,8 @@
     <ClInclude Include="src\Presentation\GameplayEventPublisher.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Event\Signal.hpp"><Filter>Header Files\Event</Filter></ClInclude>
     <ClInclude Include="src\Audio\AudioLibrary.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
+    <ClInclude Include="src\Audio\AudioConfig.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
+    <ClInclude Include="src\Audio\AudioCue.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
     <ClInclude Include="src\Audio\AudioPlayer.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
     <ClInclude Include="src\Audio\AudioRequest.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
     <ClInclude Include="src\Audio\AudioSystem.hpp"><Filter>Header Files\Audio</Filter></ClInclude>

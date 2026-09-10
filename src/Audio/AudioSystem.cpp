@@ -70,14 +70,12 @@ void AudioSystem::handleImpact(
     }
     m_voiceManager.submit(
         Audio::AudioRequest{
+            Audio::AudioCueId::Impact,
             0,
             event.hitPosition,
             event.target.value,
-            Audio::AudioCategory::Impact,
-            0.0f,
             1.0f,
-            m_player.clipDuration(
-                Audio::AudioCategory::Impact, 0),
+            m_player.clipDuration(Audio::AudioCueId::Impact, 0),
         });
 }
 
@@ -94,81 +92,61 @@ void AudioSystem::handleDamaged(
     }
     m_voiceManager.submit(
         Audio::AudioRequest{
+            Audio::AudioCueId::Impact,
             0,
             event.position,
             event.target.value,
-            Audio::AudioCategory::Impact,
-            0.0f,
             1.0f,
-            m_player.clipDuration(
-                Audio::AudioCategory::Impact, 0),
+            m_player.clipDuration(Audio::AudioCueId::Impact, 0),
         });
 }
 
 void AudioSystem::handleSwingCue(const Gameplay::SwingCue& cue)
 {
-    const int clipIndex = Audio::swingClipIndex(cue.attackerKind, cue.variant);
+    const int clipVariant =
+        Audio::swingClipVariantIndex(cue.attackerKind, cue.variant);
     m_voiceManager.submit(
         Audio::AudioRequest{
-            clipIndex,
+            Audio::AudioCueId::Swing,
+            clipVariant,
             cue.position,
             cue.attacker.value,
-            Audio::AudioCategory::Swing,
-            0.0f,
             1.0f,
-            m_player.clipDuration(Audio::AudioCategory::Swing, clipIndex),
+            m_player.clipDuration(
+                Audio::AudioCueId::Swing, clipVariant),
         });
 }
 
 void AudioSystem::handleWorkImpactCue(const Gameplay::WorkImpactCue& cue)
 {
-    // The job decides which clip family (chop vs mine); the request forwards
-    // that family as its resolved clip selector (1 = Chop, 2 = Mine).
-    switch (Audio::workSoundForJob(cue.job))
+    // The job decides which clip family (chop vs mine); the cue maps the job
+    // onto its own clip set and category, so no magic index is forwarded.
+    const Audio::AudioCueId workCue = Audio::workCueForJob(cue.job);
+    if (workCue == Audio::AudioCueId::Count)
     {
-    case Audio::WorkSound::Chop:
-        m_voiceManager.submit(
-            Audio::AudioRequest{
-                1,
-                cue.position,
-                cue.worker.value,
-                Audio::AudioCategory::WorkImpact,
-                0.0f,
-                1.0f,
-                m_player.clipDuration(
-                    Audio::AudioCategory::WorkImpact, 1),
-            });
-        break;
-    case Audio::WorkSound::Mine:
-        m_voiceManager.submit(
-            Audio::AudioRequest{
-                2,
-                cue.position,
-                cue.worker.value,
-                Audio::AudioCategory::WorkImpact,
-                0.0f,
-                1.0f,
-                m_player.clipDuration(
-                    Audio::AudioCategory::WorkImpact, 2),
-            });
-        break;
-    case Audio::WorkSound::None:
-    default:
-        break;
+        return;
     }
+    m_voiceManager.submit(
+        Audio::AudioRequest{
+            workCue,
+            0,
+            cue.position,
+            cue.worker.value,
+            1.0f,
+            m_player.clipDuration(workCue, 0),
+        });
 }
 
 void AudioSystem::handleFootstepCue(const Gameplay::FootstepCue& cue)
 {
     m_voiceManager.submit(
         Audio::AudioRequest{
+            Audio::AudioCueId::Footstep,
             0,
             cue.position,
             cue.walker.value,
-            Audio::AudioCategory::Footstep,
-            0.0f,
             1.0f,
-            m_player.clipDuration(Audio::AudioCategory::Footstep, 0),
+            m_player.clipDuration(Audio::AudioCueId::Footstep, 0),
         });
 }
 
@@ -201,10 +179,9 @@ void AudioSystem::update(sf::Vector2f listenerPosition)
             continue;
         }
         m_player.playSlot(
-            play.slot.category,
+            play.request.cue,
             play.slot.index,
-            play.request.clipIndex,
-            play.request.sourceId,
+            play.request.clipVariant,
             gain);
     }
     // Frame-local batch: any leftover request is discarded. The next frame's

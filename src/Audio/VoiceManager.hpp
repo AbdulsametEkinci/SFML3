@@ -19,7 +19,7 @@ namespace Audio
 // AudioPlayer maps category + index onto its pool of sf::Sound voices.
 struct SlotRef
 {
-    AudioCategory category = AudioCategory::UI;
+    AudioCategory category = AudioCategory::Count;
     std::size_t index = 0;
 };
 
@@ -69,26 +69,13 @@ struct Selection
 // construction/playback stays in AudioPlayer, which only executes the stop and
 // play commands. Requests never leak across frames - the buffer is a
 // frame-local batch, not a queue.
+//
+// The manager operates purely on the allocation policy (CategoryPolicy from
+// AudioConfig) and never on clips. Which clips back a cue is a CueDefinition
+// concern owned by the player.
 class VoiceManager
 {
 public:
-    // Tuning values for one family. Budgets and intervals are placeholders to
-    // be tuned by play-testing, not final gameplay constants.
-    struct CategoryConfig
-    {
-        float basePriority = 0.0f;
-        // Horizontal distance (px) past which the family is inaudible.
-        float maxDistance = 0.0f;
-        // How many physical voices this family may use at once.
-        std::size_t voiceBudget = 0;
-        // Minimum seconds between two plays of the same (sourceId, category).
-        float minInterval = 0.0f;
-        // Base dB-free 0..100 playback volume for the family. AudioPlayer
-        // scales each play by this * masterVolume * gain, so tuning one
-        // family never means editing two files.
-        float baseVolume = 0.0f;
-    };
-
     VoiceManager();
 
     // Drops the cooldown ledger, frees every slot, and resets the cadence
@@ -114,12 +101,6 @@ public:
     // cannot grow without bound across a session.
     void pruneCooldowns(
         const std::unordered_set<std::uint32_t>& aliveSources);
-
-    // Tuning block for a family (see the refactor plan's starting values).
-    static CategoryConfig categoryConfig(AudioCategory category);
-
-    // Hard cap across all families: the sum of the per-category slot budgets.
-    static std::size_t totalBudget();
 
 private:
     struct CooldownKey
@@ -171,6 +152,10 @@ private:
         }
     };
 
+    // Derives the family a request feeds from its cue. AudioRequest stores no
+    // separate category field so the cue catalog stays the single source.
+    static AudioCategory categoryOf(const AudioRequest& request);
+
     void allocate(
         const std::vector<std::size_t>& order,
         const std::vector<Candidate>& candidates,
@@ -188,7 +173,7 @@ private:
     // Decisions of the last resolveSelection() call, executed by AudioSystem.
     Selection m_selection;
     // Per-category slot grid, sized voiceBudget slots each.
-    std::array<std::vector<Slot>, 6> m_slots;
+    std::array<std::vector<Slot>, static_cast<std::size_t>(AudioCategory::Count)> m_slots;
     // Last second at which a (sourceId, category) actually played.
     std::unordered_map<CooldownKey, float, CooldownKeyHash> m_cooldown;
     // Real-time clock powering the cooldown ledger and slot ring windows.

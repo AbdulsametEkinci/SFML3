@@ -25,17 +25,24 @@ void fillAliveSources(
 }
 }
 
+GamePresenter::GamePresenter()
+{
+    // Consumers and publisher share this object's lifetime. Subscribing here
+    // (instead of in reset) keeps the wiring one-shot: re-initializing the game
+    // resets state but must not stack a second set of callbacks.
+    m_attackerFeedback.connect(m_publisher);
+    m_targetDamageFeedback.connect(m_publisher);
+    m_audio.connect(m_publisher);
+    m_particles.connect(m_publisher);
+}
+
 void GamePresenter::reset()
 {
     m_snapshot = {};
     m_attackerFeedback.reset();
     m_targetDamageFeedback.reset();
     m_particles.reset();
-    m_attackerFeedback.connect(m_publisher);
-    m_targetDamageFeedback.connect(m_publisher);
     m_audio.reset();
-    m_audio.connect(m_publisher);
-    m_particles.connect(m_publisher);
 }
 
 void GamePresenter::publishEvents(

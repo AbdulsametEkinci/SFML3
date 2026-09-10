@@ -1,0 +1,65 @@
+#pragma once
+
+#include <cstddef>
+
+namespace Audio
+{
+// Families of presentation audio. Each family owns a dedicated voice pool and
+// an allocation policy; AudioPlayer maps a family to its physical voices while
+// the VoiceManager uses the family to look up its tuning block.
+//
+// Order matters: the VoiceManager sizes its slot grid and the pool holders on
+// the integer value of the family, so Count must stay the enumerator that
+// immediately follows the last real family.
+enum class AudioCategory
+{
+    Footstep,
+    WorkImpact,
+    Swing,
+    Impact,
+    Count,
+};
+
+// Allocation-side tuning for one family. This is the allocator's policy
+// (VoiceManager owns no clips, only slots), while which clips a cue actually
+// plays is a CueDefinition concern. Keeping the two apart means adding a sound
+// touches at most one policy block and one cue definition - never a switch.
+struct CategoryPolicy
+{
+    // Score multiplier before distance; higher-priority families outrank
+    // lower ones at equal proximity.
+    float basePriority = 0.0f;
+    // Horizontal distance (px) past which the family is inaudible.
+    float maxDistance = 0.0f;
+    // How many physical voices this family may use at once. AudioPlayer sizes
+    // its per-family pool from this exact value, so there is exactly one
+    // budget source.
+    std::size_t voiceBudget = 0;
+    // Minimum seconds between two plays of the same (sourceId, category).
+    float minInterval = 0.0f;
+    // Base 0..100 playback volume for the family. AudioPlayer scales each play
+    // by this * masterVolume * gain.
+    float baseVolume = 0.0f;
+};
+
+// Tuning block for a family. Play-testing drives these numbers; they are the
+// only place a family's allocation characteristics live.
+[[nodiscard]] constexpr CategoryPolicy categoryPolicy(
+    AudioCategory category)
+{
+    switch (category)
+    {
+    case AudioCategory::Footstep:
+        return {60.0f, 500.0f, 5u, 0.12f, 55.0f};
+    case AudioCategory::WorkImpact:
+        return {100.0f, 600.0f, 5u, 0.30f, 60.0f};
+    case AudioCategory::Swing:
+        return {120.0f, 800.0f, 6u, 0.15f, 70.0f};
+    case AudioCategory::Impact:
+        return {110.0f, 800.0f, 4u, 0.20f, 60.0f};
+    case AudioCategory::Count:
+    default:
+        return {};
+    }
+}
+}

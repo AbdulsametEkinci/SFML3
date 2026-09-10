@@ -2,7 +2,7 @@
 
 namespace Audio
 {
-int swingClipIndex(EntityKind kind, int variant)
+int swingClipVariantIndex(EntityKind kind, int variant)
 {
     switch (kind)
     {
@@ -16,16 +16,16 @@ int swingClipIndex(EntityKind kind, int variant)
     }
 }
 
-WorkSound workSoundForJob(PawnJob job)
+AudioCueId workCueForJob(PawnJob job)
 {
     switch (job)
     {
     case PawnJob::Lumberjack:
-        return WorkSound::Chop;
+        return AudioCueId::WoodChop;
     case PawnJob::Miner:
-        return WorkSound::Mine;
+        return AudioCueId::MineStrike;
     default:
-        return WorkSound::None;
+        return AudioCueId::Count;
     }
 }
 }
