@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Layout.hpp"
+#include "Text.hpp"
 #include "UiSkinRegistry.hpp"
 #include "../Entity/EntityKind.hpp"
 #include "../Entity/BuildingArchetype.hpp"
@@ -28,6 +29,14 @@ struct WorldProgressBarElementProfile
 struct WorldPlacementCursorElementProfile
 {
     SkinId skin = SkinId::Cursor04;
+};
+
+struct WorldTextElementProfile
+{
+    const char* value = "";
+    LayoutBox layoutFromEntityPivot;
+    TextStyle style;
+    sf::Vector2f padding;
 };
 
 struct PawnBuildingChoiceProfile
@@ -62,6 +71,7 @@ struct EntityUiProfile
     std::optional<WorldPlacementCursorElementProfile> placementCursor;
     std::optional<PawnToolPaletteProfile> pawnToolPalette;
     std::optional<PawnBuildingMenuProfile> pawnBuildingMenu;
+    std::vector<WorldTextElementProfile> textElements;
 };
 
 [[nodiscard]] const EntityUiProfile& entityUiProfile(EntityKind kind);

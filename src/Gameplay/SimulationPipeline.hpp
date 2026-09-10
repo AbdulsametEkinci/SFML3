@@ -4,10 +4,12 @@
 #include "ControlAssignments.hpp"
 #include "BuildingPlacementState.hpp"
 #include "GameplayEvent.hpp"
+#include "HardcodedCastleLancerCommand.hpp"
 #include "PlayerIntentSystem.hpp"
 #include "ResourceAssignmentState.hpp"
 #include "ResourceStockpile.hpp"
 #include "SelectionState.hpp"
+#include "WarriorChaseSystem.hpp"
 #include "../Input/InputSnapshot.hpp"
 #include "../Navigation/NavigationSystem.hpp"
 #include "../World/GameWorld.hpp"
@@ -50,6 +52,8 @@ public:
 private:
     PlayerIntentSystem m_playerIntents;
     AiIntentSystem m_aiIntents;
+    WarriorChaseSystem m_warriorChase;
+    HardcodedCastleLancerCommand m_castleLancerCommand;
     Navigation::NavigationSurfaceCache m_navigationSurfaces;
     Navigation::System m_navigation{m_navigationSurfaces};
     Navigation::System m_resourceRouteQualification{m_navigationSurfaces};

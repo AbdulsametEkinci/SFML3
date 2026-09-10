@@ -17,19 +17,19 @@ struct MovementBindings
 struct InputBindings
 {
     MovementBindings primaryMovement{
-        sf::Keyboard::Key::A,
-        sf::Keyboard::Key::D,
-        sf::Keyboard::Key::W,
-        sf::Keyboard::Key::S,
-    };
-    MovementBindings debugUnitMovement{
         sf::Keyboard::Key::Left,
         sf::Keyboard::Key::Right,
         sf::Keyboard::Key::Up,
         sf::Keyboard::Key::Down,
     };
-    sf::Keyboard::Key primaryAttack = sf::Keyboard::Key::F;
-    sf::Keyboard::Key debugUnitAttack = sf::Keyboard::Key::L;
+    MovementBindings debugUnitMovement{
+        sf::Keyboard::Key::A,
+        sf::Keyboard::Key::D,
+        sf::Keyboard::Key::W,
+        sf::Keyboard::Key::S,
+    };
+    sf::Keyboard::Key primaryAttack = sf::Keyboard::Key::Space;
+    sf::Keyboard::Key debugUnitAttack = sf::Keyboard::Key::F;
     sf::Keyboard::Key build = sf::Keyboard::Key::Space;
     sf::Keyboard::Key toggleDebug = sf::Keyboard::Key::F3;
     sf::Keyboard::Key quit = sf::Keyboard::Key::Escape;

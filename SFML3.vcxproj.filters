@@ -129,6 +129,7 @@
     <ClCompile Include="src\Gameplay\CollisionBodyAdapter.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\ActionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\AiIntentSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\WarriorChaseSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\EntityStateSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\ExternalMotionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\GameSession.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
@@ -257,6 +258,8 @@
     <ClInclude Include="src\Gameplay\BuildingSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\ActionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\AiIntentSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\WarriorChaseSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\HardcodedCastleLancerCommand.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\EntityStateSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\ExternalMotionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\ControlAssignments.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>

@@ -11,6 +11,9 @@
 #include <SFML/System/Angle.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <map>
+#include <tuple>
 
 namespace
 {
@@ -18,6 +21,8 @@ bool sameRect(const sf::IntRect& lhs, const sf::IntRect& rhs)
 {
     return lhs.position == rhs.position && lhs.size == rhs.size;
 }
+
+constexpr float terrainChunkWorldSize = 32.0f * 64.0f;
 }
 
 namespace Rendering
@@ -26,38 +31,40 @@ void RenderCommandExecutor::prepareTerrainBatches(
     const RenderScene& scene)
 {
     m_terrainBatches.clear();
-    m_terrainBatchStarts.clear();
-    m_terrainBatches.reserve(scene.tiles.size());
-
-    int maximumLevel = 0;
+    using BatchKey = std::tuple<int, int, int, int>;
+    std::map<BatchKey, std::size_t> batchByKey;
     for (const TerrainTileVisual& tile : scene.tiles)
     {
-        maximumLevel = std::max(maximumLevel, tile.level);
-    }
-
-    for (int level = 0; level <= maximumLevel; ++level)
-    {
-        TerrainBatch* currentBatch = nullptr;
-        for (const TerrainTileVisual& tile : scene.tiles)
+        // Level-0 wall-marked tiles are part of the base terrain in the
+        // existing composer contract. Only upper-level walls participate in
+        // entity depth sorting and therefore stay out of static chunks.
+        if (tile.wall && tile.level > 0)
         {
-            if (tile.level != level || tile.wall)
-            {
-                continue;
-            }
-
-            if (!currentBatch ||
-                currentBatch->tilesetUid != tile.tilesetUid)
-            {
-                const std::size_t batchIndex =
-                    m_terrainBatches.size();
-                m_terrainBatches.emplace_back();
-                currentBatch = &m_terrainBatches.back();
-                currentBatch->tilesetUid = tile.tilesetUid;
-                m_terrainBatchStarts.emplace(&tile, batchIndex);
-            }
-
-            appendTerrainTile(*currentBatch, tile);
+            continue;
         }
+        const int chunkX = static_cast<int>(std::floor(
+            tile.position.x / terrainChunkWorldSize));
+        const int chunkY = static_cast<int>(std::floor(
+            tile.position.y / terrainChunkWorldSize));
+        const BatchKey key{
+            tile.level, chunkY, chunkX, tile.tilesetUid};
+        const auto [found, inserted] = batchByKey.emplace(
+            key, m_terrainBatches.size());
+        if (inserted)
+        {
+            TerrainBatch batch;
+            batch.level = tile.level;
+            batch.tilesetUid = tile.tilesetUid;
+            batch.worldBounds = {
+                {
+                    static_cast<float>(chunkX) * terrainChunkWorldSize,
+                    static_cast<float>(chunkY) * terrainChunkWorldSize,
+                },
+                {terrainChunkWorldSize, terrainChunkWorldSize},
+            };
+            m_terrainBatches.push_back(std::move(batch));
+        }
+        appendTerrainTile(m_terrainBatches[found->second], tile);
     }
 
     if (!sf::VertexBuffer::isAvailable())
@@ -163,30 +170,6 @@ void RenderCommandExecutor::updateTerrainTextureCoordinates(
     };
 }
 
-bool RenderCommandExecutor::queueMatchesTerrainBatch(
-    const RenderQueue& queue,
-    std::size_t commandIndex,
-    const TerrainBatch& batch)
-{
-    if (commandIndex + batch.tiles.size() > queue.commands.size())
-    {
-        return false;
-    }
-
-    for (std::size_t index = 0; index < batch.tiles.size(); ++index)
-    {
-        const DrawCommand& command =
-            queue.commands[commandIndex + index];
-        if (command.kind != DrawCommandKind::TerrainTile ||
-            command.tile != batch.tiles[index] ||
-            !command.entityParts.empty())
-        {
-            return false;
-        }
-    }
-    return true;
-}
-
 void RenderCommandExecutor::drawTerrainBatch(
     sf::RenderTarget& target,
     TerrainBatch& batch,
@@ -252,6 +235,7 @@ void RenderCommandExecutor::draw(
     const RenderScene& scene,
     const WorldTextureStore& textures,
     const RampMaskBits& rampMaskBits,
+    const sf::FloatRect& visibleBounds,
     float animationTime) const
 {
     const auto drawEntityPart =
@@ -313,29 +297,25 @@ void RenderCommandExecutor::draw(
          commandIndex < queue.commands.size();)
     {
         const DrawCommand& command = queue.commands[commandIndex];
-        if (command.kind == DrawCommandKind::TerrainTile && command.tile)
+        if (command.kind == DrawCommandKind::TerrainLayer)
         {
-            const auto batchFound =
-                m_terrainBatchStarts.find(command.tile);
-            if (batchFound != m_terrainBatchStarts.end())
+            for (TerrainBatch& batch : m_terrainBatches)
             {
-                TerrainBatch& batch =
-                    m_terrainBatches[batchFound->second];
-                if (queueMatchesTerrainBatch(
-                        queue,
-                        commandIndex,
-                        batch))
+                if (batch.level == command.terrainLevel &&
+                    batch.worldBounds.findIntersection(visibleBounds))
                 {
                     drawTerrainBatch(
                         target,
                         batch,
                         textures,
                         animationTime);
-                    commandIndex += batch.tiles.size();
-                    continue;
                 }
             }
-
+            ++commandIndex;
+            continue;
+        }
+        if (command.kind == DrawCommandKind::TerrainTile && command.tile)
+        {
             const sf::Texture* texture =
                 textures.find(command.tile->tilesetUid);
             if (!texture)

@@ -57,8 +57,8 @@ class Signal {
 
 File: `src/Presentation/GameplayEventPublisher.hpp`
 
-Owns four typed signals, one per event type. The `publish()` method
-iterates the `GameplayEventBuffer` and uses `std::visit` to route each
+Owns one typed signal per event (and per presentation cue). The `publish()`
+method iterates the `GameplayEventBuffer` and uses `std::visit` to route each
 variant alternative to its matching signal.
 
 | Signal member | Type | Subscribe method |
@@ -67,17 +67,28 @@ variant alternative to its matching signal.
 | `m_impact` | `Signal<AttackImpactEvent>` | `subscribeImpact()` |
 | `m_resolved` | `Signal<AttackResolvedEvent>` | `subscribeResolved()` |
 | `m_defeated` | `Signal<EntityDefeatedEvent>` | `subscribeDefeated()` |
+| `m_deposited` | `Signal<ResourceDepositedEvent>` | `subscribeDeposited()` |
+| `m_depleted` | `Signal<ResourceDepletedEvent>` | `subscribeDepleted()` |
+| `m_swing` | `Signal<SwingCue>` | `subscribeSwing()` |
+| `m_workImpact` | `Signal<WorkImpactCue>` | `subscribeWorkImpact()` |
+| `m_footstep` | `Signal<FootstepCue>` | `subscribeFootstep()` |
 
 ### Wiring (in GamePresenter::reset())
 
 ```cpp
 m_attackerFeedback.connect(m_publisher);      // subscribes to m_impact
 m_targetDamageFeedback.connect(m_publisher);   // subscribes to m_damaged
+m_audio.connect(m_publisher);                  // m_damaged + m_swing + m_workImpact + m_footstep
 m_particles.connect(m_publisher);              // subscribes to m_defeated
 ```
 
-No subscriber currently listens to `m_resolved` (AttackResolvedEvent).
-The channel exists for future consumers (audio, screen effects, etc.).
+The presentation cue signals (`m_swing`, `m_workImpact`, `m_footstep`) carry
+audio *suggestions* produced by the animation/gameplay owners (see
+`docs/design_refactor.md`): the swing cue is emitted when an attack starts,
+the work-impact cue when a resource hit lands, the footstep cue when the walk
+clock reaches a foot-strike. `AudioSystem` submits them to its `VoiceManager`
+and only plays the winners. No subscriber currently listens to `m_resolved`
+(AttackResolvedEvent); the channel exists for future consumers.
 
 ---
 
@@ -90,7 +101,12 @@ using GameplayEvent = std::variant<
     EntityDamagedEvent,
     AttackImpactEvent,
     AttackResolvedEvent,
-    EntityDefeatedEvent>;
+    EntityDefeatedEvent,
+    ResourceDepositedEvent,
+    ResourceDepletedEvent,
+    SwingCue,
+    WorkImpactCue,
+    FootstepCue>;
 using GameplayEventBuffer = std::vector<GameplayEvent>;
 ```
 
@@ -437,25 +453,44 @@ Pawn assigned as Lumberjack
 
 ---
 
-## Resource stockpile flow (polled, not evented)
+## Resource stockpile flow (event-driven, replaced polling)
 
-Resource counts do NOT flow through the event/signal system. They are
-polled each frame:
+Resource counts flow through the event/signal system. They are no longer
+polled each frame.
+
+### Event-driven path (B1.1 — current)
 
 ```text
-ResourceStockpile (gameplay, in GameSession)
-  -> GamePresenter::rebuild() reads session.resources()
-     -> Copies { wood, meat, gold } into WorldSnapshot.resources
-        -> GameManager::resourceStockpile() exposes snapshot.resources
-           -> GameApplication::update() reads it
-              -> m_screenUi.setResourceModel({ wood, meat, gold })
-                 -> ResourceHud::draw() renders icons + text
+ResourceHarvestSystem::deposit()
+  -> GameplayEventBuffer.emplace_back(ResourceDepositedEvent{kind, amount})
+     -> GameplayEventPublisher::publish() routes to Signal<ResourceDepositedEvent>
+        -> GameApplication handler reads resourceStockpileDirect()
+           -> m_screenUi.setResourceModel({wood, meat, gold})
+              -> ResourceHud::draw() renders icons + text
 ```
 
-The stockpile is mutated by `ResourceHarvestSystem::deposit()` during
-the simulation, then read by the presentation layer during snapshot
-build. The UI receives a fresh `ResourceHudModel{wood, meat, gold}`
-every frame.
+The handler is subscribed once during `GameApplication::initialize()`.
+It reads `GameManager::resourceStockpileDirect()` (authoritative, not the
+one-frame-behind snapshot) to avoid stale values — `publishEvents()` fires
+before `rebuild()` in `GamePresenter::update()`.
+
+### Deprecated path (snapshot polling — removed in B1.1)
+
+Previously the HUD was updated every frame:
+
+```text
+GamePresenter::rebuild()
+  -> Copies { wood, meat, gold } into WorldSnapshot.resources
+     -> GameManager::resourceStockpile() exposes snapshot.resources
+        -> GameApplication::update() reads it
+           -> m_screenUi.setResourceModel({ wood, meat, gold })
+              -> ResourceHud::draw() renders icons + text
+```
+
+This was wasteful: the stockpile only changes on deposit events, yet the
+UI re-read the same values every frame. Worse, `rebuild()` runs after
+`publishEvents()`, so the snapshot was always one frame behind the actual
+deposit.
 
 ---
 
@@ -557,6 +592,65 @@ EntityRegistry. All data flows one way.
 - Building placement preview ghost (from `buildingPlacement`)
 - Three-slice decorative frames
 
+### Snapshot polling analysis (WorldUiRenderer)
+
+`WorldUiRenderer::draw()` reads `WorldUiViewModel` every frame. This is
+**polling**: the UI pulls state unconditionally regardless of whether any
+entity's health, selection, or tool visibility changed.
+
+#### What the snapshot is
+
+`WorldUiViewModel` is a `std::vector<WorldUiEntityState>`, one entry per
+live entity. It is built from scratch each frame by
+`WorldSnapshotBuilder::build()`:
+
+```text
+GamePresenter::rebuild()
+  -> WorldSnapshotBuilder::build(world, request)
+     -> for every EntityId in registry:
+          read TransformComponent, LevelComponent, HealthComponent,
+          BuildingComponent, PawnComponent, ResourceSourceComponent
+          -> push WorldUiEntityState{ ... }
+  -> result.worldUi  (immutable after this point)
+     -> WorldUiRenderer::draw(target, snapshot.worldUi)
+```
+
+#### What polling degrades
+
+| Issue | Description |
+|---|---|
+| **Redundant O(n) iteration** | Every entity is visited even if only 2-3 have health bars. For 200 entities this is negligible today but becomes a scaling wall. |
+| **No change notification** | Health bars cannot animate smoothly on hit because the UI doesn't know *which* entity changed — it only sees the new snapshot. |
+| **Stale on construction** | An entity spawned mid-frame appears next frame, not on the frame it was added. Low-impact for gameplay but visible for buildings. |
+| **Snapshot built after events** | `publishEvents()` runs before `rebuild()` (GamePresenter.cpp:43-47), so the snapshot seen by `WorldUiRenderer` is always one frame behind the latest gameplay state. |
+
+#### What polling does NOT degrade
+
+- **Health bar correctness is fine**: the bar reflects current HP accurately
+  (one frame behind is imperceptible at 60 FPS).
+- **Tool palette / building menu**: these are user-triggered, so polling
+  their state is essentially free — they only change on click.
+- **Building placement ghost**: also user-driven, polling is acceptable.
+
+#### Migration path (not yet implemented)
+
+WorldUiRenderer still needs polling today because the per-entity UI state
+is a composite of multiple components (health + selection + building +
+resourceSource). Splitting this into per-event subscriptions would require:
+
+1. **SelectionChangedEvent** — notify when entity selection changes, so the
+   tool palette and building menu can toggle without re-scanning all entities.
+2. **EntitySpawnedEvent / EntityDespawnedEvent** — notify when an entity is
+   created or removed, so the WorldUiViewModel vector can be updated
+   incrementally instead of rebuilt from scratch.
+3. **HealthChangedEvent** — notify on HP changes so health bars can animate
+   (e.g. flash on damage). Currently this is handled by `TargetDamageFeedback`
+   on the render side but not on the UI side.
+
+For now, WorldUiRenderer retains snapshot polling. The resource HUD has
+already migrated to event-driven (B1.1). Other UI elements will follow
+when the events above are added.
+
 ### ScreenUi draws
 
 - Resource HUD (wood/meat/gold text)
@@ -597,14 +691,16 @@ Simulation systems -> GameplayEventBuffer
      -> AttackerFeedback       (read-model, shake only)
      -> TargetDamageFeedback   (read-model, tint + shake)
      -> ParticleEffectSystem   (read-model, death effects)
+     -> GameApplication        (event-driven: ResourceDepositedEvent -> HUD)
      -> (future: audio, screen FX)
 
   -> DefeatedSystem            (gameplay consumer, removes entities)
 
   -> WorldSnapshotBuilder      (immutable render data)
      -> WorldRenderer          (sprites + effects)
-     -> WorldUiRenderer        (health bars, tools, menus)
+     -> WorldUiRenderer        (health bars, tools, menus — snapshot polling)
      -> ScreenUi               (resource HUD, cursor)
 
-  -> ResourceStockpile         (polled by GamePresenter -> Application -> ScreenUi)
+  -> ResourceStockpile         (authoritative; read via resourceStockpileDirect()
+                                 by event handlers, never polled per-frame)
 ```

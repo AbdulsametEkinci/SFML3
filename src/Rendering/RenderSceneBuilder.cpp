@@ -6,6 +6,7 @@
 #include "ShorelineFoamBuilder.hpp"
 #include "../UI/EntityUiProfile.hpp"
 #include "../UI/HealthBarChild.hpp"
+#include "../UI/TextChild.hpp"
 #include "../UI/ToolPaletteChild.hpp"
 #include "../UI/BuildingMenuChild.hpp"
 #include "../UI/ToolSlotControl.hpp"
@@ -177,6 +178,11 @@ Rendering::EntityVisual buildEntityVisual(
     {
         visual.uiChildren.push_back(
             std::make_unique<UI::HealthBarChild>(bar));
+    }
+    for (const UI::WorldTextElementProfile& text : profile.textElements)
+    {
+        visual.uiChildren.push_back(
+            std::make_unique<UI::TextChild>(text));
     }
     if (profile.pawnToolPalette)
     {

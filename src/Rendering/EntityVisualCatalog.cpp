@@ -2,9 +2,14 @@
 
 namespace
 {
-constexpr int warriorRunTilesetUid = 110002;
-constexpr int warriorAttackTilesetUid = 110003;
-constexpr int warriorAttack2TilesetUid = 110020;
+constexpr int heroIdleTilesetUid = 110021;
+constexpr int heroRunTilesetUid = 110022;
+constexpr int heroAttackTilesetUid = 110023;
+constexpr int heroAttack2TilesetUid = 110024;
+constexpr int warriorIdleTilesetUid = 110025;
+constexpr int warriorRunTilesetUid = 110026;
+constexpr int warriorAttackTilesetUid = 110027;
+constexpr int warriorAttack2TilesetUid = 110028;
 constexpr int lancerRunTilesetUid = 110004;
 constexpr int lancerDownAttackTilesetUid = 110005;
 constexpr int lancerDownRightAttackTilesetUid = 110006;
@@ -28,19 +33,44 @@ constexpr int gold4TilesetUid = 120104;
 constexpr int gold5TilesetUid = 120105;
 constexpr int gold6TilesetUid = 120106;
 
+const Rendering::AlternateAnimationAsset heroIdle{
+    heroIdleTilesetUid,
+    "Hero_Blue_Idle",
+    Rendering::AsepriteAnimationId::HeroIdle,
+};
+const Rendering::AlternateAnimationAsset heroRun{
+    heroRunTilesetUid,
+    "Hero_Blue_Run",
+    Rendering::AsepriteAnimationId::HeroRun,
+};
+const Rendering::AlternateAnimationAsset heroAttack{
+    heroAttackTilesetUid,
+    "Hero_Blue_Attack1",
+    Rendering::AsepriteAnimationId::HeroAttack1,
+};
+const Rendering::AlternateAnimationAsset heroAttack2{
+    heroAttack2TilesetUid,
+    "Hero_Blue_Attack2",
+    Rendering::AsepriteAnimationId::HeroAttack2,
+};
+const Rendering::AlternateAnimationAsset warriorIdle{
+    warriorIdleTilesetUid,
+    "Warrior_Red_Idle",
+    Rendering::AsepriteAnimationId::WarriorIdle,
+};
 const Rendering::AlternateAnimationAsset warriorRun{
     warriorRunTilesetUid,
-    "Warrior_Run",
+    "Warrior_Red_Run",
     Rendering::AsepriteAnimationId::WarriorRun,
 };
 const Rendering::AlternateAnimationAsset warriorAttack{
     warriorAttackTilesetUid,
-    "Warrior_Attack1",
+    "Warrior_Red_Attack1",
     Rendering::AsepriteAnimationId::WarriorAttack1,
 };
 const Rendering::AlternateAnimationAsset warriorAttack2{
     warriorAttack2TilesetUid,
-    "Warrior_Attack2",
+    "Warrior_Red_Attack2",
     Rendering::AsepriteAnimationId::WarriorAttack2,
 };
 const Rendering::AlternateAnimationAsset lancerRun{
@@ -156,16 +186,22 @@ const Rendering::AlternateAnimationAsset gold6Idle{
 
 const Rendering::EntityAnimationDefinition staticAnimation{};
 const Rendering::EntityAnimationDefinition heroAnimation{
-    Rendering::AsepriteAnimationId::WarriorIdle,
-    &warriorRun,
-    &warriorAttack,
-    &warriorAttack2,
+    Rendering::AsepriteAnimationId::HeroIdle,
+    &heroRun,
+    &heroAttack,
+    &heroAttack2,
+    {},
+    {},
+    &heroIdle,
 };
 const Rendering::EntityAnimationDefinition warriorAnimation{
     Rendering::AsepriteAnimationId::WarriorIdle,
     &warriorRun,
     &warriorAttack,
     &warriorAttack2,
+    {},
+    {},
+    &warriorIdle,
 };
 const Rendering::EntityAnimationDefinition lancerAnimation{
     Rendering::AsepriteAnimationId::LancerIdle,

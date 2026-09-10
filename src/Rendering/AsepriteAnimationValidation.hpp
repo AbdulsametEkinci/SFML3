@@ -10,6 +10,10 @@ namespace Rendering
 enum class AsepriteAnimationId
 {
     None,
+    HeroIdle,
+    HeroRun,
+    HeroAttack1,
+    HeroAttack2,
     WarriorIdle,
     WarriorRun,
     WarriorAttack1,

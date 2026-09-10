@@ -43,6 +43,9 @@ constexpr std::array<EntityKind, 25> entityKinds{
 // directly into this table, so adding a new authored kind is a data row, not a
 // switch case.
 constexpr float defaultUnitHealth = 100.0f;
+// The playable Hero keeps its 1500 HP even though Warriors/Lancers share the
+// default unit profile.
+constexpr float heroHealth = 15000.0f;
 
 struct RuntimeArchetypePatch
 {
@@ -58,7 +61,7 @@ const std::array<RuntimeArchetypePatch, 25> runtimeArchetypePatches{
     // Unknown
     RuntimeArchetypePatch{},
     // Hero
-    RuntimeArchetypePatch{HealthComponentDefinition{defaultUnitHealth}},
+    RuntimeArchetypePatch{HealthComponentDefinition{heroHealth}},
     // Warrior (combat unit, same hittable profile as Lancer)
     RuntimeArchetypePatch{HealthComponentDefinition{defaultUnitHealth}},
     // Lancer

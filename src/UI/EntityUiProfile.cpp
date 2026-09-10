@@ -16,6 +16,18 @@ const UI::EntityUiProfile heroWorldUi{
             138.0f,
         },
     },
+    std::nullopt,
+    std::nullopt,
+    std::nullopt,
+    {
+        {
+            "Berken Arin",
+            {{{0.0f, -142.0f}, {0.5f, 0.5f}, 1.0f},
+             {120.0f, 24.0f}},
+            {18, sf::Color::White, sf::Color::Black, 2.0f},
+            {2.0f, 1.0f},
+        },
+    },
 };
 
 UI::EntityUiProfile treeWorldUi(float anchorY)

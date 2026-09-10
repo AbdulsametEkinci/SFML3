@@ -5,7 +5,7 @@
 #include "Collider.hpp"
 #include "EntityKind.hpp"
 
-#include <optional>
+#include <vector>
 
 enum class AttackAreaShape
 {
@@ -30,7 +30,8 @@ enum class AttackEffectKind
 
 struct AttackTargetProfile
 {
-    std::optional<EntityKind> entityKind;
+    // Kinds this attacker may hit. Empty = any combat target.
+    std::vector<EntityKind> entityKinds;
 };
 
 struct AttackEffectProfile

@@ -33,6 +33,8 @@ int GameApplication::run()
         return 1;
     }
 
+    sf::Clock fpsClock;
+    unsigned int renderedFrames = 0;
     while (m_window.isOpen())
     {
         processEvents();
@@ -44,6 +46,18 @@ int GameApplication::run()
         const float dt = std::min(m_clock.restart().asSeconds(), 0.05f);
         update(dt);
         render();
+
+        ++renderedFrames;
+        const float sampleSeconds = fpsClock.getElapsedTime().asSeconds();
+        if (sampleSeconds >= 1.0f)
+        {
+            const float fps =
+                static_cast<float>(renderedFrames) / sampleSeconds;
+            std::cout << "[Performance] FPS=" << fps
+                      << " frameMs=" << 1000.0f / fps << '\n';
+            renderedFrames = 0;
+            fpsClock.restart();
+        }
     }
     return 0;
 }

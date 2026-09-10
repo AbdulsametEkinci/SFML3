@@ -11,9 +11,11 @@ const AttackProfile heroCombat{
         AreaOrientationPolicy::HorizontalTwoWay,
         180.0f,
     },
-    {},
+    // The Hero is a builder: it only strikes other combat units (Warriors)
+    // and player buildings. It never attacks its own Lancers or neutral stuff.
+    {{EntityKind::Barrack, EntityKind::House, EntityKind::Warrior}},
     {AttackEffectKind::None, 0.0f, 25.0f},
-    0.5f,
+    0.6f,
     2,
 };
 
@@ -26,8 +28,9 @@ const AttackProfile lancerCombat{
         AreaOrientationPolicy::EightWay,
         30.0f,
     },
-    {EntityKind::Hero},
+    {{EntityKind::Warrior}},
     {AttackEffectKind::Knockback, 0.24f, 20.0f},
+    0.6f,
 };
 
 const AttackProfile warriorCombat{
@@ -39,9 +42,9 @@ const AttackProfile warriorCombat{
         AreaOrientationPolicy::HorizontalTwoWay,
         180.0f,
     },
-    {EntityKind::Hero},
+    {{EntityKind::Hero}},
     {AttackEffectKind::None, 0.0f, 18.0f},
-    0.5f,
+    0.6f,
     2,
 };
 }

@@ -9,6 +9,7 @@ class LevelRenderComposer
 public:
     [[nodiscard]] RenderQueue compose(
         const RenderScene& scene,
-        const RenderPlan& plan) const;
+        const RenderPlan& plan,
+        const sf::FloatRect& visibleBounds) const;
 };
 }

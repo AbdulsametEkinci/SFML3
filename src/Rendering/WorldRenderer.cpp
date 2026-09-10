@@ -21,7 +21,13 @@ void WorldRenderer::draw(
     const Presentation::RenderSnapshot& snapshot,
     float animationTime) const
 {
-    const RenderQueue queue = RenderQueueBuilder{}.build(m_scene, snapshot);
+    const sf::View& view = target.getView();
+    const sf::FloatRect visibleBounds{
+        view.getCenter() - view.getSize() * 0.5f,
+        view.getSize(),
+    };
+    const RenderQueue queue =
+        RenderQueueBuilder{}.build(m_scene, snapshot, visibleBounds);
     const RampMaskBits rampMaskBits =
         m_rampStencilPass.prepare(target, queue);
     m_commandExecutor.draw(
@@ -30,6 +36,7 @@ void WorldRenderer::draw(
         m_scene,
         m_textures,
         rampMaskBits,
+        visibleBounds,
         animationTime);
 }
 

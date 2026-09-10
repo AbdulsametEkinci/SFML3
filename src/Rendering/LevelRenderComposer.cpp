@@ -6,6 +6,28 @@
 
 namespace
 {
+constexpr float wallCullMargin = 256.0f;
+
+bool isWallNearView(
+    const Rendering::TerrainTileVisual& tile,
+    const sf::FloatRect& visibleBounds)
+{
+    const sf::FloatRect expanded{
+        visibleBounds.position -
+            sf::Vector2f{wallCullMargin, wallCullMargin},
+        visibleBounds.size +
+            sf::Vector2f{wallCullMargin * 2.0f, wallCullMargin * 2.0f},
+    };
+    const sf::FloatRect tileBounds{
+        tile.position,
+        {
+            static_cast<float>(tile.sourceRect.size.x),
+            static_cast<float>(tile.sourceRect.size.y),
+        },
+    };
+    return expanded.findIntersection(tileBounds).has_value();
+}
+
 struct BoundaryItem
 {
     enum class Kind
@@ -99,7 +121,8 @@ namespace Rendering
 {
 RenderQueue LevelRenderComposer::compose(
     const RenderScene& scene,
-    const RenderPlan& plan) const
+    const RenderPlan& plan,
+    const sf::FloatRect& visibleBounds) const
 {
     RenderQueue result;
     result.unresolvedActors = plan.unresolvedActors;
@@ -129,15 +152,10 @@ RenderQueue LevelRenderComposer::compose(
 
     for (int level = 0; level <= maximumLevel; ++level)
     {
-        for (const TerrainTileVisual& tile : scene.tiles)
-        {
-            if (tile.level != level || (level > 0 && tile.wall))
-            {
-                continue;
-            }
-            result.commands.push_back(
-                {DrawCommandKind::TerrainTile, &tile, {}});
-        }
+        DrawCommand terrainLayer;
+        terrainLayer.kind = DrawCommandKind::TerrainLayer;
+        terrainLayer.terrainLevel = level;
+        result.commands.push_back(std::move(terrainLayer));
 
         std::vector<BoundaryItem> boundary;
         for (const PlannedEntityRenderItem& item : plan.entityItems)
@@ -160,7 +178,8 @@ RenderQueue LevelRenderComposer::compose(
 
         for (const TerrainTileVisual& tile : scene.tiles)
         {
-            if (!tile.wall || tile.level != level + 1)
+            if (!tile.wall || tile.level != level + 1 ||
+                !isWallNearView(tile, visibleBounds))
             {
                 continue;
             }

@@ -162,6 +162,7 @@
     <ClCompile Include="src\Gameplay\CollisionBodyAdapter.cpp" />
     <ClCompile Include="src\Gameplay\ActionSystem.cpp" />
     <ClCompile Include="src\Gameplay\AiIntentSystem.cpp" />
+    <ClCompile Include="src\Gameplay\WarriorChaseSystem.cpp" />
     <ClCompile Include="src\Gameplay\EntityStateSystem.cpp" />
     <ClCompile Include="src\Gameplay\ExternalMotionSystem.cpp" />
     <ClCompile Include="src\Gameplay\GameSession.cpp" />
@@ -297,6 +298,8 @@
     <ClInclude Include="src\Gameplay\BuildingSystem.hpp" />
     <ClInclude Include="src\Gameplay\ActionSystem.hpp" />
     <ClInclude Include="src\Gameplay\AiIntentSystem.hpp" />
+    <ClInclude Include="src\Gameplay\WarriorChaseSystem.hpp" />
+    <ClInclude Include="src\Gameplay\HardcodedCastleLancerCommand.hpp" />
     <ClInclude Include="src\Gameplay\EntityStateSystem.hpp" />
     <ClInclude Include="src\Gameplay\ExternalMotionSystem.hpp" />
     <ClInclude Include="src\Gameplay\ControlAssignments.hpp" />

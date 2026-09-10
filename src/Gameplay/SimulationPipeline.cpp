@@ -100,6 +100,18 @@ void SimulationPipeline::update(
     intents.reserve(intents.size() + entities.size() + 6);
     m_playerIntents.collect(frame.input, frame.controls, intents);
     m_aiIntents.collect(world, frame.controls, frame.dt, intents);
+    // Warriors drop their patrol and walk the raw line toward the Hero when
+    // the Hero comes within aggro range (simple test command, no pathfinding).
+    m_warriorChase.collect(world, frame.controls, intents);
+    // Temporary test command: recruit Lancers at the Castle with F and have
+    // them follow the Hero / attack Warriors. To be removed later.
+    m_castleLancerCommand.collect(
+        world,
+        frame.input,
+        frame.controls,
+        state.resources,
+        frame.dt,
+        intents);
 
     // This order is gameplay policy. Keep it visible here.
     SelectionSystem{}.apply(

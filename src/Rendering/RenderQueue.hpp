@@ -15,6 +15,7 @@ namespace Rendering
 {
 enum class DrawCommandKind
 {
+    TerrainLayer,
     TerrainTile,
     EntityPart
 };
@@ -44,6 +45,7 @@ struct DrawCommand
     std::vector<EntityPartCommand> entityParts;
     const RenderRampGeometry* rampMask = nullptr;
     RampMaskMode rampMaskMode = RampMaskMode::None;
+    int terrainLevel = 0;
 };
 
 struct RenderQueue
@@ -68,6 +70,7 @@ class RenderQueueBuilder
 public:
     [[nodiscard]] RenderQueue build(
         const RenderScene& scene,
-        const Presentation::RenderSnapshot& snapshot) const;
+        const Presentation::RenderSnapshot& snapshot,
+        const sf::FloatRect& visibleBounds) const;
 };
 }

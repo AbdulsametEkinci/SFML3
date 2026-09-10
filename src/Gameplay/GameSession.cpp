@@ -20,9 +20,9 @@ bool GameSession::initialize(World::GameWorld world)
     m_controls.assign(
         ControlSlot::Primary,
         entities.findFirstId(EntityKind::Hero));
-    m_controls.assign(
-        ControlSlot::DebugUnit,
-        entities.findFirstId(EntityKind::Lancer));
+    // The map Lancer is no longer player-controlled: recruiting happens at the
+    // Castle now (temporary hardcoded test command), so the DebugUnit slot
+    // stays empty and the F key is free.
     if (!controlledEntity(ControlSlot::Primary))
     {
         return false;

@@ -196,8 +196,11 @@ bool isCombatTarget(
     {
         return false;
     }
-    return !attack.target.entityKind ||
-           *attack.target.entityKind == targetKind;
+    return attack.target.entityKinds.empty() ||
+           std::find(
+               attack.target.entityKinds.begin(),
+               attack.target.entityKinds.end(),
+               targetKind) != attack.target.entityKinds.end();
 }
 }
 

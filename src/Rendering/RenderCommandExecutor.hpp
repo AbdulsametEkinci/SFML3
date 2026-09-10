@@ -5,7 +5,6 @@
 #include <SFML/Graphics/Vertex.hpp>
 #include <SFML/Graphics/VertexBuffer.hpp>
 
-#include <map>
 #include <vector>
 
 namespace Rendering
@@ -23,12 +22,15 @@ public:
         const RenderScene& scene,
         const WorldTextureStore& textures,
         const RampMaskBits& rampMaskBits,
+        const sf::FloatRect& visibleBounds,
         float animationTime) const;
 
 private:
     struct TerrainBatch
     {
+        int level = 0;
         int tilesetUid = -1;
+        sf::FloatRect worldBounds;
         std::vector<const TerrainTileVisual*> tiles;
         std::vector<sf::Vertex> vertices;
         std::vector<sf::IntRect> sampledSourceRects;
@@ -44,10 +46,6 @@ private:
         TerrainBatch& batch,
         std::size_t tileIndex,
         const sf::IntRect& sourceRect);
-    [[nodiscard]] static bool queueMatchesTerrainBatch(
-        const RenderQueue& queue,
-        std::size_t commandIndex,
-        const TerrainBatch& batch);
     void drawTerrainBatch(
         sf::RenderTarget& target,
         TerrainBatch& batch,
@@ -55,7 +53,5 @@ private:
         float animationTime) const;
 
     mutable std::vector<TerrainBatch> m_terrainBatches;
-    std::map<const TerrainTileVisual*, std::size_t>
-        m_terrainBatchStarts;
 };
 }
