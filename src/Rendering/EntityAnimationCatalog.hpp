@@ -28,6 +28,12 @@ struct PawnJobAnimationSetAsset
     const AlternateAnimationAsset* interacting = nullptr;
 };
 
+struct PawnCargoAnimationAsset
+{
+    ResourceKind resource = ResourceKind::Wood;
+    const AlternateAnimationAsset* moving = nullptr;
+};
+
 struct EntityAnimationDefinition
 {
     AsepriteAnimationId idleAnimation = AsepriteAnimationId::None;
@@ -36,6 +42,7 @@ struct EntityAnimationDefinition
     const AlternateAnimationAsset* attackingSecondary = nullptr;
     std::vector<DirectionalAnimationAsset> directionalAttacks;
     std::vector<PawnJobAnimationSetAsset> pawnJobVariants;
+    std::vector<PawnCargoAnimationAsset> pawnCargoVariants;
     const AlternateAnimationAsset* idleAsset = nullptr;
 };
 

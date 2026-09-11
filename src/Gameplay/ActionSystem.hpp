@@ -28,14 +28,11 @@ public:
         const IntentBuffer& intents,
         GameplayEventBuffer& outEvents);
 
-    // Emits AttackImpactEvent for attacks whose blow connected mid-swing
-    // (visual feedback only, no damage).
+    // Resolves damage, knockback and feedback once at the impact marker.
     void resolveAttackImpacts(GameplayEventBuffer& outEvents);
 
-    // Applies the effects of attacks whose animation finished this frame
-    // (the "AnimationFinished" -> combat step). Returns nothing; effects are
-    // written into outEvents by the resolver.
-    void resolveFinishedAttacks(GameplayEventBuffer& outEvents);
+    // Consumes action completion notifications without applying another hit.
+    void finishAttacks();
 
 private:
     void apply(const LevelOverrideIntent& intent) const;

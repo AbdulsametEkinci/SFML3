@@ -9,31 +9,31 @@ const MainMenuProfile& mainMenuProfile()
     static const MainMenuProfile profile{
         {
             SkinId::SpecialPaper,
-            {{640.0f, 352.0f}, {0.5f, 0.5f}, 1.0f},
+            {{960.0f, 532.0f}, {0.5f, 0.5f}, 1.0f},
             18,
             9,
         },
         {
             SkinId::BigRibbonBlue,
-            {{640.0f, 192.0f}, {0.5f, 0.5f}, 1.0f},
+            {{960.0f, 372.0f}, {0.5f, 0.5f}, 1.0f},
             6,
         },
         {
             HorizontalThreeSliceWidget{
                 SkinId::SwordBlue,
-                {{640.0f, 384.0f}, {0.5f, 0.5f}, 1.0f},
+                {{960.0f, 564.0f}, {0.5f, 0.5f}, 1.0f},
                 2,
             },
             HorizontalThreeSliceWidget{
                 SkinId::SwordRed,
-                {{640.0f, 512.0f}, {0.5f, 0.5f}, 1.0f},
+                {{960.0f, 692.0f}, {0.5f, 0.5f}, 1.0f},
                 2,
             },
         },
         {
             "Ceng Master 3000",
             {
-                {{640.0f, 192.0f}, {0.5f, 0.5f}, 1.0f},
+                {{960.0f, 372.0f}, {0.5f, 0.5f}, 1.0f},
                 {256.0f, 64.0f},
             },
             {
@@ -47,7 +47,7 @@ const MainMenuProfile& mainMenuProfile()
         {
             "Play",
             {
-                {{656.0f, 384.0f}, {0.5f, 0.5f}, 1.0f},
+                {{976.0f, 564.0f}, {0.5f, 0.5f}, 1.0f},
                 {128.0f, 64.0f},
             },
             {
@@ -59,19 +59,19 @@ const MainMenuProfile& mainMenuProfile()
             {8.0f, 6.0f},
         },
         {
-            {{656.0f, 384.0f}, {0.5f, 0.5f}, 1.0f},
+            {{976.0f, 564.0f}, {0.5f, 0.5f}, 1.0f},
             {128.0f, 64.0f},
         },
         {
             SkinId::BannerSlot,
             SkinId::Icon09,
-            {{1184.0f, 96.0f}, {0.5f, 0.5f}, 1.0f},
+            {{1824.0f, 96.0f}, {0.5f, 0.5f}, 1.0f},
             true,
         },
         {
             SkinId::BannerSlot,
             SkinId::Icon12,
-            {{1184.0f, 160.0f}, {0.5f, 0.5f}, 1.0f},
+            {{1824.0f, 160.0f}, {0.5f, 0.5f}, 1.0f},
             false,
         },
     };

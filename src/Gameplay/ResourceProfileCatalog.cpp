@@ -91,80 +91,8 @@ int ResourceWorkStrategy::advanceInteraction(
     float dt) const
 {
     worker.isMoving = false;
-    if (interactionDuration <= 0.0f)
-    {
-        worker.subPhase = WorkerSubPhase::Idle;
-        worker.workElapsed = 0.0f;
-        worker.impactTriggered = false;
-        return 0;
-    }
-
-    if (worker.subPhase != WorkerSubPhase::Interacting &&
-        worker.subPhase != WorkerSubPhase::Recovering)
-    {
-        worker.subPhase = WorkerSubPhase::Interacting;
-        worker.workElapsed = 0.0f;
-        worker.impactTriggered = false;
-    }
-
-    float remaining = std::max(dt, 0.0f);
-    int impacts = 0;
-    constexpr float epsilon = 0.00001f;
-    while (remaining > epsilon)
-    {
-        if (worker.subPhase == WorkerSubPhase::Recovering)
-        {
-            if (recoveryDuration <= 0.0f)
-            {
-                worker.subPhase = WorkerSubPhase::Interacting;
-                worker.workElapsed = 0.0f;
-                worker.impactTriggered = false;
-                continue;
-            }
-
-            const float phaseRemaining = std::max(
-                recoveryDuration - worker.workElapsed,
-                0.0f);
-            const float step = std::min(remaining, phaseRemaining);
-            worker.workElapsed += step;
-            remaining -= step;
-            if (worker.workElapsed + epsilon >= recoveryDuration)
-            {
-                worker.subPhase = WorkerSubPhase::Interacting;
-                worker.workElapsed = 0.0f;
-                worker.impactTriggered = false;
-            }
-            continue;
-        }
-
-        const float phaseRemaining = std::max(
-            interactionDuration - worker.workElapsed,
-            0.0f);
-        const float step = std::min(remaining, phaseRemaining);
-        worker.workElapsed += step;
-        remaining -= step;
-
-        const float clampedImpactTime = std::clamp(
-            impactTime,
-            0.0f,
-            interactionDuration);
-        if (!worker.impactTriggered &&
-            worker.workElapsed + epsilon >= clampedImpactTime)
-        {
-            worker.impactTriggered = true;
-            ++impacts;
-        }
-
-        if (worker.workElapsed + epsilon >= interactionDuration)
-        {
-            worker.subPhase = recoveryDuration > 0.0f
-                               ? WorkerSubPhase::Recovering
-                               : WorkerSubPhase::Interacting;
-            worker.workElapsed = 0.0f;
-            worker.impactTriggered = false;
-        }
-    }
-    return impacts;
+    return worker.cycle.advance(
+        {interactionDuration, impactTime, recoveryDuration}, dt) ? 1 : 0;
 }
 
 const ResourceSourceProfile* resourceSourceProfile(EntityKind kind)

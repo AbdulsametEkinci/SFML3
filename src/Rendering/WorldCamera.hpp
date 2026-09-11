@@ -8,7 +8,7 @@ namespace Rendering
 {
 struct WorldCameraSettings
 {
-    sf::Vector2f logicalSize{1280.0f, 720.0f};
+    sf::Vector2f logicalSize{1920.0f, 1080.0f};
     float followSharpness = 10.0f;
     bool snapToPixels = true;
 };

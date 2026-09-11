@@ -45,11 +45,10 @@ WorldSnapshot WorldSnapshotBuilder::build(
             continue;
         }
 
-        float opacity = 1.0f;
-        if (building && !building->isConstructed())
-        {
-            opacity = building->previewOpacity();
-        }
+        const std::optional<float> constructionProgress =
+            building && !building->isConstructed()
+                ? std::optional<float>{building->constructionProgress()}
+                : std::nullopt;
 
         const ResourceSourceComponent* resourceSource =
             components.getResourceSource(id);
@@ -88,12 +87,18 @@ WorldSnapshot WorldSnapshotBuilder::build(
                         ? std::optional<PawnJob>{
                               components.getPawn(id)->job}
                         : std::nullopt,
-                    components.getWorker(id)
-                        ? std::optional<WorkerSubPhase>{
-                              components.getWorker(id)->subPhase}
+                    components.getOrder(id) &&
+                            components.getOrder(id)
+                                ->get<DeliverInventoryOrder>() &&
+                            components.getWorkerInventory(id)
+                        ? components.getWorkerInventory(id)->kind()
                         : std::nullopt,
                     components.getWorker(id)
-                        ? components.getWorker(id)->workElapsed
+                        ? std::optional<WorkerSubPhase>{
+                              components.getWorker(id)->cycle.phase()}
+                        : std::nullopt,
+                    components.getWorker(id)
+                        ? components.getWorker(id)->cycle.elapsed()
                         : 0.0f,
                     action->attackVariant(),
                 },
@@ -101,7 +106,9 @@ WorldSnapshot WorldSnapshotBuilder::build(
                     ? std::optional<ResourceSourceState>{
                           components.getResourceSource(id)->state()}
                     : std::nullopt,
-                opacity,
+                1.0f,
+                constructionProgress,
+                building ? building->previewOpacity() : 0.3f,
                 sf::Color::White,
                 Presentation::VisualTransform{},
                 normalizedHealth,
@@ -120,6 +127,11 @@ WorldSnapshot WorldSnapshotBuilder::build(
                                      ? std::optional<InteractionArea>{
                                            *components.getInteraction(id)}
                                      : std::nullopt;
+        debugState.interactRange = components.getInteractRange(id)
+                                       ? std::optional<EllipseCollider>{
+                                             components.getInteractRange(id)
+                                                 ->area}
+                                       : std::nullopt;
         debugState.attackRange = components.getAttackRange(id)
                                      ? std::optional<InteractionArea>{
                                            *components.getAttackRange(id)}

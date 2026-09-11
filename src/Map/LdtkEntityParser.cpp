@@ -178,6 +178,7 @@ void readEntityPrefabGeometries(
     const std::map<int, TilesetTagInfo>& collisionTilesets,
     const std::map<int, TilesetTagInfo>& interactionTilesets,
     const std::map<int, TilesetTagInfo>& attackRangeTilesets,
+    const std::map<int, TilesetTagInfo>& attackableTilesets,
     MapRuntime& outMap)
 {
     for (const SimpleJson::Value& definition :
@@ -201,6 +202,9 @@ void readEntityPrefabGeometries(
         geometry.attackRangeCells = readEntityDefinitionAreaCells(
             definition,
             attackRangeTilesets);
+        geometry.attackableCells = readEntityDefinitionAreaCells(
+            definition,
+            attackableTilesets);
         outMap.entityPrefabGeometries.push_back(std::move(geometry));
     }
 }
@@ -242,6 +246,28 @@ std::vector<sf::Vector2f> readEntityPointField(
         break;
     }
     return result;
+}
+
+std::optional<std::string> readEntityStringField(
+    const SimpleJson::Value& entity,
+    const std::string& identifier)
+{
+    for (const SimpleJson::Value& field :
+         entity.get("fieldInstances").asArray())
+    {
+        if (field.get("__identifier").asStringOr("") != identifier)
+        {
+            continue;
+        }
+
+        const SimpleJson::Value& value = field.get("__value");
+        if (!value.isString() || value.asString().empty())
+        {
+            return std::nullopt;
+        }
+        return value.asString();
+    }
+    return std::nullopt;
 }
 
 sf::Vector2f readEntityPosition(const SimpleJson::Value& entity)
@@ -325,6 +351,7 @@ bool parseEntitySpawns(
     const std::map<int, TilesetTagInfo>& collisionTilesets,
     const std::map<int, TilesetTagInfo>& interactionTilesets,
     const std::map<int, TilesetTagInfo>& attackRangeTilesets,
+    const std::map<int, TilesetTagInfo>& attackableTilesets,
     std::vector<AuthoredEntityDto>& outEntities,
     std::vector<AuthoredRampDto>& outRamps)
 {
@@ -393,11 +420,14 @@ bool parseEntitySpawns(
                 readEntityAreaCells(entity, interactionTilesets);
             spawn.attackRangeCells =
                 readEntityAreaCells(entity, attackRangeTilesets);
+            spawn.attackableCells =
+                readEntityAreaCells(entity, attackableTilesets);
             spawn.movementPoints = readEntityPointField(
                 entity,
                 "Point",
                 entityGridSize,
                 layerOrigin);
+            spawn.speech = readEntityStringField(entity, "Speech");
             if (isRampKind(kind))
             {
                 outRamps.push_back(
@@ -437,7 +467,9 @@ bool parseEntitySpawns(
                   << ") collisionCells=" << spawn.collisionCells.size()
                   << " interactionCells=" << spawn.interactionCells.size()
                   << " attackRangeCells=" << spawn.attackRangeCells.size()
+                  << " attackableCells=" << spawn.attackableCells.size()
                   << " movementPoints=" << spawn.movementPoints.size()
+                  << " speech=" << (spawn.speech ? "yes" : "no")
                   << "\n";
     }
     return true;
@@ -456,11 +488,14 @@ bool LdtkEntityParser::parse(
         readTaggedTilesets(root, "Interaction_Range");
     const std::map<int, TilesetTagInfo> attackRangeTilesets =
         readTaggedTilesets(root, "Attack_Range");
+    const std::map<int, TilesetTagInfo> attackableTilesets =
+        readTaggedTilesets(root, "Attackable_Range");
     readEntityPrefabGeometries(
         root,
         collisionTilesets,
         interactionTilesets,
         attackRangeTilesets,
+        attackableTilesets,
         outMap);
 
     return parseEntitySpawns(
@@ -468,6 +503,7 @@ bool LdtkEntityParser::parse(
         collisionTilesets,
         interactionTilesets,
         attackRangeTilesets,
+        attackableTilesets,
         outEntities,
         outRamps);
 }

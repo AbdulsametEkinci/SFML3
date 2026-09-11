@@ -7,6 +7,7 @@
 #include <SFML/System/Vector2.hpp>
 
 #include <cstddef>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -74,7 +75,9 @@ struct EntitySpawn
     std::vector<EntityAreaCell> collisionCells;
     std::vector<EntityAreaCell> interactionCells;
     std::vector<EntityAreaCell> attackRangeCells;
+    std::vector<EntityAreaCell> attackableCells;
     std::vector<sf::Vector2f> movementPoints;
+    std::optional<std::string> speech;
 };
 
 // LDtk entity definitions act as prefab-authoring data. Their tagged tiles
@@ -85,6 +88,7 @@ struct EntityPrefabGeometry
     std::vector<EntityAreaCell> collisionCells;
     std::vector<EntityAreaCell> interactionCells;
     std::vector<EntityAreaCell> attackRangeCells;
+    std::vector<EntityAreaCell> attackableCells;
 };
 
 struct MapRuntime

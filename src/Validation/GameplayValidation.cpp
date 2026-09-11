@@ -1,7 +1,15 @@
-#include "GameplayValidation.hpp"
+﻿#include "GameplayValidation.hpp"
 
 #include "../Gameplay/ResourceAssignmentState.hpp"
 #include "../Gameplay/ResourceProfileCatalog.hpp"
+#include "../Gameplay/PawnJobSystem.hpp"
+#include "../Gameplay/WorkerOrderState.hpp"
+#include "../Gameplay/PawnWorkPolicy.hpp"
+#include "../Gameplay/GameplayIntent.hpp"
+#include "../Entity/WorkerInventoryComponent.hpp"
+#include "../Entity/ResourceKind.hpp"
+#include "../Navigation/NavigationSystem.hpp"
+#include "../Navigation/NavigationGrid.hpp"
 #include "../Navigation/AStarPathfinder.hpp"
 #include "../Rendering/RenderSceneBuilder.hpp"
 
@@ -169,31 +177,32 @@ bool validateBoundedUnreachableSearch()
 bool validateResourceAssignmentState()
 {
     Gameplay::ResourceAssignmentState assignment;
+    Gameplay::WorkerAcquisitionQueue queue;
     const EntityId firstWorker{1};
     const EntityId secondWorker{2};
     const EntityId thirdWorker{3};
     const EntityId firstSource{10};
     const EntityId secondSource{11};
 
-    assignment.enqueue(firstWorker);
-    assignment.enqueue(secondWorker);
-    assignment.enqueue(firstWorker);
+    queue.enqueue(firstWorker);
+    queue.enqueue(secondWorker);
+    queue.enqueue(firstWorker);
     if (!require(
-            assignment.pendingAcquisitions.size() == 2,
+            queue.size() == 2,
             "resource acquisition queue accepted a duplicate worker"))
     {
         return false;
     }
 
     const std::optional<EntityId> firstPending =
-        assignment.takeNextPending();
+        queue.take();
     const std::optional<EntityId> secondPending =
-        assignment.takeNextPending();
+        queue.take();
     if (!require(
             firstPending == firstWorker && secondPending == secondWorker,
             "resource acquisition queue did not preserve fair queue order") ||
         !require(
-            !assignment.takeNextPending().has_value(),
+            !queue.take().has_value(),
             "empty resource acquisition queue returned a worker"))
     {
         return false;
@@ -258,7 +267,7 @@ bool validateResourceWorkCadence()
             earlyImpacts == 0 && impact == 1,
             "lumberjack impact cadence drifted from its authored threshold") ||
         !require(
-            worker.subPhase == WorkerSubPhase::Interacting,
+            worker.cycle.phase() == WorkerSubPhase::Interacting,
             "zero-recovery work did not begin the next interaction cycle"))
     {
         return false;
@@ -276,8 +285,135 @@ bool validateResourceWorkCadence()
                    recoveryEntry == 0,
                "butcher interaction emitted duplicate impacts") &&
            require(
-               worker.subPhase == WorkerSubPhase::Recovering,
+               worker.cycle.phase() == WorkerSubPhase::Recovering,
                "butcher interaction did not enter recovery");
+}
+
+bool validateWorkerInventory()
+{
+    WorkerInventoryComponent inventory;
+    if (!require(
+            inventory.collect(ResourceKind::Wood, 10) == 10 &&
+                inventory.kind() == ResourceKind::Wood &&
+                inventory.amount() == 10,
+            "worker inventory did not adopt its first collected resource"))
+    {
+        return false;
+    }
+
+    // This models any number of job/route changes: without a successful
+    // collect call, cargo remains untouched.
+    if (!require(
+            inventory.kind() == ResourceKind::Wood &&
+                inventory.amount() == 10,
+            "worker inventory changed outside a collection boundary"))
+    {
+        return false;
+    }
+
+    if (!require(
+            inventory.collect(ResourceKind::Meat, 10) == 10 &&
+                inventory.kind() == ResourceKind::Meat &&
+                inventory.amount() == 10,
+            "first different-resource collection did not replace cargo"))
+    {
+        return false;
+    }
+
+    inventory.collect(ResourceKind::Meat, 20);
+    const int rejectedOverflow =
+        inventory.collect(ResourceKind::Meat, 10);
+    if (!require(
+            inventory.full() && inventory.amount() == 30 &&
+                rejectedOverflow == 0,
+            "worker inventory capacity invariant failed"))
+    {
+        return false;
+    }
+
+    if (!require(
+            inventory.collect(ResourceKind::Wood, 10) == 10 &&
+                inventory.kind() == ResourceKind::Wood &&
+                inventory.amount() == 10,
+            "different collection did not replace a full load"))
+    {
+        return false;
+    }
+
+    inventory.clear();
+    return require(
+        inventory.empty() && !inventory.kind(),
+        "worker inventory did not clear after delivery");
+}
+
+bool validateFullInventoryJobInterruption()
+{
+    EntityRegistry entities;
+    ComponentRegistry components;
+    const EntityId worker = entities.add(EntityKind::Pawn);
+    const EntityId castle = entities.add(EntityKind::Castle);
+    Gameplay::ResourceAssignmentState assignments;
+    Gameplay::WorkerAcquisitionQueue acquisitions;
+    Navigation::NavigationSurfaceCache surfaces;
+    Navigation::System navigation{surfaces};
+    Navigation::System qualification{surfaces};
+    Gameplay::WorkerOrderTransitions transitions{
+        components, assignments, navigation, qualification, acquisitions};
+    components.setPawn(worker, PawnComponent{PawnJob::Lumberjack});
+    components.setWorker(worker, WorkerComponent{});
+    WorkerInventoryComponent inventory;
+    inventory.collect(ResourceKind::Wood, 30);
+    components.setWorkerInventory(worker, inventory);
+    OrderComponent orders;
+    orders.replace(DeliverInventoryOrder{castle});
+    components.setOrder(worker, orders);
+
+    SelectionState selection;
+    selection.selectedEntity = worker;
+    Gameplay::IntentBuffer intents{
+        Gameplay::AssignPawnJobIntent{worker, PawnJob::Butcher},
+    };
+    Gameplay::PawnJobSystem{}.apply(
+        intents,
+        entities,
+        components,
+        selection, transitions);
+
+    const bool interruptedForButcher =
+        components.getPawn(worker)->job == PawnJob::Butcher &&
+        components.getOrder(worker)->empty() &&
+        !Gameplay::PawnWorkPolicy::shouldDeliver(
+            components.getPawn(worker)->job,
+            *components.getWorkerInventory(worker)) &&
+        components.getWorkerInventory(worker)->kind() ==
+            ResourceKind::Wood &&
+        components.getWorkerInventory(worker)->amount() == 30;
+    intents = {
+        Gameplay::AssignPawnJobIntent{worker, PawnJob::Lumberjack},
+    };
+    Gameplay::PawnJobSystem{}.apply(
+        intents,
+        entities,
+        components,
+        selection, transitions);
+
+    return require(
+               interruptedForButcher,
+               "Butcher did not interrupt delivery while preserving cargo") &&
+           require(
+               components.getPawn(worker)->job == PawnJob::Lumberjack,
+               "second job interruption did not select Lumberjack") &&
+           require(
+               components.getOrder(worker)->empty() &&
+                   Gameplay::PawnWorkPolicy::shouldDeliver(
+                       components.getPawn(worker)->job,
+                       *components.getWorkerInventory(worker)),
+               "matching cargo job did not restore delivery eligibility") &&
+           require(
+               components.getWorkerInventory(worker)->kind() ==
+                       ResourceKind::Wood &&
+                   components.getWorkerInventory(worker)->amount() == 30,
+               "job interruptions mutated cargo before collection");
 }
 
 bool validateRenderSceneWithoutAuthoredInstances()
@@ -318,10 +454,14 @@ bool validateGameplayCore()
     const bool boundedFailure = validateBoundedUnreachableSearch();
     const bool resourceAssignments = validateResourceAssignmentState();
     const bool resourceCadence = validateResourceWorkCadence();
+    const bool workerInventory = validateWorkerInventory();
+    const bool fullInventoryJobInterruption =
+        validateFullInventoryJobInterruption();
     const bool emptyAuthoredScene =
         validateRenderSceneWithoutAuthoredInstances();
     if (!budgetedPath || !boundedFailure || !resourceAssignments ||
-        !resourceCadence || !emptyAuthoredScene)
+        !resourceCadence || !workerInventory ||
+        !fullInventoryJobInterruption || !emptyAuthoredScene)
     {
         return false;
     }
@@ -331,4 +471,4 @@ bool validateGameplayCore()
         "checks passed.\n";
     return true;
 }
-}
+} // namespace Validation

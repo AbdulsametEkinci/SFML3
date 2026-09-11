@@ -31,9 +31,9 @@ void PlayerIntentSystem::collect(
                     directionIntent(input.primaryMovement),
                 });
         }
-        if (input.buildPressed)
+        if (input.primaryInteractPressed)
         {
-            outIntents.emplace_back(BuildIntent{primary});
+            outIntents.emplace_back(InteractIntent{primary});
         }
         if (input.primaryLevelOverride)
         {

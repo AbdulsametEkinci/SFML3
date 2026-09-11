@@ -7,6 +7,7 @@
 
 namespace Gameplay
 {
+class WorkerOrderTransitions;
 class PawnJobSystem
 {
 public:
@@ -14,6 +15,7 @@ public:
         const IntentBuffer& intents,
         EntityRegistry& entities,
         ComponentRegistry& components,
-        SelectionState& selection) const;
+        SelectionState& selection,
+        const WorkerOrderTransitions& transitions) const;
 };
 }

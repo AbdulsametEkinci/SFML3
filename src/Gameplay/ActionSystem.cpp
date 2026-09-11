@@ -68,12 +68,11 @@ void ActionSystem::resolveAttackImpacts(
         {
             continue;
         }
-        m_attackResolver.resolve(id, outEvents, /*applyDamage=*/false);
+        m_attackResolver.resolve(id, outEvents);
     }
 }
 
-void ActionSystem::resolveFinishedAttacks(
-    GameplayEventBuffer& outEvents)
+void ActionSystem::finishAttacks()
 {
     for (const EntityId& id : m_entities.ids())
     {
@@ -82,7 +81,7 @@ void ActionSystem::resolveFinishedAttacks(
         {
             continue;
         }
-        m_attackResolver.resolve(id, outEvents, /*applyDamage=*/true);
+        // ActionComponent has ended the action. Its impact already resolved.
     }
 }
 
@@ -174,9 +173,8 @@ void ActionSystem::apply(
     {
         motion->velocity = {};
     }
-    // Damage is NOT applied here. The attack plays its animation first and
-    // a combat system resolves it on impact (feedback) and when the
-    // animation finishes (authoritative damage).
+    // The impact marker resolves feedback and damage together. The action
+    // remains active until its duration ends, even if its victim dies here.
 }
 
 }

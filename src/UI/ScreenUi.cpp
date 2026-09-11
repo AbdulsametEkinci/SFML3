@@ -3,6 +3,7 @@
 #include <SFML/Window/Mouse.hpp>
 
 #include <iostream>
+#include <utility>
 
 namespace UI
 {
@@ -39,6 +40,10 @@ bool ScreenUi::initialize(sf::RenderWindow& window)
     {
         return false;
     }
+    if (!m_speechBanner.initialize(m_assets))
+    {
+        return false;
+    }
 
     window.setMouseCursorVisible(false);
     m_initialized = true;
@@ -50,6 +55,10 @@ void ScreenUi::setScene(ScreenUiScene scene)
 {
     m_scene = scene;
     m_worldPointerInteractive = false;
+    if (scene != ScreenUiScene::Gameplay)
+    {
+        m_speechBanner.hide();
+    }
 }
 
 void ScreenUi::setWorldPointerInteractive(bool interactive)
@@ -60,6 +69,14 @@ void ScreenUi::setWorldPointerInteractive(bool interactive)
 void ScreenUi::setResourceModel(ResourceHudModel model)
 {
     m_resourceHud.setModel(model);
+}
+
+void ScreenUi::showSpeech(std::string text)
+{
+    if (m_scene == ScreenUiScene::Gameplay)
+    {
+        m_speechBanner.show(std::move(text));
+    }
 }
 
 ScreenUiEventResult ScreenUi::handleEvent(
@@ -83,7 +100,8 @@ ScreenUiEventResult ScreenUi::handleEvent(
             uiPosition(window, pressed->position);
         const bool consumed = m_scene == ScreenUiScene::MainMenu
                                   ? m_mainMenu.pointerPressed(point)
-                                  : m_gameplayCloseButton.pointerPressed(point);
+                                  : m_speechBanner.pointerPressed(point) ||
+                                        m_gameplayCloseButton.pointerPressed(point);
         return consumed
                    ? ScreenUiEventResult::Consumed
                    : ScreenUiEventResult::Ignored;
@@ -116,6 +134,13 @@ ScreenUiEventResult ScreenUi::handleEvent(
                        : ScreenUiEventResult::Ignored;
         }
 
+        const ButtonReleaseResult speechResult =
+            m_speechBanner.pointerReleased(point);
+        if (speechResult.consumed)
+        {
+            return ScreenUiEventResult::Consumed;
+        }
+
         const ButtonReleaseResult result =
             m_gameplayCloseButton.pointerReleased(point);
         if (result.activated)
@@ -141,6 +166,7 @@ void ScreenUi::update(const sf::RenderWindow& window)
     const sf::Vector2f viewTopLeft =
         m_view.getCenter() - m_view.getSize() * 0.5f;
     m_resourceHud.setViewTopLeft(viewTopLeft);
+    m_speechBanner.place(viewTopLeft, m_view.getSize());
     constexpr float padding = 8.0f;
     m_gameplayCloseVisual.layout.anchor = {
         viewTopLeft.x + m_view.getSize().x - padding,
@@ -166,6 +192,7 @@ void ScreenUi::update(const sf::RenderWindow& window)
     }
     else
     {
+        m_speechBanner.updatePointer(pointer);
         m_gameplayCloseButton.updatePointer(pointer);
     }
 
@@ -174,6 +201,7 @@ void ScreenUi::update(const sf::RenderWindow& window)
             ? m_mainMenu.isPointerInteractive()
             : m_gameplayCloseButton.isHovered() ||
                   m_gameplayCloseButton.isPressed() ||
+                  m_speechBanner.isPointerInteractive() ||
                   m_worldPointerInteractive;
     const SkinId cursorSkin = interactive
                                   ? SkinId::Cursor02
@@ -205,6 +233,7 @@ void ScreenUi::draw(sf::RenderTarget& target) const
     else
     {
         m_resourceHud.draw(target, m_assets);
+        m_speechBanner.draw(target, m_assets);
 
         const SpriteAssetView close =
             m_assets.sprite(m_gameplayCloseVisual.skin);
@@ -239,7 +268,7 @@ void ScreenUi::fitToWindow(sf::Vector2u windowSize)
         return;
     }
 
-    constexpr float logicalAspect = 1280.0f / 720.0f;
+    constexpr float logicalAspect = 1920.0f / 1080.0f;
     const float windowAspect =
         static_cast<float>(windowSize.x) /
         static_cast<float>(windowSize.y);

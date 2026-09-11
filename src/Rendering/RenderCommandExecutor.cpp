@@ -11,6 +11,8 @@
 #include <SFML/System/Angle.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 
 namespace
 {
@@ -267,46 +269,92 @@ void RenderCommandExecutor::draw(
             return;
         }
 
-        sf::Sprite sprite(*texture, part.sourceRect);
-        sprite.setPosition(part.position);
-        sprite.setScale(part.scale);
-        sprite.setColor(part.color);
-
-        sf::RenderStates states;
-        if (part.rotationDegrees != 0.0f)
+        const auto drawSprite =
+            [&](sf::IntRect sourceRect,
+                sf::Vector2f position,
+                sf::Color color)
         {
-            states.transform.rotate(
-                sf::degrees(part.rotationDegrees),
-                part.rotationPivot);
-        }
+            if (sourceRect.size.x <= 0 || sourceRect.size.y <= 0)
+            {
+                return;
+            }
+            sf::Sprite sprite(*texture, sourceRect);
+            sprite.setPosition(position);
+            sprite.setScale(part.scale);
+            sprite.setColor(color);
 
-        if (!rampMask || maskMode == RampMaskMode::None)
-        {
-            target.draw(sprite, states);
-            return;
-        }
-
-        const auto bit = rampMaskBits.find(rampMask);
-        if (bit == rampMaskBits.end())
-        {
-            // Preserve a single ordinary lower-plane draw when the target
-            // cannot represent another mask; suppress the upper replay.
-            if (maskMode == RampMaskMode::Outside)
+            sf::RenderStates states;
+            if (part.rotationDegrees != 0.0f)
+            {
+                states.transform.rotate(
+                    sf::degrees(part.rotationDegrees),
+                    part.rotationPivot);
+            }
+            if (!rampMask || maskMode == RampMaskMode::None)
             {
                 target.draw(sprite, states);
+                return;
             }
+
+            const auto bit = rampMaskBits.find(rampMask);
+            if (bit == rampMaskBits.end())
+            {
+                if (maskMode == RampMaskMode::Outside)
+                {
+                    target.draw(sprite, states);
+                }
+                return;
+            }
+
+            const bool inside = maskMode == RampMaskMode::Inside;
+            states.stencilMode = {
+                sf::StencilComparison::Equal,
+                sf::StencilUpdateOperation::Keep,
+                sf::StencilValue{inside ? bit->second : 0u},
+                sf::StencilValue{bit->second},
+                false,
+            };
+            target.draw(sprite, states);
+        };
+
+        if (!part.verticalReveal)
+        {
+            drawSprite(part.sourceRect, part.position, part.color);
             return;
         }
 
-        const bool inside = maskMode == RampMaskMode::Inside;
-        states.stencilMode = {
-            sf::StencilComparison::Equal,
-            sf::StencilUpdateOperation::Keep,
-            sf::StencilValue{inside ? bit->second : 0u},
-            sf::StencilValue{bit->second},
-            false,
-        };
-        target.draw(sprite, states);
+        sf::Color ghostColor = part.color;
+        ghostColor.a = static_cast<std::uint8_t>(std::lround(
+            static_cast<float>(ghostColor.a) * std::clamp(
+                part.verticalReveal->ghostOpacity,
+                0.0f,
+                1.0f)));
+        drawSprite(part.sourceRect, part.position, ghostColor);
+
+        const float progress = std::clamp(
+            part.verticalReveal->progress,
+            0.0f,
+            1.0f);
+        const int revealTop = static_cast<int>(std::lround(
+            static_cast<float>(part.verticalReveal->sourceBottom) -
+            static_cast<float>(
+                part.verticalReveal->sourceBottom -
+                part.verticalReveal->sourceTop) * progress));
+        const int partTop = part.sourceRect.position.y;
+        const int partBottom = partTop + part.sourceRect.size.y;
+        const int opaqueTop = std::max(partTop, revealTop);
+        if (opaqueTop >= partBottom)
+        {
+            return;
+        }
+
+        sf::IntRect opaqueRect = part.sourceRect;
+        opaqueRect.position.y = opaqueTop;
+        opaqueRect.size.y = partBottom - opaqueTop;
+        sf::Vector2f opaquePosition = part.position;
+        opaquePosition.y +=
+            static_cast<float>(opaqueTop - partTop) * part.scale.y;
+        drawSprite(opaqueRect, opaquePosition, part.color);
     };
 
     for (std::size_t commandIndex = 0;

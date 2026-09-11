@@ -6,6 +6,7 @@
 #include "GameplayEvent.hpp"
 #include "PlayerIntentSystem.hpp"
 #include "ResourceAssignmentState.hpp"
+#include "WorkerAcquisitionQueue.hpp"
 #include "ResourceStockpile.hpp"
 #include "SelectionState.hpp"
 #include "../Input/InputSnapshot.hpp"
@@ -48,6 +49,7 @@ public:
         SimulationSessionState state);
 
 private:
+    WorkerAcquisitionQueue m_workerAcquisitions;
     PlayerIntentSystem m_playerIntents;
     AiIntentSystem m_aiIntents;
     Navigation::NavigationSurfaceCache m_navigationSurfaces;

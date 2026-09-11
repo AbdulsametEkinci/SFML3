@@ -46,8 +46,8 @@ private:
 
     InputBindings m_bindings;
     EdgeButton m_primaryAttack;
+    EdgeButton m_primaryInteract;
     EdgeButton m_debugUnitAttack;
-    EdgeButton m_build;
     EdgeButton m_toggleDebug;
     std::array<bool, 3> m_levelOverrideDown{};
     std::optional<int> m_pendingLevelOverride;

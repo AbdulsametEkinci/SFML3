@@ -188,7 +188,7 @@ bool isCombatTarget(
     EntityKind targetKind,
     const AttackProfile& attack)
 {
-    if (!components.getHealth(target))
+    if (!components.getHealth(target) || components.getHealth(target)->depleted())
     {
         return false;
     }
@@ -242,8 +242,7 @@ AttackResolver::AttackResolver(
 
 void AttackResolver::resolve(
     EntityId attackerId,
-    Gameplay::GameplayEventBuffer& outEvents,
-    bool applyDamage)
+    Gameplay::GameplayEventBuffer& outEvents)
 {
     const AttackComponent* attackComponent =
         m_components.getAttack(attackerId);
@@ -273,7 +272,8 @@ void AttackResolver::resolve(
     const int attackerLevel =
         m_collisionWorld.collisionLevel(attackerId);
 
-        const std::vector<EntityId>& order = m_entities.ids();    for (const EntityId& targetId : order)
+    const std::vector<EntityId>& order = m_entities.ids();
+    for (const EntityId& targetId : order)
     {
         if (targetId == attackerId ||
             !m_entities.contains(targetId))
@@ -289,8 +289,19 @@ void AttackResolver::resolve(
             continue;
         }
 
+        // Units expose their ordinary Interaction_Range as the incoming
+        // combat body. Buildings keep the explicit Attackable_Range so a
+        // large work/deposit interaction mask cannot enlarge their hurtbox.
+        const DamageAreaComponent* buildingDamageArea =
+            isBuildingKind(targetKind)
+                ? m_components.getDamageArea(targetId)
+                : nullptr;
         const InteractionArea* targetArea =
-            m_components.getInteraction(targetId);
+            isBuildingKind(targetKind)
+                ? (buildingDamageArea
+                       ? &buildingDamageArea->area
+                       : nullptr)
+                : m_components.getInteraction(targetId);
         if (!targetArea)
         {
             continue;
@@ -330,7 +341,10 @@ void AttackResolver::resolve(
         const sf::Vector2f direction =
             Gameplay::damageDirection(m_components, attackerId, targetId);
         sf::Vector2f knockback{};
-        if (attack.effect.kind == AttackEffectKind::Knockback)
+        const bool canKnockback =
+            attack.effect.kind == AttackEffectKind::Knockback &&
+            !isBuildingKind(targetKind);
+        if (canKnockback)
         {
             const std::optional<sf::Vector2f> correction = attackSeparation(
                 targetCenter,
@@ -351,12 +365,12 @@ void AttackResolver::resolve(
             }
         }
 
-        if (!applyDamage)
+        // The same impact owns both physical and presentation consequences.
         {
             // Knockback is an immediate gameplay effect applied at the
             // impact moment so the push is concurrent with the attack
             // animation rather than delayed to its end.
-            if (attack.effect.kind == AttackEffectKind::Knockback &&
+            if (canKnockback &&
                 knockback.x * knockback.x + knockback.y * knockback.y > 0.0f)
             {
                 m_components.setKnockback(
@@ -375,7 +389,6 @@ void AttackResolver::resolve(
                     direction,
                     knockback,
                 });
-            continue;
         }
 
         HealthComponent* targetHealth =

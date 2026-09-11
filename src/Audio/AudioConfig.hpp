@@ -15,8 +15,11 @@ enum class AudioCategory
 {
     Footstep,
     WorkImpact,
+    Construction,
     Swing,
     Impact,
+    Deposit,
+    Ui,
     Count,
 };
 
@@ -53,10 +56,17 @@ struct CategoryPolicy
         return {60.0f, 500.0f, 5u, 0.12f, 55.0f};
     case AudioCategory::WorkImpact:
         return {100.0f, 600.0f, 5u, 0.30f, 60.0f};
+    case AudioCategory::Construction:
+        // Cadence comes from the hammer clock; tolerate frame timing jitter.
+        return {100.0f, 600.0f, 5u, 0.15f, 60.0f};
     case AudioCategory::Swing:
         return {120.0f, 800.0f, 6u, 0.15f, 70.0f};
     case AudioCategory::Impact:
         return {110.0f, 800.0f, 4u, 0.20f, 60.0f};
+    case AudioCategory::Deposit:
+        return {130.0f, 800.0f, 4u, 0.05f, 75.0f};
+    case AudioCategory::Ui:
+        return {200.0f, 0.0f, 2u, 0.05f, 75.0f};
     case AudioCategory::Count:
     default:
         return {};

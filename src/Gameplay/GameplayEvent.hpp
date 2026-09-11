@@ -9,6 +9,7 @@
 
 #include <variant>
 #include <vector>
+#include <string>
 
 namespace Gameplay
 {
@@ -27,8 +28,8 @@ struct EntityDamagedEvent
 };
 
 // The attack blow visually connects mid-swing. Pure feedback: no damage, no
-// health mutation, no removal is implied. Presentation reacts to it (squash,
-// shake, flash) earlier than the authoritative AttackResolvedEvent.
+// health mutation, no removal is implied by consuming this event. It is
+// emitted alongside the authoritative damage/result events at impact.
 struct AttackImpactEvent
 {
     EntityId attacker;
@@ -38,8 +39,7 @@ struct AttackImpactEvent
     sf::Vector2f hitPosition;
     // Attacker-to-target unit vector.
     sf::Vector2f direction;
-    // Knockback the blow will eventually apply (informational; actual
-    // displacement happens at AttackResolvedEvent time).
+    // Knockback initiated by this impact (informational for presentation).
     sf::Vector2f knockback;
 };
 
@@ -71,12 +71,31 @@ struct EntityDefeatedEvent
     int level = 0;
 };
 
-// A resource was added to the stockpile (e.g. wood from a felled tree).
-// Presentation/UI react to it so they no longer poll the stockpile each frame.
+// Construction reached completion. Presentation may play completion feedback.
+struct BuildingCompletedEvent
+{
+    EntityId building;
+    sf::Vector2f position;
+};
+
+// Cargo was transferred from a worker into the global stockpile at a Castle.
+// Presentation/UI react only to this confirmed delivery fact.
 struct ResourceDepositedEvent
 {
+    EntityId worker;
+    EntityId castle;
     ResourceKind kind;
     int amount;
+    sf::Vector2f position;
+};
+
+// A valid actor-to-entity speech interaction was confirmed by simulation.
+// The text is authored data; presentation decides how it is displayed.
+struct SpeechPresentedEvent
+{
+    EntityId actor;
+    EntityId speaker;
+    std::string text;
 };
 
 // A resource source ran out of HP and was depleted. The entity may remain in
@@ -133,11 +152,13 @@ struct FootstepCue
 };
 
 using GameplayEvent = std::variant<
+    BuildingCompletedEvent,
     EntityDamagedEvent,
     AttackImpactEvent,
     AttackResolvedEvent,
     EntityDefeatedEvent,
     ResourceDepositedEvent,
+    SpeechPresentedEvent,
     ResourceDepletedEvent,
     SwingCue,
     WorkImpactCue,

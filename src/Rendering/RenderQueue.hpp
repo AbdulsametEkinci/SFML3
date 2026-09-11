@@ -28,6 +28,14 @@ enum class RampMaskMode
 
 struct EntityPartCommand
 {
+    struct VerticalReveal
+    {
+        int sourceTop = 0;
+        int sourceBottom = 0;
+        float progress = 0.0f;
+        float ghostOpacity = 0.3f;
+    };
+
     int tilesetUid = -1;
     sf::IntRect sourceRect;
     sf::Vector2f position;
@@ -35,6 +43,7 @@ struct EntityPartCommand
     sf::Color color = sf::Color::White;
     float rotationDegrees = 0.0f;
     sf::Vector2f rotationPivot;
+    std::optional<VerticalReveal> verticalReveal;
 };
 
 struct DrawCommand

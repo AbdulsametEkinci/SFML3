@@ -12,6 +12,7 @@ struct BuildingComponentDefinition
     float interactionDistance = 0.0f;
     float previewOpacity = 0.3f;
     bool startsConstructed = false;
+    float constructionDuration = 10.0f;
 };
 
 class BuildingComponent
@@ -23,7 +24,12 @@ public:
               std::max(definition.interactionDistance, 0.0f)),
           m_previewOpacity(
               std::clamp(definition.previewOpacity, 0.0f, 1.0f)),
-          m_constructed(definition.startsConstructed)
+          m_constructionDuration(
+              std::max(definition.constructionDuration, 0.01f)),
+          m_constructionElapsed(
+              definition.startsConstructed
+                  ? m_constructionDuration
+                  : 0.0f)
     {
     }
 
@@ -44,17 +50,38 @@ public:
 
     [[nodiscard]] bool isConstructed() const
     {
-        return m_constructed;
+        return m_constructionElapsed >= m_constructionDuration;
+    }
+
+    [[nodiscard]] float constructionProgress() const
+    {
+        return std::clamp(
+            m_constructionElapsed / m_constructionDuration,
+            0.0f,
+            1.0f);
+    }
+
+    void beginConstruction()
+    {
+        m_constructionElapsed = 0.0f;
+    }
+
+    void advanceConstruction(float dt)
+    {
+        m_constructionElapsed = std::min(
+            m_constructionElapsed + std::max(dt, 0.0f),
+            m_constructionDuration);
     }
 
     void completeConstruction()
     {
-        m_constructed = true;
+        m_constructionElapsed = m_constructionDuration;
     }
 
 private:
     sf::FloatRect m_placementBounds;
     float m_interactionDistance = 0.0f;
     float m_previewOpacity = 0.3f;
-    bool m_constructed = false;
+    float m_constructionDuration = 10.0f;
+    float m_constructionElapsed = 0.0f;
 };

@@ -38,6 +38,8 @@ struct RenderAnimationState
     HorizontalFacing actionFacing = HorizontalFacing::Right;
     FacingDirection actionDirection = FacingDirection::Right;
     std::optional<PawnJob> pawnJob;
+    // Set only while a full inventory is being delivered to a Castle.
+    std::optional<ResourceKind> carriedResource;
     std::optional<WorkerSubPhase> workSubPhase;
     float workerElapsed = 0.0f;
     // Which attack clip variant this swing plays (0 = primary, 1 = secondary).
@@ -55,6 +57,8 @@ struct RenderEntityState
     RenderAnimationState animation;
     std::optional<ResourceSourceState> resourceState;
     float opacity = 1.0f;
+    std::optional<float> constructionProgress;
+    float constructionGhostOpacity = 0.3f;
     sf::Color tint = sf::Color::White;
     VisualTransform visualTransform;
 
@@ -119,6 +123,7 @@ struct DebugEntityState
     HorizontalFacing horizontalFacing = HorizontalFacing::Right;
     CollisionComponent collision;
     std::optional<InteractionArea> interaction;
+    std::optional<EllipseCollider> interactRange;
     std::optional<InteractionArea> attackRange;
     std::optional<RampId> activeRampId;
     std::optional<DebugAttackState> attack;
@@ -141,6 +146,15 @@ struct ResourceStockpileState
     int gold = 0;
 };
 
+struct ResourceDepositPopupState
+{
+    EntityId worker;
+    ResourceKind kind = ResourceKind::Wood;
+    int amount = 0;
+    sf::Vector2f position;
+    float elapsed = 0.0f;
+};
+
 struct WorldSnapshot
 {
     RenderSnapshot render;
@@ -148,5 +162,6 @@ struct WorldSnapshot
     WorldDebugSnapshot debug;
     CameraTarget camera;
     ResourceStockpileState resources;
+    std::vector<ResourceDepositPopupState> resourceDepositPopups;
 };
 }

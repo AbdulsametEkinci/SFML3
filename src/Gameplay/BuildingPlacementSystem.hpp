@@ -7,13 +7,15 @@
 
 namespace Gameplay
 {
+class WorkerOrderTransitions;
 class BuildingPlacementSystem
 {
 public:
     void apply(
         const IntentBuffer& intents,
         World::GameWorld& world,
-        BuildingPlacementState& state) const;
+        BuildingPlacementState& state,
+        const WorkerOrderTransitions& transitions) const;
 
     [[nodiscard]] bool canBuild(
         const World::GameWorld& world,

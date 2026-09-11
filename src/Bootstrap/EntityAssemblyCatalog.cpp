@@ -44,12 +44,21 @@ constexpr std::array<EntityKind, 25> entityKinds{
 // switch case.
 constexpr float defaultUnitHealth = 100.0f;
 
+// Hero's 64 px attack radius made direction-independent. Every unit uses the
+// same actor-side reach for entity interactions; target size still comes from
+// each entity's authored Interaction_Range.
+const EllipseCollider unitInteractRange{
+    {128.0f, 128.0f},
+    {0.0f, -32.0f},
+};
+
 struct RuntimeArchetypePatch
 {
     std::optional<HealthComponentDefinition> health;
     std::optional<BuildingComponentDefinition> building;
     bool pawn = false;
     bool worker = false;
+    bool workerInventory = false;
     bool navigationAgent = false;
     bool agentOrders = false;
 };
@@ -105,7 +114,7 @@ const std::array<RuntimeArchetypePatch, 25> runtimeArchetypePatches{
     // RampLeft
     RuntimeArchetypePatch{},
     // Pawn
-    RuntimeArchetypePatch{{}, {}, true, true, true, true},
+    RuntimeArchetypePatch{{}, {}, true, true, true, true, true},
     // House (Cursor04 outer frame: local x=[-64,64], y=[-48,48])
     RuntimeArchetypePatch{
         HealthComponentDefinition{defaultUnitHealth},
@@ -132,6 +141,7 @@ void applyRuntimeDefinition(EntityAssemblyProfile& profile)
     }
     profile.pawn = patch.pawn;
     profile.worker = patch.worker;
+    profile.workerInventory = patch.workerInventory;
     profile.navigationAgent = patch.navigationAgent;
     profile.agentOrders = patch.agentOrders;
 }
@@ -149,10 +159,13 @@ std::vector<EntityAssemblyProfile> EntityAssemblyCatalog::build() const
         profile.kind = kind;
         if (isUnitKind(kind))
         {
+            profile.interactRange = unitInteractRange;
             profile.interactionAreaOrientation =
                 AreaOrientationPolicy::MirrorHorizontal;
-            profile.attackRangeOrientation =
-                AreaOrientationPolicy::MirrorHorizontal;
+        profile.attackRangeOrientation =
+            AreaOrientationPolicy::MirrorHorizontal;
+        profile.damageAreaOrientation =
+            AreaOrientationPolicy::MirrorHorizontal;
         }
         if (const Gameplay::MovementProfile* movement =
                 Gameplay::movementProfile(kind))

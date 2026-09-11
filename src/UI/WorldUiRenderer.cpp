@@ -4,8 +4,11 @@
 
 #include <SFML/Graphics/VertexArray.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
+#include <string>
 
 namespace
 {
@@ -39,6 +42,20 @@ void drawPlacementGrid(sf::RenderTarget& target, int gridSizePixels)
     }
     target.draw(lines);
 }
+
+UI::SkinId resourceSkin(ResourceKind kind)
+{
+    switch (kind)
+    {
+    case ResourceKind::Wood:
+        return UI::SkinId::WoodResourceIcon;
+    case ResourceKind::Meat:
+        return UI::SkinId::MeatResourceIcon;
+    case ResourceKind::Gold:
+        return UI::SkinId::GoldResourceIcon;
+    }
+    return UI::SkinId::WoodResourceIcon;
+}
 }
 
 namespace UI
@@ -53,7 +70,10 @@ bool WorldUiRenderer::initialize()
         !m_assets.loadSprite(SkinId::Tool01) ||
         !m_assets.loadSprite(SkinId::Tool02) ||
         !m_assets.loadSprite(SkinId::Tool03) ||
-        !m_assets.loadSprite(SkinId::Tool04))
+        !m_assets.loadSprite(SkinId::Tool04) ||
+        !m_assets.loadSprite(SkinId::WoodResourceIcon) ||
+        !m_assets.loadSprite(SkinId::MeatResourceIcon) ||
+        !m_assets.loadSprite(SkinId::GoldResourceIcon))
     {
         return false;
     }
@@ -66,6 +86,47 @@ void WorldUiRenderer::draw(
     sf::RenderTarget& target,
     const Presentation::WorldSnapshot& snapshot) const
 {
+    constexpr float popupDuration = 1.25f;
+    for (const Presentation::ResourceDepositPopupState& popup :
+         snapshot.resourceDepositPopups)
+    {
+        const float progress = std::clamp(
+            popup.elapsed / popupDuration,
+            0.0f,
+            1.0f);
+        const std::uint8_t alpha = static_cast<std::uint8_t>(
+            std::round(255.0f * (1.0f - progress)));
+        const sf::Vector2f anchor =
+            popup.position + sf::Vector2f{0.0f, -112.0f - 36.0f * progress};
+        const SkinId skinId = resourceSkin(popup.kind);
+        const SpriteAssetView icon = m_assets.sprite(skinId);
+        if (icon)
+        {
+            m_renderers.sprite.draw(
+                target,
+                *icon.texture,
+                *icon.skin,
+                {
+                    skinId,
+                    {{anchor.x - 22.0f, anchor.y}, {0.5f, 0.5f}, 0.5f},
+                    sf::Color(255, 255, 255, alpha),
+                });
+        }
+        m_renderers.text.draw(
+            target,
+            m_font,
+            {
+                "+" + std::to_string(popup.amount),
+                {{{anchor.x + 28.0f, anchor.y}, {0.5f, 0.5f}, 1.0f},
+                 {72.0f, 32.0f}},
+                {24,
+                 sf::Color(255, 255, 255, alpha),
+                 sf::Color(31, 38, 58, alpha),
+                 2.0f},
+                {2.0f, 2.0f},
+            });
+    }
+
     const Presentation::BuildingPlacementPreviewState* placement =
         snapshot.buildingPlacement
             ? &*snapshot.buildingPlacement

@@ -1,4 +1,5 @@
 #include "BuildingPlacementSystem.hpp"
+#include "WorkerOrderState.hpp"
 
 #include <cmath>
 
@@ -20,7 +21,8 @@ namespace Gameplay
 void BuildingPlacementSystem::apply(
     const IntentBuffer& intents,
     World::GameWorld& world,
-    BuildingPlacementState& state) const
+    BuildingPlacementState& state,
+    const WorkerOrderTransitions& transitions) const
 {
     for (const Intent& intent : intents)
     {
@@ -127,11 +129,22 @@ void BuildingPlacementSystem::apply(
                 state.level);
             if (canBuild(world, state))
             {
-                if (world.spawn(
-                        buildingEntityKind(*state.archetype),
-                        state.worldPosition,
-                        state.level))
+                const EntityId building = world.spawn(
+                    buildingEntityKind(*state.archetype),
+                    state.worldPosition,
+                    state.level);
+                if (building)
                 {
+                    if (BuildingComponent* component =
+                            world.components().getBuilding(building))
+                    {
+                        component->beginConstruction();
+                    }
+                    if (world.components().getOrder(state.builder))
+                    {
+                        transitions.replace(state.builder,
+                            ConstructBuildingOrder{building});
+                    }
                     state.reset();
                 }
             }

@@ -41,6 +41,11 @@ void collectEntityTilesets(
             result.insert(variant.interacting->tilesetUid);
         }
     }
+    for (const Rendering::PawnCargoAnimationVisual& variant :
+         entity.animation.pawnCargoVariants)
+    {
+        result.insert(variant.moving.tilesetUid);
+    }
 }
 
 std::set<int> collectRequiredTilesets(const Rendering::RenderScene& scene)

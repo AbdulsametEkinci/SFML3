@@ -24,7 +24,9 @@ Rendering::EntityPartCommand makeEntityPart(
     bool flipHorizontally,
     sf::Color color,
     sf::Vector2f entityPivot,
-    const Presentation::VisualTransform& visualTransform)
+    const Presentation::VisualTransform& visualTransform,
+    std::optional<Rendering::EntityPartCommand::VerticalReveal>
+        verticalReveal)
 {
     const sf::Vector2f relative = position - entityPivot;
     position = entityPivot + visualTransform.offset +
@@ -50,6 +52,7 @@ Rendering::EntityPartCommand makeEntityPart(
         color,
         visualTransform.rotationDegrees,
         entityPivot + visualTransform.offset,
+        verticalReveal,
     };
 }
 
@@ -221,6 +224,20 @@ void appendStandardEntityItems(
                 actor.animation);
 
         const sf::Color color = entityColor(actor);
+        std::optional<Rendering::EntityPartCommand::VerticalReveal>
+            verticalReveal;
+        if (actor.constructionProgress)
+        {
+            verticalReveal = Rendering::EntityPartCommand::VerticalReveal{
+                frame.sourceRect.position.y +
+                    visual->partitionRect.position.y,
+                frame.sourceRect.position.y +
+                    visual->partitionRect.position.y +
+                    visual->partitionRect.size.y,
+                *actor.constructionProgress,
+                actor.constructionGhostOpacity,
+            };
+        }
         const Rendering::RenderRampGeometry* activeRamp =
             activeRenderRamp(scene, actor);
         const int baseLevel = activeRamp
@@ -257,7 +274,8 @@ void appendStandardEntityItems(
                         frame.flipHorizontally,
                         color,
                         actor.position,
-                        visualTransform),
+                        visualTransform,
+                        verticalReveal),
                 });
         }
 

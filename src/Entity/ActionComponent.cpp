@@ -19,6 +19,7 @@ bool ActionComponent::startAttack(
     m_duration = duration;
     m_impactTime = duration * std::max(0.0f, std::min(1.0f, impactFraction));
     m_attackImpacted = false;
+    m_impactReached = false;
     m_attackFinished = false;
     m_facing = facing;
     m_direction = direction;
@@ -35,9 +36,10 @@ void ActionComponent::update(float dt)
     }
 
     m_elapsed += std::max(dt, 0.0f);
-    if (!m_attackImpacted && m_impactTime > 0.0f &&
+    if (!m_impactReached &&
         m_elapsed >= m_impactTime)
     {
+        m_impactReached = true;
         m_attackImpacted = true;
     }
     if (m_elapsed >= m_duration)

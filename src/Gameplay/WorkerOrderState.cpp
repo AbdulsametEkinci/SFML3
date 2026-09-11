@@ -1,53 +1,34 @@
 #include "WorkerOrderState.hpp"
+#include "../Navigation/NavigationSystem.hpp"
 
 namespace Gameplay
 {
-void resetWorkerOrderState(
-    EntityId workerId,
-    ComponentRegistry& components,
-    WorkerNavigationReset navigationReset)
+void WorkerOrderTransitions::end(EntityId workerId, WorkerOrderEnd reason) const
 {
-    if (components.getWorker(workerId))
+    m_navigation.cancel(workerId);
+    m_qualification.cancel(workerId);
+    m_assignment.releaseWorker(workerId);
+    m_acquisitions.remove(workerId);
+    if (auto* order = m_components.getOrder(workerId)) order->clear();
+    if (auto* worker = m_components.getWorker(workerId))
     {
-        components.getWorker(workerId)->reset();
+        if (reason == WorkerOrderEnd::UserCommand || !worker->cycle.swinging())
+            worker->stopWork();
+        worker->isMoving = false;
+        worker->scheduleTargetRecheck(0.0f);
     }
-    if (components.getOrder(workerId))
+    if (auto* agent = m_components.getNavigationAgent(workerId))
     {
-        components.getOrder(workerId)->clear();
+        if (agent->isRampTransitioning()) agent->clearDestination();
+        else agent->clearRoute();
+        // Navigation owns retry exclusions; ordinary order changes retain them.
     }
-    if (!components.getNavigationAgent(workerId))
-    {
-        return;
-    }
+}
 
-    switch (navigationReset)
-    {
-    case WorkerNavigationReset::Preserve:
-        break;
-    case WorkerNavigationReset::ClearRoute:
-        if (components.getNavigationAgent(workerId)->isRampTransitioning())
-        {
-            components.getNavigationAgent(workerId)->clearDestination();
-        }
-        else
-        {
-            components.getNavigationAgent(workerId)->clearRoute();
-        }
-        break;
-    case WorkerNavigationReset::ClearAll:
-        if (components.getNavigationAgent(workerId)->isRampTransitioning())
-        {
-            components.getNavigationAgent(workerId)->clearDestination();
-            components.getNavigationAgent(workerId)->rejectedDestinations.clear();
-            components.getNavigationAgent(workerId)->rejectedDestinationRetryRemaining =
-                0.0f;
-            components.getNavigationAgent(workerId)->rampCostOverrides.clear();
-        }
-        else
-        {
-            components.getNavigationAgent(workerId)->clear();
-        }
-        break;
-    }
+void WorkerOrderTransitions::replace(
+    EntityId worker, AgentOrder order, WorkerOrderEnd reason) const
+{
+    end(worker, reason);
+    if (auto* orders = m_components.getOrder(worker)) orders->replace(std::move(order));
 }
 }

@@ -29,4 +29,13 @@ namespace InteractionAreaQueries
     const InteractionArea& second,
     sf::Vector2f secondPosition,
     HorizontalFacing secondFacing);
+
+// Actor-side circular Interact_Range against a target's authored
+// Interaction_Range.
+[[nodiscard]] bool overlap(
+    const EllipseCollider& actorRange,
+    sf::Vector2f actorPosition,
+    const InteractionArea& targetArea,
+    sf::Vector2f targetPosition,
+    HorizontalFacing targetFacing);
 }

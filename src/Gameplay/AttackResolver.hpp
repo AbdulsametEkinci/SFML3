@@ -33,14 +33,11 @@ public:
         EntityRegistry& entities,
         ComponentRegistry& components);
 
-    // Resolve one attack. When applyDamage is true this applies knockback,
-    // health damage, and (on depletion) emits EntityDefeatedEvent; removal is
-    // left to DefeatedSystem. When false it performs the same geometry sweep
-    // and emits AttackImpactEvent for visual feedback only (no damage).
+    // One geometry sweep at impact applies knockback and damage and emits
+    // feedback/result events. DefeatedSystem handles subsequent removal.
     void resolve(
         EntityId attackerId,
-        Gameplay::GameplayEventBuffer& outEvents,
-        bool applyDamage);
+        Gameplay::GameplayEventBuffer& outEvents);
 
 private:
     CollisionWorld& m_collisionWorld;

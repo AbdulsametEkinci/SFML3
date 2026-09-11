@@ -19,8 +19,7 @@ struct AudioRequest
     // budget are derived from this via cueDefinition(); there is no separate
     // category field to go out of sync with the catalog.
     AudioCueId cue = AudioCueId::Count;
-    // Extra selector for IndexedVariation cues (e.g. the swing variant).
-    // Ignored by Cyclic cues, whose clips advance on every play.
+    // Resolved clip index for every cue, paired with clipSeconds at submission.
     int clipVariant = 0;
     // World position for distance attenuation toward the listener.
     sf::Vector2f position;

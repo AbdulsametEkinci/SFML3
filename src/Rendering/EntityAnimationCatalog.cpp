@@ -123,6 +123,20 @@ EntityAnimationVisual buildEntityAnimationVisual(
         }
         result.pawnJobVariants.push_back(visual);
     }
+    result.pawnCargoVariants.reserve(
+        definition.pawnCargoVariants.size());
+    for (const PawnCargoAnimationAsset& variant :
+         definition.pawnCargoVariants)
+    {
+        if (variant.moving)
+        {
+            result.pawnCargoVariants.push_back(
+                {
+                    variant.resource,
+                    buildAlternateClip(*variant.moving, tilesets),
+                });
+        }
+    }
     return result;
 }
 
@@ -208,7 +222,23 @@ SampledEntityFrame EntityAnimationSampler::sample(
     bool flipHorizontally =
         state.horizontalFacing == HorizontalFacing::Left;
     bool usesPawnJobAnimation = false;
-    if (state.pawnJob)
+    if (state.carriedResource &&
+        state.motion == Animation::MotionState::Moving)
+    {
+        const auto cargo = std::find_if(
+            visual.animation.pawnCargoVariants.begin(),
+            visual.animation.pawnCargoVariants.end(),
+            [&state](const PawnCargoAnimationVisual& candidate)
+            {
+                return candidate.resource == *state.carriedResource;
+            });
+        if (cargo != visual.animation.pawnCargoVariants.end())
+        {
+            usesPawnJobAnimation = true;
+            clip = &cargo->moving;
+        }
+    }
+    if (!usesPawnJobAnimation && state.pawnJob)
     {
         const auto variant = std::find_if(
             visual.animation.pawnJobVariants.begin(),

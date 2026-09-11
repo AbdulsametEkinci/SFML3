@@ -59,6 +59,12 @@ struct PawnJobAnimationSetVisual
     std::optional<AnimationClipVisual> interacting;
 };
 
+struct PawnCargoAnimationVisual
+{
+    ResourceKind resource = ResourceKind::Wood;
+    AnimationClipVisual moving;
+};
+
 struct EntityAnimationVisual
 {
     AnimationClipVisual idle;
@@ -67,6 +73,7 @@ struct EntityAnimationVisual
     std::optional<AnimationClipVisual> attackingSecondary;
     std::vector<DirectionalAnimationClipVisual> directionalAttacks;
     std::vector<PawnJobAnimationSetVisual> pawnJobVariants;
+    std::vector<PawnCargoAnimationVisual> pawnCargoVariants;
 };
 
 struct TerrainTileVisual

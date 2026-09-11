@@ -20,6 +20,12 @@ bool AudioSystem::initialize()
 
 void AudioSystem::connect(GameplayEventPublisher& publisher)
 {
+    publisher.subscribeBuildingCompleted(
+        [this](const Gameplay::BuildingCompletedEvent& event)
+        {
+            submitCue(Audio::AudioCueId::BuildDone, 0,
+                event.position, event.building.value);
+        });
     publisher.subscribeImpact(
         [this](const Gameplay::AttackImpactEvent& event)
         {
@@ -45,6 +51,20 @@ void AudioSystem::connect(GameplayEventPublisher& publisher)
         {
             handleFootstepCue(cue);
         });
+    publisher.subscribeDeposited(
+        [this](const Gameplay::ResourceDepositedEvent& event)
+        {
+            handleDeposited(event);
+        });
+}
+
+void AudioSystem::playUiClick()
+{
+    if (const auto clip = m_player.resolveClip(Audio::AudioCueId::UiClick, 0))
+    {
+        m_player.playSlot(
+            Audio::AudioCueId::UiClick, 0, clip->index, 1.0f);
+    }
 }
 
 void AudioSystem::pruneCooldowns(
@@ -68,15 +88,7 @@ void AudioSystem::handleImpact(
     {
         return;
     }
-    m_voiceManager.submit(
-        Audio::AudioRequest{
-            Audio::AudioCueId::Impact,
-            0,
-            event.hitPosition,
-            event.target.value,
-            1.0f,
-            m_player.clipDuration(Audio::AudioCueId::Impact, 0),
-        });
+    submitCue(Audio::AudioCueId::Impact, 0, event.hitPosition, event.target.value);
 }
 
 void AudioSystem::handleDamaged(
@@ -90,31 +102,21 @@ void AudioSystem::handleDamaged(
     {
         return;
     }
-    m_voiceManager.submit(
-        Audio::AudioRequest{
-            Audio::AudioCueId::Impact,
-            0,
-            event.position,
-            event.target.value,
-            1.0f,
-            m_player.clipDuration(Audio::AudioCueId::Impact, 0),
-        });
+    submitCue(Audio::AudioCueId::Impact, 0, event.position, event.target.value);
+}
+
+void AudioSystem::handleDeposited(
+    const Gameplay::ResourceDepositedEvent& event)
+{
+    submitCue(Audio::AudioCueId::DropPop, 0,
+        event.position, event.castle.value);
 }
 
 void AudioSystem::handleSwingCue(const Gameplay::SwingCue& cue)
 {
     const int clipVariant =
         Audio::swingClipVariantIndex(cue.attackerKind, cue.variant);
-    m_voiceManager.submit(
-        Audio::AudioRequest{
-            Audio::AudioCueId::Swing,
-            clipVariant,
-            cue.position,
-            cue.attacker.value,
-            1.0f,
-            m_player.clipDuration(
-                Audio::AudioCueId::Swing, clipVariant),
-        });
+    submitCue(Audio::AudioCueId::Swing, clipVariant, cue.position, cue.attacker.value);
 }
 
 void AudioSystem::handleWorkImpactCue(const Gameplay::WorkImpactCue& cue)
@@ -126,28 +128,20 @@ void AudioSystem::handleWorkImpactCue(const Gameplay::WorkImpactCue& cue)
     {
         return;
     }
-    m_voiceManager.submit(
-        Audio::AudioRequest{
-            workCue,
-            0,
-            cue.position,
-            cue.worker.value,
-            1.0f,
-            m_player.clipDuration(workCue, 0),
-        });
+    submitCue(workCue, 0, cue.position, cue.worker.value);
 }
 
 void AudioSystem::handleFootstepCue(const Gameplay::FootstepCue& cue)
 {
-    m_voiceManager.submit(
-        Audio::AudioRequest{
-            Audio::AudioCueId::Footstep,
-            0,
-            cue.position,
-            cue.walker.value,
-            1.0f,
-            m_player.clipDuration(Audio::AudioCueId::Footstep, 0),
-        });
+    submitCue(Audio::AudioCueId::Footstep, 0, cue.position, cue.walker.value);
+}
+
+void AudioSystem::submitCue(Audio::AudioCueId cue, int variant,
+    sf::Vector2f position, std::uint32_t source)
+{
+    if (const auto clip = m_player.resolveClip(cue, variant))
+        m_voiceManager.submit(Audio::AudioRequest{
+            cue, clip->index, position, source, 1.0f, clip->seconds});
 }
 
 void AudioSystem::update(sf::Vector2f listenerPosition)

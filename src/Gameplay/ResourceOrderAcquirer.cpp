@@ -3,6 +3,9 @@
 #include "CollisionBodyAdapter.hpp"
 #include "ResourceProfileCatalog.hpp"
 #include "ResourceTargetQuery.hpp"
+#include "WorkerInteractionQuery.hpp"
+#include "PawnWorkPolicy.hpp"
+#include "WorkerOrderState.hpp"
 #include "../Navigation/NavigationSystem.hpp"
 
 #include <algorithm>
@@ -64,7 +67,7 @@ void rejectCandidate(
     EntityId worker,
     EntityId target)
 {
-    liveAgent.reject(target, ResourceTargetQueries::unreachableTargetRetryDelay);
+    liveAgent.reject(target, WorkerInteractionQueries::unreachableTargetRetryDelay);
     navigation.cancel(worker);
     assignment.rejectValidationTarget(worker);
 }
@@ -78,15 +81,31 @@ ResourceOrderAcquisitionResult acquireOrder(
     Navigation::System& routeQualification,
     float dt,
     ResourceAssignmentState& assignment,
-    EntityId workerId)
+    EntityId workerId,
+    const WorkerOrderTransitions& transitions)
 {
     if (!entities.contains(workerId) || !components.getPawn(workerId) ||
-        !components.getWorker(workerId) || !components.getOrder(workerId))
+        !components.getWorker(workerId) || !components.getOrder(workerId) ||
+        !components.getWorkerInventory(workerId))
     {
         navigation.cancel(workerId);
         routeQualification.cancel(workerId);
         assignment.releaseWorker(workerId);
-        return ResourceOrderAcquisitionResult::NoWorkAvailable;
+        return ResourceOrderAcquisitionResult::Unavailable;
+    }
+
+    if (components.getWorker(workerId)->cycle.swinging())
+    {
+        return ResourceOrderAcquisitionResult::Unavailable;
+    }
+
+    if (PawnWorkPolicy::shouldDeliver(components.getPawn(workerId)->job,
+            *components.getWorkerInventory(workerId)))
+    {
+        navigation.cancel(workerId);
+        routeQualification.cancel(workerId);
+        assignment.releaseWorker(workerId);
+        return ResourceOrderAcquisitionResult::Unavailable;
     }
 
     const GatherResourceOrder* currentOrder =
@@ -99,7 +118,7 @@ ResourceOrderAcquisitionResult acquireOrder(
         navigation.cancel(workerId);
         routeQualification.cancel(workerId);
         assignment.releaseWorker(workerId);
-        return ResourceOrderAcquisitionResult::NoWorkAvailable;
+        return ResourceOrderAcquisitionResult::Unavailable;
     }
 
     NavigationAgentComponent* agent =
@@ -132,7 +151,7 @@ ResourceOrderAcquisitionResult acquireOrder(
     }
 
     const std::optional<Navigation::RouteAnchor> start =
-        ResourceTargetQueries::resolveStartAnchor(
+        WorkerInteractionQueries::resolveStartAnchor(
             workerId,
             components,
             navigationGrid,
@@ -158,7 +177,7 @@ ResourceOrderAcquisitionResult acquireOrder(
             targetRecheckDelay);
         return currentOrder
                    ? ResourceOrderAcquisitionResult::OrderRetained
-                   : ResourceOrderAcquisitionResult::NoWorkAvailable;
+                   : ResourceOrderAcquisitionResult::Unavailable;
     }
 
     if (validation && start->level != validation->startLevel)
@@ -181,7 +200,7 @@ ResourceOrderAcquisitionResult acquireOrder(
             targetRecheckDelay);
         return currentOrder
                    ? ResourceOrderAcquisitionResult::OrderRetained
-                   : ResourceOrderAcquisitionResult::NoWorkAvailable;
+                   : ResourceOrderAcquisitionResult::Unavailable;
     }
 
     EntityId selectedTarget;
@@ -228,6 +247,13 @@ ResourceOrderAcquisitionResult acquireOrder(
                 &assignment);
         if (candidates.empty())
         {
+            const bool sourceStillExists =
+                ResourceTargetQueries::hasEligibleSource(
+                    workerId,
+                    components,
+                    strategy->targetResource,
+                    strategy->acquisitionRadius,
+                    entities);
             if (validation)
             {
                 routeQualification.cancel(workerId);
@@ -244,7 +270,9 @@ ResourceOrderAcquisitionResult acquireOrder(
                 targetRecheckDelay);
             return currentOrder
                        ? ResourceOrderAcquisitionResult::OrderRetained
-                       : ResourceOrderAcquisitionResult::NoWorkAvailable;
+                       : sourceStillExists
+                             ? ResourceOrderAcquisitionResult::PendingSearch
+                             : ResourceOrderAcquisitionResult::NoWorkAvailable;
         }
 
         auto selected = candidates.end();
@@ -303,7 +331,7 @@ ResourceOrderAcquisitionResult acquireOrder(
     std::vector<InteractionSlot> slots;
     if (targetAlive && targetGrid)
     {
-        ResourceTargetQueries::approachSlots(
+        WorkerInteractionQueries::approachSlots(
             components,
             workerId,
             selectedTarget,
@@ -375,9 +403,8 @@ ResourceOrderAcquisitionResult acquireOrder(
         !components.getRampTraversal(workerId)->activeRampId &&
         !agent->isRampTransitioning();
 
-    components.getOrder(workerId)->replace(
-        GatherResourceOrder{chosen, strategy->targetResource});
-    navigation.cancel(workerId);
+    transitions.replace(workerId,
+        GatherResourceOrder{chosen, strategy->targetResource}, WorkerOrderEnd::Completed);
     if (canAdoptQualifiedRoute)
     {
         *agent = std::move(qualifiedAgent);
@@ -395,32 +422,14 @@ ResourceOrderAcquisitionResult acquireOrder(
 }
 }
 
-ResourceOrderAcquisitionResult ResourceOrderAcquirer::acquireNext(
-    EntityRegistry& entities,
-    ComponentRegistry& components,
-    const Navigation::Grid& navigationGrid,
-    const CollisionWorld& collisionWorld,
-    Navigation::System& navigation,
-    Navigation::System& routeQualification,
-    float dt,
-    ResourceAssignmentState& assignment) const
+ResourceOrderAcquisitionResult ResourceOrderAcquirer::acquire(
+    EntityId worker, EntityRegistry& entities, ComponentRegistry& components,
+    const Navigation::Grid& navigationGrid, const CollisionWorld& collisionWorld,
+    Navigation::System& navigation, Navigation::System& routeQualification,
+    float dt, ResourceAssignmentState& assignment,
+    const WorkerOrderTransitions& transitions) const
 {
-    const std::optional<EntityId> worker =
-        assignment.takeNextPending();
-    if (!worker)
-    {
-        return ResourceOrderAcquisitionResult::NoPendingWorker;
-    }
-
-    return acquireOrder(
-        entities,
-        components,
-        navigationGrid,
-        collisionWorld,
-        navigation,
-        routeQualification,
-        dt,
-        assignment,
-        *worker);
+    return acquireOrder(entities, components, navigationGrid, collisionWorld,
+        navigation, routeQualification, dt, assignment, worker, transitions);
 }
 }

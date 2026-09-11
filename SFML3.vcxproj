@@ -158,7 +158,6 @@
     <ClCompile Include="src\Gameplay\DefeatedSystem.cpp" />
     <ClCompile Include="src\Gameplay\BuildingPlacementSystem.cpp" />
     <ClCompile Include="src\Gameplay\BuildingPlacementValidator.cpp" />
-    <ClCompile Include="src\Gameplay\BuildingSystem.cpp" />
     <ClCompile Include="src\Gameplay\CollisionBodyAdapter.cpp" />
     <ClCompile Include="src\Gameplay\ActionSystem.cpp" />
     <ClCompile Include="src\Gameplay\AiIntentSystem.cpp" />
@@ -177,10 +176,15 @@
     <ClCompile Include="src\Gameplay\ResourceProfileCatalog.cpp" />
     <ClCompile Include="src\Gameplay\ResourceTargetQuery.cpp" />
     <ClCompile Include="src\Gameplay\WorkerOrderExecutor.cpp" />
+    <ClCompile Include="src\Gameplay\WorkerApproach.cpp" />
+    <ClCompile Include="src\Gameplay\WorkerTaskExecutors.cpp" />
+    <ClCompile Include="src\Gameplay\WorkerInteractionQuery.cpp" />
+    <ClCompile Include="src\Gameplay\BuildingWorkQuery.cpp" />
     <ClCompile Include="src\Gameplay\WorkerOrderState.cpp" />
     <ClCompile Include="src\Gameplay\RouteFollowerSystem.cpp" />
     <ClCompile Include="src\Gameplay\SimulationPipeline.cpp" />
     <ClCompile Include="src\Gameplay\SelectionSystem.cpp" />
+    <ClCompile Include="src\Gameplay\SpeechInteractionSystem.cpp" />
     <ClCompile Include="src\Navigation\AStarPathfinder.cpp" />
     <ClCompile Include="src\Navigation\HierarchicalRoutePlanner.cpp" />
     <ClCompile Include="src\Navigation\NavigationGrid.cpp" />
@@ -212,6 +216,7 @@
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp" />
     <ClCompile Include="src\Presentation\WorldSnapshotBuilder.cpp" />
     <ClCompile Include="src\Presentation\ParticleEffectSystem.cpp" />
+    <ClCompile Include="src\Presentation\ResourceDepositFeedback.cpp" />
     <ClCompile Include="src\Audio\AudioLibrary.cpp" />
     <ClCompile Include="src\Audio\AudioPlayer.cpp" />
     <ClCompile Include="src\Audio\AudioSystem.cpp" />
@@ -254,6 +259,7 @@
     <ClCompile Include="src\UI\ResourceHud.cpp" />
     <ClCompile Include="src\UI\ResourceHudProfile.cpp" />
     <ClCompile Include="src\UI\ScreenUi.cpp" />
+    <ClCompile Include="src\UI\SpeechBanner.cpp" />
     <ClCompile Include="src\UI\SpriteWidget.cpp" />
     <ClCompile Include="src\UI\Text.cpp" />
     <ClCompile Include="src\UI\UiAssets.cpp" />
@@ -294,7 +300,6 @@
     <ClInclude Include="src\Gameplay\BuildingPlacementState.hpp" />
     <ClInclude Include="src\Gameplay\BuildingPlacementSystem.hpp" />
     <ClInclude Include="src\Gameplay\BuildingPlacementValidator.hpp" />
-    <ClInclude Include="src\Gameplay\BuildingSystem.hpp" />
     <ClInclude Include="src\Gameplay\ActionSystem.hpp" />
     <ClInclude Include="src\Gameplay\AiIntentSystem.hpp" />
     <ClInclude Include="src\Gameplay\EntityStateSystem.hpp" />
@@ -319,11 +324,20 @@
     <ClInclude Include="src\Gameplay\ResourceStockpile.hpp" />
     <ClInclude Include="src\Gameplay\ResourceTargetQuery.hpp" />
     <ClInclude Include="src\Gameplay\WorkerOrderExecutor.hpp" />
+    <ClInclude Include="src\Gameplay\WorkerExecutionContext.hpp" />
+    <ClInclude Include="src\Gameplay\WorkerApproach.hpp" />
+    <ClInclude Include="src\Gameplay\WorkerTaskExecutors.hpp" />
+    <ClInclude Include="src\Gameplay\WorkerInteractionQuery.hpp" />
+    <ClInclude Include="src\Gameplay\BuildingWorkQuery.hpp" />
+    <ClInclude Include="src\Gameplay\WorkerAcquisitionQueue.hpp" />
+    <ClInclude Include="src\Gameplay\PawnWorkPolicy.hpp" />
+    <ClInclude Include="src\Entity\WorkCycle.hpp" />
     <ClInclude Include="src\Gameplay\WorkerOrderState.hpp" />
     <ClInclude Include="src\Gameplay\RouteFollowerSystem.hpp" />
     <ClInclude Include="src\Gameplay\SimulationPipeline.hpp" />
     <ClInclude Include="src\Gameplay\SelectionState.hpp" />
     <ClInclude Include="src\Gameplay\SelectionSystem.hpp" />
+    <ClInclude Include="src\Gameplay\SpeechInteractionSystem.hpp" />
     <ClInclude Include="src\Entity\ActionComponent.hpp" />
     <ClInclude Include="src\Entity\AnimationPlayback.hpp" />
     <ClInclude Include="src\Entity\AttackComponent.hpp" />
@@ -338,6 +352,8 @@
     <ClInclude Include="src\Entity\FacingComponent.hpp" />
     <ClInclude Include="src\Entity\HealthComponent.hpp" />
     <ClInclude Include="src\Entity\InteractionArea.hpp" />
+    <ClInclude Include="src\Entity\InteractRangeComponent.hpp" />
+    <ClInclude Include="src\Entity\SpeechComponent.hpp" />
     <ClInclude Include="src\Entity\KnockbackComponent.hpp" />
     <ClInclude Include="src\Entity\LevelComponent.hpp" />
     <ClInclude Include="src\Entity\MotionComponent.hpp" />
@@ -350,6 +366,7 @@
     <ClInclude Include="src\Entity\ResourceSourceComponent.hpp" />
     <ClInclude Include="src\Entity\TransformComponent.hpp" />
     <ClInclude Include="src\Entity\WorkerComponent.hpp" />
+    <ClInclude Include="src\Entity\WorkerInventoryComponent.hpp" />
     <ClInclude Include="src\Map\LdtkWorldLoader.hpp" />
     <ClInclude Include="src\Map\AuthoredRenderData.hpp" />
     <ClInclude Include="src\Map\AuthoredWorldDto.hpp" />
@@ -383,6 +400,7 @@
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp" />
     <ClInclude Include="src\Presentation\WorldSnapshot.hpp" />
     <ClInclude Include="src\Presentation\ParticleEffectSystem.hpp" />
+    <ClInclude Include="src\Presentation\ResourceDepositFeedback.hpp" />
     <ClInclude Include="src\Event\Signal.hpp" />
     <ClInclude Include="src\Presentation\GameplayEventPublisher.hpp" />
     <ClInclude Include="src\Audio\AudioLibrary.hpp" />
@@ -447,6 +465,7 @@
     <ClInclude Include="src\UI\Button.hpp" />
     <ClInclude Include="src\UI\MouseCursor.hpp" />
     <ClInclude Include="src\UI\ScreenUi.hpp" />
+    <ClInclude Include="src\UI\SpeechBanner.hpp" />
     <ClInclude Include="src\UI\SpriteWidget.hpp" />
     <ClInclude Include="src\UI\Text.hpp" />
     <ClInclude Include="src\UI\UiAssets.hpp" />

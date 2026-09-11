@@ -65,6 +65,21 @@ UiSkinRegistry::UiSkinRegistry()
             {{256, 256}, {64, 64}},
         });
 
+    m_nineSlices.emplace(
+        SkinId::Banner,
+        NineSliceSkin{
+            "Assets/UI Elements/UI Elements/Banners/Banner.png",
+            {{0, 0}, {128, 128}},
+            {{192, 0}, {64, 128}},
+            {{320, 0}, {128, 128}},
+            {{0, 192}, {128, 64}},
+            {{192, 192}, {64, 64}},
+            {{320, 192}, {128, 64}},
+            {{0, 320}, {128, 128}},
+            {{192, 320}, {64, 128}},
+            {{320, 320}, {128, 128}},
+        });
+
     m_sprites.emplace(
         SkinId::BannerSlot,
         SpriteSkin{

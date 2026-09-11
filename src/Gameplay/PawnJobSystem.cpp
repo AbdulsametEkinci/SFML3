@@ -8,7 +8,8 @@ void PawnJobSystem::apply(
     const IntentBuffer& intents,
     EntityRegistry& entities,
     ComponentRegistry& components,
-    SelectionState& selection) const
+    SelectionState& selection,
+    const WorkerOrderTransitions& transitions) const
 {
     for (const Intent& intent : intents)
     {
@@ -27,10 +28,7 @@ void PawnJobSystem::apply(
                     assignment->job &&
                 components.getWorker(assignment->pawn))
             {
-                resetWorkerOrderState(
-                    assignment->pawn,
-                    components,
-                    WorkerNavigationReset::Preserve);
+                transitions.end(assignment->pawn, WorkerOrderEnd::UserCommand);
             }
             components.getPawn(assignment->pawn)->job = assignment->job;
             selection.pawnToolPaletteOpen = false;

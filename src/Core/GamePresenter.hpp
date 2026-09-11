@@ -5,6 +5,7 @@
 #include "../Audio/AudioSystem.hpp"
 #include "../Presentation/GameplayEventPublisher.hpp"
 #include "../Presentation/ParticleEffectSystem.hpp"
+#include "../Presentation/ResourceDepositFeedback.hpp"
 #include "../Presentation/TargetDamageFeedback.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
 #include "../Presentation/WorldSnapshotRequest.hpp"
@@ -56,6 +57,9 @@ public:
     // confirmed resource deposits without polling the stockpile each frame.
     void subscribeDeposited(
         Presentation::GameplayEventPublisher::DepositedHandler handler);
+    void subscribeSpeech(
+        Presentation::GameplayEventPublisher::SpeechHandler handler);
+    void playUiClick();
 
 private:
     [[nodiscard]] static Presentation::WorldSnapshotRequest
@@ -71,6 +75,7 @@ private:
     Presentation::TargetDamageFeedback m_targetDamageFeedback;
     Presentation::AudioSystem m_audio;
     Presentation::ParticleEffectSystem m_particles;
+    Presentation::ResourceDepositFeedback m_resourceDepositFeedback;
     Rendering::WorldRenderer m_renderer;
     Rendering::WorldDebugRenderer m_debugRenderer;
     UI::WorldUiRenderer m_worldUiRenderer;

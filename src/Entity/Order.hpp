@@ -13,4 +13,17 @@ struct GatherResourceOrder
     ResourceKind resource = ResourceKind::Wood;
 };
 
-using AgentOrder = std::variant<GatherResourceOrder>;
+struct DeliverInventoryOrder
+{
+    EntityId castle;
+};
+
+struct ConstructBuildingOrder
+{
+    EntityId building;
+};
+
+using AgentOrder = std::variant<
+    GatherResourceOrder,
+    DeliverInventoryOrder,
+    ConstructBuildingOrder>;

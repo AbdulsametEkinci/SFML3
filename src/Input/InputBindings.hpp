@@ -29,8 +29,8 @@ struct InputBindings
         sf::Keyboard::Key::Down,
     };
     sf::Keyboard::Key primaryAttack = sf::Keyboard::Key::F;
+    sf::Keyboard::Key primaryInteract = sf::Keyboard::Key::Space;
     sf::Keyboard::Key debugUnitAttack = sf::Keyboard::Key::L;
-    sf::Keyboard::Key build = sf::Keyboard::Key::Space;
     sf::Keyboard::Key toggleDebug = sf::Keyboard::Key::F3;
     sf::Keyboard::Key quit = sf::Keyboard::Key::Escape;
     std::array<sf::Keyboard::Key, 3> primaryLevelOverrides{

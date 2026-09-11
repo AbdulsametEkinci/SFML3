@@ -15,6 +15,7 @@ enum class SkinId
     SmallBarBase,
     SmallBarFill,
     SpecialPaper,
+    Banner,
     BigRibbonBlue,
     SwordBlue,
     SwordRed,

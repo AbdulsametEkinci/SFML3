@@ -34,6 +34,7 @@ GamePresenter::GamePresenter()
     m_targetDamageFeedback.connect(m_publisher);
     m_audio.connect(m_publisher);
     m_particles.connect(m_publisher);
+    m_resourceDepositFeedback.connect(m_publisher);
 }
 
 void GamePresenter::reset()
@@ -42,6 +43,7 @@ void GamePresenter::reset()
     m_attackerFeedback.reset();
     m_targetDamageFeedback.reset();
     m_particles.reset();
+    m_resourceDepositFeedback.reset();
     m_audio.reset();
 }
 
@@ -55,6 +57,17 @@ void GamePresenter::subscribeDeposited(
     Presentation::GameplayEventPublisher::DepositedHandler handler)
 {
     m_publisher.subscribeDeposited(std::move(handler));
+}
+
+void GamePresenter::subscribeSpeech(
+    Presentation::GameplayEventPublisher::SpeechHandler handler)
+{
+    m_publisher.subscribeSpeech(std::move(handler));
+}
+
+void GamePresenter::playUiClick()
+{
+    m_audio.playUiClick();
 }
 
 bool GamePresenter::initialize(Rendering::RenderScene scene)
@@ -85,6 +98,7 @@ void GamePresenter::update(
     m_attackerFeedback.update(dt);
     m_targetDamageFeedback.update(dt);
     m_particles.update(dt);
+    m_resourceDepositFeedback.update(dt);
     rebuild(session);
     // The camera looks at the hero, so its position is the listener for
     // distance-attenuated cadence audio. The cue batch was filled this frame
@@ -112,6 +126,7 @@ void GamePresenter::rebuild(
     m_attackerFeedback.apply(m_snapshot.render);
     m_targetDamageFeedback.apply(m_snapshot.render);
     m_particles.apply(m_snapshot.render);
+    m_resourceDepositFeedback.apply(m_snapshot);
 
     const Gameplay::ResourceStockpile& resources =
         session.resources();

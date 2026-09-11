@@ -9,6 +9,7 @@
 #include "../Entity/FacingComponent.hpp"
 #include "../Entity/HealthComponent.hpp"
 #include "../Entity/InteractionArea.hpp"
+#include "../Entity/InteractRangeComponent.hpp"
 #include "../Entity/KnockbackComponent.hpp"
 #include "../Entity/LevelComponent.hpp"
 #include "../Entity/MotionComponent.hpp"
@@ -17,8 +18,10 @@
 #include "../Entity/PawnComponent.hpp"
 #include "../Entity/RampTraversalComponent.hpp"
 #include "../Entity/ResourceSourceComponent.hpp"
+#include "../Entity/SpeechComponent.hpp"
 #include "../Entity/TransformComponent.hpp"
 #include "../Entity/WorkerComponent.hpp"
+#include "../Entity/WorkerInventoryComponent.hpp"
 
 #include <cstdint>
 #include <unordered_map>
@@ -43,7 +46,9 @@ public:
 
     void setMotion(EntityId id, MotionComponent value);
     void setInteraction(EntityId id, InteractionArea value);
+    void setInteractRange(EntityId id, InteractRangeComponent value);
     void setAttackRange(EntityId id, InteractionArea value);
+    void setDamageArea(EntityId id, DamageAreaComponent value);
     void setHealth(EntityId id, HealthComponent value);
     void setBuilding(EntityId id, BuildingComponent value);
     void setAttack(EntityId id, AttackComponent value);
@@ -51,14 +56,18 @@ public:
     void setPawn(EntityId id, PawnComponent value);
     void setResourceSource(EntityId id, ResourceSourceComponent value);
     void setWorker(EntityId id, WorkerComponent value);
+    void setWorkerInventory(EntityId id, WorkerInventoryComponent value);
     void setNavigationAgent(EntityId id, NavigationAgentComponent value);
     void setOrder(EntityId id, OrderComponent value);
+    void setSpeech(EntityId id, SpeechComponent value);
 
     // --- Optional component removers ---
 
     void eraseMotion(EntityId id);
     void eraseInteraction(EntityId id);
+    void eraseInteractRange(EntityId id);
     void eraseAttackRange(EntityId id);
+    void eraseDamageArea(EntityId id);
     void eraseHealth(EntityId id);
     void eraseBuilding(EntityId id);
     void eraseAttack(EntityId id);
@@ -66,8 +75,10 @@ public:
     void erasePawn(EntityId id);
     void eraseResourceSource(EntityId id);
     void eraseWorker(EntityId id);
+    void eraseWorkerInventory(EntityId id);
     void eraseNavigationAgent(EntityId id);
     void eraseOrder(EntityId id);
+    void eraseSpeech(EntityId id);
 
     void remove(EntityId id);
     void clear();
@@ -128,12 +139,27 @@ public:
         InteractionArea>&
     interactionPool() const;
 
+    [[nodiscard]] InteractRangeComponent* getInteractRange(EntityId id);
+    [[nodiscard]] const InteractRangeComponent* getInteractRange(
+        EntityId id) const;
+    [[nodiscard]] const std::unordered_map<
+        std::uint32_t,
+        InteractRangeComponent>&
+    interactRangePool() const;
+
     [[nodiscard]] InteractionArea* getAttackRange(EntityId id);
     [[nodiscard]] const InteractionArea* getAttackRange(EntityId id) const;
     [[nodiscard]] const std::unordered_map<
         std::uint32_t,
         InteractionArea>&
     attackRangePool() const;
+
+    [[nodiscard]] DamageAreaComponent* getDamageArea(EntityId id);
+    [[nodiscard]] const DamageAreaComponent* getDamageArea(EntityId id) const;
+    [[nodiscard]] const std::unordered_map<
+        std::uint32_t,
+        DamageAreaComponent>&
+    damageAreaPool() const;
 
     [[nodiscard]] HealthComponent* getHealth(EntityId id);
     [[nodiscard]] const HealthComponent* getHealth(EntityId id) const;
@@ -177,6 +203,14 @@ public:
     [[nodiscard]] const std::unordered_map<std::uint32_t, WorkerComponent>&
     workerPool() const;
 
+    [[nodiscard]] WorkerInventoryComponent* getWorkerInventory(EntityId id);
+    [[nodiscard]] const WorkerInventoryComponent* getWorkerInventory(
+        EntityId id) const;
+    [[nodiscard]] const std::unordered_map<
+        std::uint32_t,
+        WorkerInventoryComponent>&
+    workerInventoryPool() const;
+
     [[nodiscard]] NavigationAgentComponent* getNavigationAgent(EntityId id);
     [[nodiscard]] const NavigationAgentComponent* getNavigationAgent(
         EntityId id) const;
@@ -190,6 +224,11 @@ public:
     [[nodiscard]] const std::unordered_map<std::uint32_t, OrderComponent>&
     orderPool() const;
 
+    [[nodiscard]] SpeechComponent* getSpeech(EntityId id);
+    [[nodiscard]] const SpeechComponent* getSpeech(EntityId id) const;
+    [[nodiscard]] const std::unordered_map<std::uint32_t, SpeechComponent>&
+    speechPool() const;
+
 private:
     std::unordered_map<std::uint32_t, TransformComponent> m_transform;
     std::unordered_map<std::uint32_t, LevelComponent> m_level;
@@ -201,7 +240,9 @@ private:
 
     std::unordered_map<std::uint32_t, MotionComponent> m_motion;
     std::unordered_map<std::uint32_t, InteractionArea> m_interaction;
+    std::unordered_map<std::uint32_t, InteractRangeComponent> m_interactRange;
     std::unordered_map<std::uint32_t, InteractionArea> m_attackRange;
+    std::unordered_map<std::uint32_t, DamageAreaComponent> m_damageArea;
     std::unordered_map<std::uint32_t, HealthComponent> m_health;
     std::unordered_map<std::uint32_t, BuildingComponent> m_building;
     std::unordered_map<std::uint32_t, AttackComponent> m_attack;
@@ -210,7 +251,10 @@ private:
     std::unordered_map<std::uint32_t, ResourceSourceComponent>
         m_resourceSource;
     std::unordered_map<std::uint32_t, WorkerComponent> m_worker;
+    std::unordered_map<std::uint32_t, WorkerInventoryComponent>
+        m_workerInventory;
     std::unordered_map<std::uint32_t, NavigationAgentComponent>
         m_navigationAgent;
     std::unordered_map<std::uint32_t, OrderComponent> m_orders;
+    std::unordered_map<std::uint32_t, SpeechComponent> m_speech;
 };

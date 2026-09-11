@@ -6,6 +6,7 @@
 #include "MouseCursor.hpp"
 #include "ResourceHud.hpp"
 #include "SpriteWidget.hpp"
+#include "SpeechBanner.hpp"
 #include "UiAssets.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
@@ -37,6 +38,7 @@ public:
     void setScene(ScreenUiScene scene);
     void setWorldPointerInteractive(bool interactive);
     void setResourceModel(ResourceHudModel model);
+    void showSpeech(std::string text);
 
     [[nodiscard]] ScreenUiEventResult handleEvent(
         const sf::Event& event,
@@ -54,6 +56,7 @@ private:
     UiAssets m_assets;
     MainMenuScreen m_mainMenu;
     ResourceHud m_resourceHud;
+    SpeechBanner m_speechBanner;
     Button m_gameplayCloseButton;
     SpriteWidget m_gameplayCloseVisual;
     SpriteWidgetRenderer m_spriteRenderer;
@@ -61,7 +64,7 @@ private:
     MouseCursor m_mouseCursor;
     SkinId m_activeCursorSkin = SkinId::Cursor01;
     sf::View m_view{
-        sf::FloatRect({0.0f, 0.0f}, {1280.0f, 720.0f})};
+        sf::FloatRect({0.0f, 0.0f}, {1920.0f, 1080.0f})};
     ScreenUiScene m_scene = ScreenUiScene::MainMenu;
     bool m_worldPointerInteractive = false;
     bool m_initialized = false;

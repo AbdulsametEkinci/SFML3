@@ -59,6 +59,10 @@ void applyProfile(
     {
         registry.setWorker(id, WorkerComponent{});
     }
+    if (profile.workerInventory)
+    {
+        registry.setWorkerInventory(id, WorkerInventoryComponent{});
+    }
     if (profile.navigationAgent)
     {
         registry.setNavigationAgent(id, NavigationAgentComponent{});
@@ -97,6 +101,17 @@ bool EntityFactory::createEntity(
 
     applyProfile(id, profile, registry);
 
+    if (profile.interactRange)
+    {
+        registry.setInteractRange(
+            id, InteractRangeComponent{*profile.interactRange});
+    }
+
+    if (spawn.speech)
+    {
+        registry.setSpeech(id, SpeechComponent{*spawn.speech});
+    }
+
     if (!spawn.collisionCells.empty())
     {
         TileMaskCollider collider;
@@ -116,12 +131,26 @@ bool EntityFactory::createEntity(
         registry.setCollision(id, std::move(collision));
     }
 
-    if (std::optional<InteractionArea> area =
-            makeInteractionArea(
-                spawn.interactionCells,
-                profile.interactionAreaOrientation))
+    std::optional<InteractionArea> interactionArea =
+        makeInteractionArea(
+            spawn.interactionCells,
+            profile.interactionAreaOrientation);
+    std::optional<InteractionArea> damageArea =
+        makeInteractionArea(
+            spawn.attackableCells,
+            profile.damageAreaOrientation);
+
+    // Attackable_Range is an explicit building hurtbox. Unit combat uses the
+    // existing Interaction_Range directly and therefore needs no duplicate
+    // component.
+    if (damageArea)
     {
-        registry.setInteraction(id, std::move(*area));
+        registry.setDamageArea(
+            id, DamageAreaComponent{std::move(*damageArea)});
+    }
+    if (interactionArea)
+    {
+        registry.setInteraction(id, std::move(*interactionArea));
     }
     if (std::optional<InteractionArea> area =
             makeInteractionArea(

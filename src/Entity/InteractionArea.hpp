@@ -12,3 +12,10 @@ struct InteractionArea
     std::vector<RectangleCollider> cells;
     AreaOrientationPolicy orientation = AreaOrientationPolicy::Fixed;
 };
+
+// Incoming combat geometry (hurtbox). Kept as a distinct component so work,
+// deposit and construction reach can never accidentally enlarge damage reach.
+struct DamageAreaComponent
+{
+    InteractionArea area;
+};

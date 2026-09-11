@@ -33,15 +33,15 @@ struct AttackIntent
     std::optional<sf::Vector2f> direction;
 };
 
-struct BuildIntent
-{
-    EntityId actor;
-};
-
 struct LevelOverrideIntent
 {
     EntityId actor;
     int level = 0;
+};
+
+struct InteractIntent
+{
+    EntityId actor;
 };
 
 struct SelectEntityIntent
@@ -92,7 +92,7 @@ struct ResourceHitIntent
 using Intent = std::variant<
     MoveIntent,
     AttackIntent,
-    BuildIntent,
+    InteractIntent,
     LevelOverrideIntent,
     SelectEntityIntent,
     AssignPawnJobIntent,

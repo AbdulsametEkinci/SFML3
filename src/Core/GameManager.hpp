@@ -42,6 +42,9 @@ public:
     // instead of polling the stockpile each frame.
     void subscribeDeposited(
         Presentation::GameplayEventPublisher::DepositedHandler handler);
+    void subscribeSpeech(
+        Presentation::GameplayEventPublisher::SpeechHandler handler);
+    void playUiClick();
 
 private:
     void updateSession(float dt, const Input::InputSnapshot& input);

@@ -30,9 +30,10 @@ public:
     // Subscribes to the presentation cues and confirmed gameplay facts audio
     // must react to: swing cues play the attack whoosh, work-impact cues the
     // chop/mine strike, footstep cues the walk cadence, melee hit impacts play
-    // the take-damage thunk, and the work-struck sheep thunk arrives on its
+    // the take-damage thunk, the work-struck sheep thunk arrives on its
     // authoritative harvest event (EntityDamagedEvent).
     void connect(GameplayEventPublisher& publisher);
+    void playUiClick();
 
     // Ranks and allocates this frame's cue batch once per frame. The cue
     // handlers (subscribed in connect()) fill the frame-local request buffer
@@ -51,8 +52,11 @@ public:
         const std::unordered_set<std::uint32_t>& aliveSources);
 
 private:
+    void submitCue(Audio::AudioCueId cue, int variant,
+        sf::Vector2f position, std::uint32_t source);
     void handleImpact(const Gameplay::AttackImpactEvent& event);
     void handleDamaged(const Gameplay::EntityDamagedEvent& event);
+    void handleDeposited(const Gameplay::ResourceDepositedEvent& event);
     void handleSwingCue(const Gameplay::SwingCue& cue);
     void handleWorkImpactCue(const Gameplay::WorkImpactCue& cue);
     void handleFootstepCue(const Gameplay::FootstepCue& cue);

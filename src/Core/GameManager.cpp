@@ -102,6 +102,17 @@ void GameManager::subscribeDeposited(
     m_presenter.subscribeDeposited(std::move(handler));
 }
 
+void GameManager::subscribeSpeech(
+    Presentation::GameplayEventPublisher::SpeechHandler handler)
+{
+    m_presenter.subscribeSpeech(std::move(handler));
+}
+
+void GameManager::playUiClick()
+{
+    m_presenter.playUiClick();
+}
+
 bool GameManager::worldPointerPressed(sf::Vector2f position)
 {
     if (!m_loaded)

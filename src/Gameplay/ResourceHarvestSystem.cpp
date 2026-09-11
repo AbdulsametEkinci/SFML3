@@ -5,6 +5,8 @@
 #include "ResourceProfileCatalog.hpp"
 #include "ResourceTargetQuery.hpp"
 #include "WorkerOrderState.hpp"
+#include "PawnWorkPolicy.hpp"
+#include "WorkerInteractionQuery.hpp"
 
 #include <vector>
 
@@ -17,12 +19,9 @@ void ResourceHarvestSystem::apply(
     EntityRegistry& entities = context.entities;
     ComponentRegistry& components = context.components;
     CollisionWorld& collisionWorld = context.collisionWorld;
-    ResourceStockpile& stockpile = context.stockpile;
     ResourceAssignmentState& assignment = context.assignment;
     GameplayEventBuffer& outEvents = context.outEvents;
-    std::vector<EntityId>& outInterrupted = context.outInterrupted;
 
-    outInterrupted.clear();
     std::vector<EntityId> pendingRemovals;
     for (const Intent& intent : intents)
     {
@@ -40,6 +39,7 @@ void ResourceHarvestSystem::apply(
             !entities.contains(hit->source) ||
             !components.getPawn(hit->worker) ||
             !components.getWorker(hit->worker) ||
+            !components.getWorkerInventory(hit->worker) ||
             !order || order->source != hit->source ||
             !components.getResourceSource(hit->source) ||
             !components.getResourceSource(hit->source)->available() ||
@@ -50,10 +50,14 @@ void ResourceHarvestSystem::apply(
 
         const ResourceWorkStrategy* strategy =
             resourceWorkStrategy(components.getPawn(hit->worker)->job);
+        const WorkerInventoryComponent& inventory =
+            *components.getWorkerInventory(hit->worker);
         if (!strategy ||
             !strategy->accepts(
                 components.getResourceSource(hit->source)->kind()) ||
-            !ResourceTargetQueries::attackRangeOverlaps(
+            !PawnWorkPolicy::canCollect(inventory,
+                components.getResourceSource(hit->source)->kind()) ||
+            !WorkerInteractionQueries::attackRangeOverlaps(
                 hit->worker,
                 components,
                 hit->source,
@@ -80,9 +84,8 @@ void ResourceHarvestSystem::apply(
                 components.getTransform(hit->source)->position,
             });
 
-        // The gatherer's tool contacted the resource (interim impact marker).
-        // The cue follows the gameplay hit moment for now; a later animation
-        // pass may move it to the actual work-impact frame of the clip.
+        // WorkCycle produced the impact marker and this hit passed validation.
+        // Audio consumes the confirmed contact, not animation playback state.
         outEvents.emplace_back(
             WorkImpactCue{
                 hit->worker,
@@ -90,16 +93,11 @@ void ResourceHarvestSystem::apply(
                 components.getTransform(hit->worker)->position,
             });
 
-        stockpile.deposit(
-            components.getResourceSource(hit->source)->kind(),
-            components.getResourceSource(hit->source)->yieldPerHit());
         const ResourceSourceComponent* harvestedSource =
             components.getResourceSource(hit->source);
-        outEvents.emplace_back(
-            ResourceDepositedEvent{
-                harvestedSource->kind(),
-                harvestedSource->yieldPerHit(),
-            });
+        components.getWorkerInventory(hit->worker)->collect(
+            harvestedSource->kind(),
+            harvestedSource->yieldPerHit());
         if (!components.getHealth(hit->source)->depleted())
         {
             continue;
@@ -125,8 +123,8 @@ void ResourceHarvestSystem::apply(
         // Interrupt the workers reserved on this source (O(workers)) rather
         // than scanning the whole registry, and release their reservations so
         // the depleted source is no longer assigned.
-        for (const EntityId workerId :
-             assignment.workersOnSource(hit->source))
+        const auto affectedWorkers = assignment.workersOnSource(hit->source);
+        for (const EntityId workerId : affectedWorkers)
         {
             const GatherResourceOrder* order =
                 components.getOrder(workerId)
@@ -137,11 +135,7 @@ void ResourceHarvestSystem::apply(
             {
                 continue;
             }
-            resetWorkerOrderState(
-                workerId,
-                components,
-                WorkerNavigationReset::ClearAll);
-            outInterrupted.push_back(workerId);
+            context.transitions.end(workerId, WorkerOrderEnd::TargetLost);
         }
         assignment.releaseSource(hit->source);
 

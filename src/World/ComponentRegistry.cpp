@@ -72,6 +72,20 @@ void ComponentRegistry::setAttackRange(
     m_attackRange.insert_or_assign(id.value, std::move(value));
 }
 
+void ComponentRegistry::setInteractRange(
+    EntityId id,
+    InteractRangeComponent value)
+{
+    m_interactRange.insert_or_assign(id.value, std::move(value));
+}
+
+void ComponentRegistry::setDamageArea(
+    EntityId id,
+    DamageAreaComponent value)
+{
+    m_damageArea.insert_or_assign(id.value, std::move(value));
+}
+
 void ComponentRegistry::setHealth(
     EntityId id,
     HealthComponent value)
@@ -121,6 +135,13 @@ void ComponentRegistry::setWorker(
     m_worker.insert_or_assign(id.value, std::move(value));
 }
 
+void ComponentRegistry::setWorkerInventory(
+    EntityId id,
+    WorkerInventoryComponent value)
+{
+    m_workerInventory.insert_or_assign(id.value, std::move(value));
+}
+
 void ComponentRegistry::setNavigationAgent(
     EntityId id,
     NavigationAgentComponent value)
@@ -133,6 +154,13 @@ void ComponentRegistry::setOrder(
     OrderComponent value)
 {
     m_orders.insert_or_assign(id.value, std::move(value));
+}
+
+void ComponentRegistry::setSpeech(
+    EntityId id,
+    SpeechComponent value)
+{
+    m_speech.insert_or_assign(id.value, std::move(value));
 }
 
 void ComponentRegistry::eraseMotion(EntityId id)
@@ -185,6 +213,21 @@ void ComponentRegistry::eraseWorker(EntityId id)
     m_worker.erase(id.value);
 }
 
+void ComponentRegistry::eraseInteractRange(EntityId id)
+{
+    m_interactRange.erase(id.value);
+}
+
+void ComponentRegistry::eraseDamageArea(EntityId id)
+{
+    m_damageArea.erase(id.value);
+}
+
+void ComponentRegistry::eraseWorkerInventory(EntityId id)
+{
+    m_workerInventory.erase(id.value);
+}
+
 void ComponentRegistry::eraseNavigationAgent(EntityId id)
 {
     m_navigationAgent.erase(id.value);
@@ -193,6 +236,11 @@ void ComponentRegistry::eraseNavigationAgent(EntityId id)
 void ComponentRegistry::eraseOrder(EntityId id)
 {
     m_orders.erase(id.value);
+}
+
+void ComponentRegistry::eraseSpeech(EntityId id)
+{
+    m_speech.erase(id.value);
 }
 
 void ComponentRegistry::remove(EntityId id)
@@ -207,7 +255,9 @@ void ComponentRegistry::remove(EntityId id)
     m_animation.erase(key);
     m_motion.erase(key);
     m_interaction.erase(key);
+    m_interactRange.erase(key);
     m_attackRange.erase(key);
+    m_damageArea.erase(key);
     m_health.erase(key);
     m_building.erase(key);
     m_attack.erase(key);
@@ -215,8 +265,10 @@ void ComponentRegistry::remove(EntityId id)
     m_pawn.erase(key);
     m_resourceSource.erase(key);
     m_worker.erase(key);
+    m_workerInventory.erase(key);
     m_navigationAgent.erase(key);
     m_orders.erase(key);
+    m_speech.erase(key);
 }
 
 void ComponentRegistry::clear()
@@ -230,7 +282,9 @@ void ComponentRegistry::clear()
     m_animation.clear();
     m_motion.clear();
     m_interaction.clear();
+    m_interactRange.clear();
     m_attackRange.clear();
+    m_damageArea.clear();
     m_health.clear();
     m_building.clear();
     m_attack.clear();
@@ -238,8 +292,10 @@ void ComponentRegistry::clear()
     m_pawn.clear();
     m_resourceSource.clear();
     m_worker.clear();
+    m_workerInventory.clear();
     m_navigationAgent.clear();
     m_orders.clear();
+    m_speech.clear();
 }
 
 // --- Always-present ---
@@ -410,6 +466,25 @@ ComponentRegistry::interactionPool() const
     return m_interaction;
 }
 
+InteractRangeComponent* ComponentRegistry::getInteractRange(EntityId id)
+{
+    auto it = m_interactRange.find(id.value);
+    return it != m_interactRange.end() ? &it->second : nullptr;
+}
+
+const InteractRangeComponent* ComponentRegistry::getInteractRange(
+    EntityId id) const
+{
+    auto it = m_interactRange.find(id.value);
+    return it != m_interactRange.end() ? &it->second : nullptr;
+}
+
+const std::unordered_map<std::uint32_t, InteractRangeComponent>&
+ComponentRegistry::interactRangePool() const
+{
+    return m_interactRange;
+}
+
 InteractionArea* ComponentRegistry::getAttackRange(EntityId id)
 {
     auto it = m_attackRange.find(id.value);
@@ -427,6 +502,25 @@ const std::unordered_map<std::uint32_t, InteractionArea>&
 ComponentRegistry::attackRangePool() const
 {
     return m_attackRange;
+}
+
+DamageAreaComponent* ComponentRegistry::getDamageArea(EntityId id)
+{
+    auto it = m_damageArea.find(id.value);
+    return it != m_damageArea.end() ? &it->second : nullptr;
+}
+
+const DamageAreaComponent* ComponentRegistry::getDamageArea(
+    EntityId id) const
+{
+    auto it = m_damageArea.find(id.value);
+    return it != m_damageArea.end() ? &it->second : nullptr;
+}
+
+const std::unordered_map<std::uint32_t, DamageAreaComponent>&
+ComponentRegistry::damageAreaPool() const
+{
+    return m_damageArea;
 }
 
 HealthComponent* ComponentRegistry::getHealth(EntityId id)
@@ -557,6 +651,25 @@ ComponentRegistry::workerPool() const
     return m_worker;
 }
 
+WorkerInventoryComponent* ComponentRegistry::getWorkerInventory(EntityId id)
+{
+    auto it = m_workerInventory.find(id.value);
+    return it != m_workerInventory.end() ? &it->second : nullptr;
+}
+
+const WorkerInventoryComponent* ComponentRegistry::getWorkerInventory(
+    EntityId id) const
+{
+    auto it = m_workerInventory.find(id.value);
+    return it != m_workerInventory.end() ? &it->second : nullptr;
+}
+
+const std::unordered_map<std::uint32_t, WorkerInventoryComponent>&
+ComponentRegistry::workerInventoryPool() const
+{
+    return m_workerInventory;
+}
+
 NavigationAgentComponent* ComponentRegistry::getNavigationAgent(
     EntityId id)
 {
@@ -593,4 +706,22 @@ const std::unordered_map<std::uint32_t, OrderComponent>&
 ComponentRegistry::orderPool() const
 {
     return m_orders;
+}
+
+SpeechComponent* ComponentRegistry::getSpeech(EntityId id)
+{
+    auto it = m_speech.find(id.value);
+    return it != m_speech.end() ? &it->second : nullptr;
+}
+
+const SpeechComponent* ComponentRegistry::getSpeech(EntityId id) const
+{
+    auto it = m_speech.find(id.value);
+    return it != m_speech.end() ? &it->second : nullptr;
+}
+
+const std::unordered_map<std::uint32_t, SpeechComponent>&
+ComponentRegistry::speechPool() const
+{
+    return m_speech;
 }

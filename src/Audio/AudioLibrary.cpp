@@ -24,6 +24,8 @@ AudioCueId workCueForJob(PawnJob job)
         return AudioCueId::WoodChop;
     case PawnJob::Miner:
         return AudioCueId::MineStrike;
+    case PawnJob::Builder:
+        return AudioCueId::BuildStrike;
     default:
         return AudioCueId::Count;
     }

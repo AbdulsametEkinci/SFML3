@@ -15,8 +15,8 @@
 
 namespace
 {
-constexpr unsigned int windowWidth = 1280;
-constexpr unsigned int windowHeight = 720;
+constexpr unsigned int windowWidth = 1920;
+constexpr unsigned int windowHeight = 1080;
 }
 
 namespace Application
@@ -92,6 +92,11 @@ bool GameApplication::initialize()
                  stockpile.amount(ResourceKind::Meat),
                  stockpile.amount(ResourceKind::Gold)});
         });
+    m_game.subscribeSpeech(
+        [this](const Gameplay::SpeechPresentedEvent& event)
+        {
+            m_screenUi.showSpeech(event.text);
+        });
     m_clock.restart();
     return true;
 }
@@ -106,7 +111,14 @@ void GameApplication::processEvents()
             continue;
         }
 
-        if (handleUiResult(m_screenUi.handleEvent(*event, m_window)))
+        const UI::ScreenUiEventResult uiResult =
+            m_screenUi.handleEvent(*event, m_window);
+        if (event->is<sf::Event::MouseButtonPressed>() &&
+            uiResult == UI::ScreenUiEventResult::Consumed)
+        {
+            m_game.playUiClick();
+        }
+        if (handleUiResult(uiResult))
         {
             continue;
         }
@@ -133,11 +145,18 @@ bool GameApplication::handleWorldUiEvent(const sf::Event& event)
     {
         if (pressed->button == sf::Mouse::Button::Right)
         {
-            return m_game.cancelBuildingPlacement();
+            const bool handled = m_game.cancelBuildingPlacement();
+            if (handled) m_game.playUiClick();
+            return handled;
         }
-        return pressed->button == sf::Mouse::Button::Left &&
-               m_game.worldPointerPressed(
-                   worldPosition(pressed->position));
+        if (pressed->button != sf::Mouse::Button::Left)
+        {
+            return false;
+        }
+        const bool handled = m_game.worldPointerPressed(
+            worldPosition(pressed->position));
+        if (handled) m_game.playUiClick();
+        return handled;
     }
     if (const auto* released =
             event.getIf<sf::Event::MouseButtonReleased>())

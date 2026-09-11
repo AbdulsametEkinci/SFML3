@@ -1,22 +1,35 @@
 #pragma once
 
 #include "../World/ComponentRegistry.hpp"
-#include "../World/EntityRegistry.hpp"
+#include "ResourceAssignmentState.hpp"
+#include "WorkerAcquisitionQueue.hpp"
+
+namespace Navigation { class System; }
 
 namespace Gameplay
 {
-enum class WorkerNavigationReset
-{
-    Preserve,
-    ClearRoute,
-    ClearAll,
-};
+enum class WorkerOrderEnd { UserCommand, TargetLost, Completed, RouteFailed };
 
-// Clears the persistent order and its FSM state together. Callers explicitly
-// choose how much navigation-agent state to retain so an unreachable-target
-// rejection is not accidentally erased during normal re-acquisition.
-void resetWorkerOrderState(
-    EntityId workerId,
-    ComponentRegistry& components,
-    WorkerNavigationReset navigationReset);
+// Owns order teardown, including route jobs, reservations and queued acquisition.
+class WorkerOrderTransitions
+{
+public:
+    WorkerOrderTransitions(ComponentRegistry& components,
+        ResourceAssignmentState& assignment, Navigation::System& navigation,
+        Navigation::System& qualification, WorkerAcquisitionQueue& acquisitions)
+        : m_components(components), m_assignment(assignment),
+          m_navigation(navigation), m_qualification(qualification),
+          m_acquisitions(acquisitions) {}
+
+    void end(EntityId worker, WorkerOrderEnd reason) const;
+    void replace(EntityId worker, AgentOrder order,
+        WorkerOrderEnd reason = WorkerOrderEnd::UserCommand) const;
+
+private:
+    ComponentRegistry& m_components;
+    ResourceAssignmentState& m_assignment;
+    Navigation::System& m_navigation;
+    Navigation::System& m_qualification;
+    WorkerAcquisitionQueue& m_acquisitions;
+};
 }

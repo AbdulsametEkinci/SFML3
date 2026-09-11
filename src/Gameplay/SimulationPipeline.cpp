@@ -1,7 +1,6 @@
 #include "SimulationPipeline.hpp"
 
 #include "ActionSystem.hpp"
-#include "BuildingSystem.hpp"
 #include "BuildingPlacementSystem.hpp"
 #include "CollisionBodyAdapter.hpp"
 #include "DefeatedSystem.hpp"
@@ -9,9 +8,12 @@
 #include "ExternalMotionSystem.hpp"
 #include "MovementSystem.hpp"
 #include "PawnJobSystem.hpp"
+#include "WorkerOrderState.hpp"
+#include "WorkerExecutionContext.hpp"
 #include "PawnWorkSystem.hpp"
 #include "ResourceHarvestSystem.hpp"
 #include "SelectionSystem.hpp"
+#include "SpeechInteractionSystem.hpp"
 #include "../Physics/CollisionWorld.hpp"
 
 namespace Gameplay
@@ -61,6 +63,7 @@ inline constexpr int defaultPathfindingNodesPerFrame = 128;
 
 void SimulationPipeline::initialize(const World::GameWorld& world)
 {
+    m_workerAcquisitions.clear();
     m_aiIntents.configure(world);
     m_navigation.clear();
     m_resourceRouteQualification.clear();
@@ -101,15 +104,20 @@ void SimulationPipeline::update(
     m_playerIntents.collect(frame.input, frame.controls, intents);
     m_aiIntents.collect(world, frame.controls, frame.dt, intents);
 
+    const WorkerOrderTransitions transitions{components, state.resourceAssignment,
+        m_navigation, m_resourceRouteQualification, m_workerAcquisitions};
+
     // This order is gameplay policy. Keep it visible here.
     SelectionSystem{}.apply(
         intents, entities, components, state.selection);
+    SpeechInteractionSystem{}.apply(
+        intents, entities, components, state.events);
     PawnJobSystem{}.apply(
-        intents, entities, components, state.selection);
+        intents, entities, components, state.selection, transitions);
     BuildingPlacementSystem{}.apply(
         intents,
         world,
-        state.buildingPlacement);
+        state.buildingPlacement, transitions);
 
     // Placement may spawn a fully collidable entity. Build the immutable
     // physics view afterwards so the new building blocks this same frame.
@@ -129,44 +137,35 @@ void SimulationPipeline::update(
         frame.dt,
         state.resourceAssignment,
         intents,
+        state.resources,
+        state.events,
+        transitions,
+        m_workerAcquisitions,
     };
     PawnWorkSystem{}.collect(workerContext);
-    std::vector<EntityId> interruptedWorkers;
     HarvestContext harvestContext{
         entities,
         components,
         collisionWorld,
-        state.resources,
         state.resourceAssignment,
         state.events,
-        interruptedWorkers,
+        transitions,
     };
     ResourceHarvestSystem{}.apply(intents, harvestContext);
-    for (const EntityId worker : interruptedWorkers)
-    {
-        // The harvested source was depleted and its target changed this
-        // frame. Cancel the stale in-flight route so the next frame's
-        // beginFrame does not spend its pathfinding budget on it. The source
-        // reservation is released inside the harvest system.
-        m_navigation.cancel(worker);
-        m_resourceRouteQualification.cancel(worker);
-    }
     ActionSystem actions(
         collisionWorld, entities, components, world.map());
     actions.applyLevelOverrides(intents);
     actions.startAttacks(intents, state.events);
-    BuildingSystem{entities, components}.completeNearby(intents);
     MovementSystem{collisionWorld}.apply(
         intents, entities, components, frame.dt);
     ExternalMotionSystem{collisionWorld}.update(
         entities, components, frame.dt);
     EntityStateSystem{}.update(
         entities, components, frame.dt, state.events);
-    // Attacks resolve in two stages after the action timer advances:
-    // 1) mid-swing impact -> AttackImpactEvent for visual hit feedback.
-    // 2) animation finished -> authoritative damage / knockback / defeat.
+    // Impact resolves feedback, damage and knockback together. Completion
+    // only ends the action; it must never apply a second hit.
     actions.resolveAttackImpacts(state.events);
-    actions.resolveFinishedAttacks(state.events);
+    actions.finishAttacks();
     // Event-driven removal: consume the confirmed defeat facts emitted during
     // combat resolution and drop the defeated entities from the world this
     // same frame (before the snapshot is rebuilt).

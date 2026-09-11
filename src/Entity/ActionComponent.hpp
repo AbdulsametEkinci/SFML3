@@ -31,13 +31,12 @@ public:
     void update(float dt);
 
     // True once when the attack reaches its impact time (the blow visually
-    // connecting mid-swing). Consuming clears the latch; a combat system uses
-    // it to emit hit feedback before the authoritative damage resolves.
+    // connecting mid-swing). Consuming clears only the pending notification;
+    // feedback and authoritative damage resolve together at this marker.
     [[nodiscard]] bool consumeAttackImpact();
 
     // True once after an attack's duration elapses (the attack "animation"
-    // finished). Consuming clears the latch; it is meant for a combat system
-    // to apply the attack's effects at impact time rather than at start time.
+    // finished). This is lifecycle completion, not another damage marker.
     [[nodiscard]] bool consumeAttackFinished();
 
     [[nodiscard]] ActionState state() const;
@@ -55,6 +54,7 @@ private:
     float m_duration = 0.0f;
     float m_impactTime = 0.0f;
     bool m_attackImpacted = false;
+    bool m_impactReached = false;
     bool m_attackFinished = false;
     HorizontalFacing m_facing = HorizontalFacing::Right;
     FacingDirection m_direction = FacingDirection::Right;

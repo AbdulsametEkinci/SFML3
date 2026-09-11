@@ -116,6 +116,11 @@ void ensureEntityAnimationAssets(
         ensureAnimationAsset(scene, authored, variant.moving);
         ensureAnimationAsset(scene, authored, variant.interacting);
     }
+    for (const Rendering::PawnCargoAnimationAsset& variant :
+         definition.pawnCargoVariants)
+    {
+        ensureAnimationAsset(scene, authored, variant.moving);
+    }
 }
 
 sf::Vector2i tilesetPixelSize(

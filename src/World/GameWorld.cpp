@@ -126,6 +126,7 @@ EntityId GameWorld::spawn(
         spawn.collisionCells = geometry->collisionCells;
         spawn.interactionCells = geometry->interactionCells;
         spawn.attackRangeCells = geometry->attackRangeCells;
+        spawn.attackableCells = geometry->attackableCells;
     }
     const EntityId id = m_entities.add(kind);
     if (!id ||

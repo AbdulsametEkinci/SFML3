@@ -13,7 +13,6 @@ namespace
 // A re-trigger on the source's own slot is swallowed while the previous clip
 // still rings through the first fraction of its length, so a rapid combo never
 // truncates a whoosh/swell mid-air and a single source never overlaps itself.
-constexpr float restartFraction = 0.6f;
 
 // Requests whose producer did not supply a clip length fall back to a short
 // ring so the manager can still reason about occupancy.
@@ -222,7 +221,7 @@ void VoiceManager::allocate(
             const Slot& slot = slots[preferred];
             if (slot.ringing(now) &&
                 now - slot.startedAt <
-                    slot.clipSeconds * restartFraction)
+                    slot.clipSeconds * cueDefinition(candidate.request.cue).restartFraction)
             {
                 continue;
             }

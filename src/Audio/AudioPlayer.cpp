@@ -40,19 +40,35 @@ constexpr const char* footstepPaths[] = {
     "Assets/Audio/Move/WASD Sound Grass Run 05.wav",
     "Assets/Audio/Move/WASD Sound Grass Run 06.wav",
 };
+constexpr const char* buildStrikePaths[] = {
+    "Assets/Audio/Build/Build1.ogg",
+    "Assets/Audio/Build/Build2.ogg",
+};
+constexpr const char* buildDonePaths[] = {
+    "Assets/Audio/Build/BuildDone.ogg",
+};
 constexpr const char* impactPaths[] = {
     "Assets/Audio/TakeDamage/Sword Impact Hit 1.wav",
     "Assets/Audio/TakeDamage/Sword Impact Hit 3.wav",
 };
-
+constexpr const char* uiClickPaths[] = {
+    "Assets/Audio/UI/Menu/click1.wav",
+};
+constexpr const char* dropPopPaths[] = {
+    "Assets/Audio/UI/DropResourceCastle/Pop.ogg",
+};
 // Index -> clip file list for every cue, kept next to CueDefinition so the
 // two stay in lockstep (cueDefinition().clipCount == table.size()).
 constexpr CueClipTable cueClipTables[] = {
     {Audio::AudioCueId::Swing, swingPaths, 3},
     {Audio::AudioCueId::WoodChop, woodChopPaths, 2},
     {Audio::AudioCueId::MineStrike, mineStrikePaths, 2},
+    {Audio::AudioCueId::BuildStrike, buildStrikePaths, 2},
+    {Audio::AudioCueId::BuildDone, buildDonePaths, 1},
     {Audio::AudioCueId::Footstep, footstepPaths, 6},
     {Audio::AudioCueId::Impact, impactPaths, 2},
+    {Audio::AudioCueId::UiClick, uiClickPaths, 1},
+    {Audio::AudioCueId::DropPop, dropPopPaths, 1},
 };
 
 const CueClipTable& cueClipTable(Audio::AudioCueId cue)
@@ -235,40 +251,9 @@ void AudioPlayer::playSlot(
         return;
     }
 
-    const std::vector<sf::SoundBuffer>& clips = m_clips[cueIndex];
-    // Resolve the clip slot by the cue's own selection rule. For Indexed cues
-    // the variant is clamped into the fixed clip range; for Cyclic cues the
-    // cursor advances on every attempt and skips empty (failed) slots.
-    std::size_t clipSlot = 0;
-    if (definition.variation == ClipVariation::Indexed)
-    {
-        if (clips.empty())
-        {
-            return;
-        }
-        clipSlot = clipVariant >= 0
-                       ? static_cast<std::size_t>(clipVariant)
-                       : 0u;
-        clipSlot = std::min(clipSlot, clips.size() - 1u);
-    }
-    else
-    {
-        const std::size_t slotCount = clips.size();
-        if (slotCount == 0)
-        {
-            return;
-        }
-        for (std::size_t attempts = 0; attempts < slotCount; ++attempts)
-        {
-            std::size_t& cursor = m_nextClipSlot[cueIndex];
-            clipSlot = cursor % slotCount;
-            ++cursor;
-            if (clips[clipSlot].getSampleCount() != 0)
-            {
-                break;
-            }
-        }
-    }
+    const auto& clips = m_clips[cueIndex];
+    if (clipVariant < 0 || static_cast<std::size_t>(clipVariant) >= clips.size()) return;
+    const std::size_t clipSlot = static_cast<std::size_t>(clipVariant);
 
     sf::Sound& voice = pool[slotIndex];
     const sf::SoundBuffer& buffer = clips[clipSlot];
@@ -320,19 +305,28 @@ float AudioPlayer::clipDuration(
     {
         return 0.0f;
     }
-    const CueDefinition definition = cueDefinition(cue);
-    std::size_t clipSlot = 0;
-    if (definition.variation == ClipVariation::Indexed)
-    {
-        clipSlot = clipVariant >= 0
-                       ? static_cast<std::size_t>(clipVariant)
-                       : 0u;
-        clipSlot = std::min(clipSlot, clips.size() - 1u);
-    }
-    else
-    {
-        clipSlot = m_nextClipSlot[cueIndex] % clips.size();
-    }
-    return clips[clipSlot].getDuration().asSeconds();
+    if (clipVariant < 0 || static_cast<std::size_t>(clipVariant) >= clips.size()) return 0.0f;
+    return clips[static_cast<std::size_t>(clipVariant)].getDuration().asSeconds();
 }
+
+std::optional<AudioPlayer::ResolvedClip> AudioPlayer::resolveClip(AudioCueId cue, int variant)
+{
+    const std::size_t cueIndex = static_cast<std::size_t>(cue);
+    if (cueIndex >= m_clips.size() || m_clips[cueIndex].empty()) return std::nullopt;
+    const auto& clips = m_clips[cueIndex];
+    std::size_t index = std::min(
+        static_cast<std::size_t>(std::max(variant, 0)), clips.size() - 1);
+    if (cueDefinition(cue).variation == ClipVariation::Cyclic)
+    {
+        // Advance per resolved request, including cues later rejected by voice admission.
+        for (std::size_t attempt = 0; attempt < clips.size(); ++attempt)
+        {
+            index = m_nextClipSlot[cueIndex]++ % clips.size();
+            if (clips[index].getSampleCount() != 0) break;
+        }
+    }
+    if (clips[index].getSampleCount() == 0) return std::nullopt;
+    return ResolvedClip{static_cast<int>(index), clips[index].getDuration().asSeconds()};
+}
+
 } // namespace Audio

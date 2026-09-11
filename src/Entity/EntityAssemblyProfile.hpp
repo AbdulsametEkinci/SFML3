@@ -22,12 +22,16 @@ struct EntityAssemblyProfile
     std::optional<BuildingComponentDefinition> building;
     std::optional<ResourceSourceDefinition> resourceSource;
     std::optional<EllipseCollider> defaultEllipse;
+    std::optional<EllipseCollider> interactRange;
     AreaOrientationPolicy interactionAreaOrientation =
         AreaOrientationPolicy::Fixed;
     AreaOrientationPolicy attackRangeOrientation =
         AreaOrientationPolicy::Fixed;
+    AreaOrientationPolicy damageAreaOrientation =
+        AreaOrientationPolicy::Fixed;
     bool pawn = false;
     bool worker = false;
+    bool workerInventory = false;
     bool navigationAgent = false;
     bool agentOrders = false;
 };

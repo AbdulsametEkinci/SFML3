@@ -32,18 +32,13 @@ struct PendingResourceRouteValidation
     }
 };
 
-// Persistent across frames. Limits resource target acquisition to one pawn
-// per frame (round-robin) and reserves each source to a bounded set of
-// workers so the frame does not burst several identical A* searches onto the
-// same resource.
+// Resource reservations and candidate-route validation only.
+// Acquisition scheduling belongs to WorkerAcquisitionQueue.
 struct ResourceAssignmentState
 {
     // How many workers may gather from a single resource source.
     static constexpr std::size_t workersPerSource = 2;
 
-    // Pawns waiting to acquire a new resource target, processed round-robin.
-    std::vector<EntityId> pendingAcquisitions;
-    std::size_t nextAcquisitionIndex = 0;
     // Reserved sources (keyed by .value), each holding up to workersPerSource
     // assigned workers.
     std::map<std::uint32_t, std::vector<EntityId>> sourceToWorker;
@@ -53,39 +48,6 @@ struct ResourceAssignmentState
     // owned by Navigation::System.
     std::map<std::uint32_t, PendingResourceRouteValidation>
         pendingTargetValidations;
-
-    void enqueue(EntityId worker)
-    {
-        if (!worker)
-        {
-            return;
-        }
-        if (std::find(
-                pendingAcquisitions.begin(),
-                pendingAcquisitions.end(),
-                worker) == pendingAcquisitions.end())
-        {
-            pendingAcquisitions.push_back(worker);
-        }
-    }
-
-    [[nodiscard]] std::optional<EntityId> takeNextPending()
-    {
-        if (pendingAcquisitions.empty())
-        {
-            return std::nullopt;
-        }
-
-        const std::size_t index =
-            nextAcquisitionIndex % pendingAcquisitions.size();
-        const EntityId worker = pendingAcquisitions[index];
-        pendingAcquisitions.erase(
-            pendingAcquisitions.begin() + index);
-        nextAcquisitionIndex = pendingAcquisitions.empty()
-                                   ? 0
-                                   : index % pendingAcquisitions.size();
-        return worker;
-    }
 
     void releaseWorker(EntityId worker)
     {

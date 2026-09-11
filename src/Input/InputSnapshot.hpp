@@ -14,8 +14,8 @@ struct InputSnapshot
     sf::Vector2f primaryMovement;
     sf::Vector2f debugUnitMovement;
     bool primaryAttackPressed = false;
+    bool primaryInteractPressed = false;
     bool debugUnitAttackPressed = false;
-    bool buildPressed = false;
     bool toggleDebugPressed = false;
     std::optional<int> primaryLevelOverride;
 };

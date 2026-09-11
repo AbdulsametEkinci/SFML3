@@ -9,6 +9,7 @@
 #include <array>
 #include <cstddef>
 #include <vector>
+#include <optional>
 
 namespace Audio
 {
@@ -34,11 +35,11 @@ public:
 
     void setVolume(float volume);
 
-    // Starts the request on the voice addressed by (category, slotIndex).
-    // The clip is chosen by the cue's CueDefinition: Indexed cues select slot
-    // clipVariant (clamped to the loaded range), Cyclic cues advance their own
-    // cursor. volumeGain is a 0..1 attenuation (request channel gain *
-    // distance gain) on top of the family's base volume.
+    // Resolve once at submission. Index and duration stay paired through admission/play.
+    struct ResolvedClip { int index; float seconds; };
+    [[nodiscard]] std::optional<ResolvedClip> resolveClip(AudioCueId cue, int variant);
+
+    // Plays the already-resolved clip index on the allocated voice.
     void playSlot(
         AudioCueId cue,
         std::size_t slotIndex,
@@ -48,8 +49,7 @@ public:
     // Cuts off the sound currently playing on the slot (stolen by the manager).
     void stopSlot(AudioCategory category, std::size_t slotIndex);
 
-    // Length in seconds of the clip a request with this (cue, clipVariant)
-    // would play next, so the VoiceManager can track each slot's ring window.
+    // Exact duration of a resolved index.
     float clipDuration(AudioCueId cue, int clipVariant) const;
 
 private:

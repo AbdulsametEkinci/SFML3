@@ -1,5 +1,7 @@
 #include "InteractionAreaQueries.hpp"
 
+#include "../Physics/CollisionGeometryQueries.hpp"
+
 #include <algorithm>
 
 namespace
@@ -98,5 +100,30 @@ bool overlap(
         }
     }
     return false;
+}
+
+bool overlap(
+    const EllipseCollider& actorRange,
+    sf::Vector2f actorPosition,
+    const InteractionArea& targetArea,
+    sf::Vector2f targetPosition,
+    HorizontalFacing targetFacing)
+{
+    const sf::Vector2f center = actorRange.centerAt(actorPosition);
+    const sf::Vector2f radii = actorRange.size * 0.5f;
+    return std::any_of(
+        targetArea.cells.begin(),
+        targetArea.cells.end(),
+        [&](const RectangleCollider& targetCell)
+        {
+            return CollisionGeometryQueries::ellipseIntersectsRectangle(
+                center,
+                radii,
+                cellBoundsAt(
+                    targetArea,
+                    targetCell,
+                    targetPosition,
+                    targetFacing));
+        });
 }
 }

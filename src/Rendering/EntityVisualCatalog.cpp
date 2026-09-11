@@ -15,12 +15,17 @@ constexpr int pawnIdleAxeTilesetUid = 110010;
 constexpr int pawnIdleKnifeTilesetUid = 110011;
 constexpr int pawnIdleHammerTilesetUid = 110012;
 constexpr int pawnIdlePickaxeTilesetUid = 110013;
+constexpr int pawnRunHammerTilesetUid = 110024;
+constexpr int pawnInteractHammerTilesetUid = 110025;
 constexpr int pawnRunAxeTilesetUid = 110014;
 constexpr int pawnInteractAxeTilesetUid = 110015;
 constexpr int pawnRunKnifeTilesetUid = 110016;
 constexpr int pawnInteractKnifeTilesetUid = 110017;
 constexpr int pawnRunPickaxeTilesetUid = 110018;
 constexpr int pawnInteractPickaxeTilesetUid = 110019;
+constexpr int pawnRunWoodTilesetUid = 110021;
+constexpr int pawnRunMeatTilesetUid = 110022;
+constexpr int pawnRunGoldTilesetUid = 110023;
 constexpr int gold1TilesetUid = 120101;
 constexpr int gold2TilesetUid = 120102;
 constexpr int gold3TilesetUid = 120103;
@@ -123,6 +128,31 @@ const Rendering::AlternateAnimationAsset pawnInteractPickaxe{
     "Pawn_Interact_Pickaxe",
     Rendering::AsepriteAnimationId::PawnInteractPickaxe,
 };
+const Rendering::AlternateAnimationAsset pawnRunHammer{
+    pawnRunHammerTilesetUid,
+    "Pawn_Run_Hammer",
+    Rendering::AsepriteAnimationId::PawnRunHammer,
+};
+const Rendering::AlternateAnimationAsset pawnInteractHammer{
+    pawnInteractHammerTilesetUid,
+    "Pawn_Interact_Hammer",
+    Rendering::AsepriteAnimationId::PawnInteractHammer,
+};
+const Rendering::AlternateAnimationAsset pawnRunWood{
+    pawnRunWoodTilesetUid,
+    "Pawn_Run_Wood",
+    Rendering::AsepriteAnimationId::PawnRunWood,
+};
+const Rendering::AlternateAnimationAsset pawnRunMeat{
+    pawnRunMeatTilesetUid,
+    "Pawn_Run_Meat",
+    Rendering::AsepriteAnimationId::PawnRunMeat,
+};
+const Rendering::AlternateAnimationAsset pawnRunGold{
+    pawnRunGoldTilesetUid,
+    "Pawn_Run_Gold",
+    Rendering::AsepriteAnimationId::PawnRunGold,
+};
 const Rendering::AlternateAnimationAsset gold1Idle{
     gold1TilesetUid,
     "Gold_Stone_1_Highlight",
@@ -217,7 +247,12 @@ const Rendering::EntityAnimationDefinition pawnAnimation{
     nullptr,
     {},
     {
-        {PawnJob::Builder, &pawnIdleHammer},
+        {
+            PawnJob::Builder,
+            &pawnIdleHammer,
+            &pawnRunHammer,
+            &pawnInteractHammer,
+        },
         {
             PawnJob::Lumberjack,
             &pawnIdleAxe,
@@ -236,6 +271,11 @@ const Rendering::EntityAnimationDefinition pawnAnimation{
             &pawnRunPickaxe,
             &pawnInteractPickaxe,
         },
+    },
+    {
+        {ResourceKind::Wood, &pawnRunWood},
+        {ResourceKind::Meat, &pawnRunMeat},
+        {ResourceKind::Gold, &pawnRunGold},
     },
 };
 

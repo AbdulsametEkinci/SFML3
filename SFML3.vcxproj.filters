@@ -125,7 +125,6 @@
     <ClCompile Include="src\Gameplay\DefeatedSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\BuildingPlacementSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\BuildingPlacementValidator.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
-    <ClCompile Include="src\Gameplay\BuildingSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\CollisionBodyAdapter.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\ActionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\AiIntentSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
@@ -143,11 +142,16 @@
     <ClCompile Include="src\Gameplay\ResourceProfileCatalog.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\ResourceTargetQuery.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\WorkerOrderExecutor.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\WorkerApproach.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\WorkerTaskExecutors.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\WorkerInteractionQuery.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\BuildingWorkQuery.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\WorkerOrderState.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\PlayerIntentSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\RouteFollowerSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\SimulationPipeline.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\SelectionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\SpeechInteractionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Navigation\AStarPathfinder.cpp"><Filter>Source Files\Navigation</Filter></ClCompile>
     <ClCompile Include="src\Navigation\HierarchicalRoutePlanner.cpp"><Filter>Source Files\Navigation</Filter></ClCompile>
     <ClCompile Include="src\Navigation\NavigationGrid.cpp"><Filter>Source Files\Navigation</Filter></ClCompile>
@@ -179,6 +183,7 @@
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp"><Filter>Source Files\Physics</Filter></ClCompile>
     <ClCompile Include="src\Presentation\WorldSnapshotBuilder.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
     <ClCompile Include="src\Presentation\ParticleEffectSystem.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
+    <ClCompile Include="src\Presentation\ResourceDepositFeedback.cpp"><Filter>Source Files\Presentation</Filter></ClCompile>
     <ClCompile Include="src\Audio\AudioLibrary.cpp"><Filter>Source Files\Audio</Filter></ClCompile>
     <ClCompile Include="src\Audio\AudioPlayer.cpp"><Filter>Source Files\Audio</Filter></ClCompile>
     <ClCompile Include="src\Audio\AudioSystem.cpp"><Filter>Source Files\Audio</Filter></ClCompile>
@@ -221,6 +226,7 @@
     <ClCompile Include="src\UI\ResourceHud.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\ResourceHudProfile.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\ScreenUi.cpp"><Filter>Source Files\UI</Filter></ClCompile>
+    <ClCompile Include="src\UI\SpeechBanner.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\SpriteWidget.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\Text.cpp"><Filter>Source Files\UI</Filter></ClCompile>
     <ClCompile Include="src\UI\UiAssets.cpp"><Filter>Source Files\UI</Filter></ClCompile>
@@ -254,7 +260,6 @@
     <ClInclude Include="src\Gameplay\BuildingPlacementState.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\BuildingPlacementSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\BuildingPlacementValidator.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
-    <ClInclude Include="src\Gameplay\BuildingSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\ActionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\AiIntentSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\EntityStateSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
@@ -278,12 +283,21 @@
     <ClInclude Include="src\Gameplay\ResourceStockpile.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\ResourceTargetQuery.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\WorkerOrderExecutor.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\WorkerExecutionContext.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\WorkerApproach.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\WorkerTaskExecutors.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\WorkerInteractionQuery.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\BuildingWorkQuery.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\WorkerAcquisitionQueue.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\PawnWorkPolicy.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Entity\WorkCycle.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\WorkerOrderState.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\PlayerIntentSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\RouteFollowerSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\SimulationPipeline.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\SelectionState.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\SelectionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\SpeechInteractionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Entity\ActionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AnimationPlayback.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AttackComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
@@ -298,6 +312,8 @@
     <ClInclude Include="src\Entity\FacingComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\HealthComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\InteractionArea.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\InteractRangeComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\SpeechComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\KnockbackComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\LevelComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\MotionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
@@ -309,6 +325,7 @@
     <ClInclude Include="src\Entity\ResourceKind.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\ResourceSourceComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\WorkerComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\WorkerInventoryComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\TransformComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkPathResolver.hpp"><Filter>Header Files\Map</Filter></ClInclude>
     <ClInclude Include="src\Map\LdtkEntitySemantics.hpp"><Filter>Header Files\Map</Filter></ClInclude>
@@ -343,6 +360,7 @@
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp"><Filter>Header Files\Physics</Filter></ClInclude>
     <ClInclude Include="src\Presentation\WorldSnapshot.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\ParticleEffectSystem.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
+    <ClInclude Include="src\Presentation\ResourceDepositFeedback.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Presentation\GameplayEventPublisher.hpp"><Filter>Header Files\Presentation</Filter></ClInclude>
     <ClInclude Include="src\Event\Signal.hpp"><Filter>Header Files\Event</Filter></ClInclude>
     <ClInclude Include="src\Audio\AudioLibrary.hpp"><Filter>Header Files\Audio</Filter></ClInclude>
@@ -397,6 +415,7 @@
     <ClInclude Include="src\UI\Button.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\MouseCursor.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\ScreenUi.hpp"><Filter>Header Files\UI</Filter></ClInclude>
+    <ClInclude Include="src\UI\SpeechBanner.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\SpriteWidget.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\Text.hpp"><Filter>Header Files\UI</Filter></ClInclude>
     <ClInclude Include="src\UI\UiAssets.hpp"><Filter>Header Files\UI</Filter></ClInclude>

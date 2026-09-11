@@ -18,6 +18,7 @@ constexpr sf::Color activeColliderColor{90, 255, 120, 235};
 constexpr sf::Color tileMaskColliderColor{255, 165, 65, 235};
 constexpr sf::Color attackRangeColor{255, 75, 90, 235};
 constexpr sf::Color interactionAreaColor{255, 220, 70, 235};
+constexpr sf::Color interactRangeColor{80, 255, 160, 235};
 constexpr sf::Color rampSideColor{30, 220, 255, 245};
 constexpr sf::Color portalColor{80, 255, 120, 245};
 constexpr sf::Color collisionLevelBoundaryColor{190, 90, 255, 255};
@@ -129,6 +130,26 @@ void drawEntityCollider(
     sf::RenderTarget& target,
     const Presentation::DebugEntityState& entity)
 {
+    if (entity.interactRange &&
+        entity.interactRange->size.x > 0.0f &&
+        entity.interactRange->size.y > 0.0f)
+    {
+        const EllipseCollider& range = *entity.interactRange;
+        const float diameter = std::max(range.size.x, range.size.y);
+        sf::CircleShape ellipse(diameter * 0.5f, 48);
+        ellipse.setOrigin({diameter * 0.5f, diameter * 0.5f});
+        ellipse.setPosition(range.centerAt(entity.position));
+        ellipse.setScale({range.size.x / diameter, range.size.y / diameter});
+        ellipse.setFillColor(sf::Color{
+            interactRangeColor.r,
+            interactRangeColor.g,
+            interactRangeColor.b,
+            24});
+        ellipse.setOutlineColor(interactRangeColor);
+        ellipse.setOutlineThickness(1.5f);
+        target.draw(ellipse);
+    }
+
     if (entity.collision.ellipse)
     {
         const EllipseCollider& collider = *entity.collision.ellipse;

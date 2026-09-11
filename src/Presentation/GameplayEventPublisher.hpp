@@ -17,6 +17,8 @@ class GameplayEventPublisher
 public:
     using DepositedHandler =
         Events::Signal<Gameplay::ResourceDepositedEvent>::Handler;
+    using SpeechHandler =
+        Events::Signal<Gameplay::SpeechPresentedEvent>::Handler;
     void subscribeDamaged(Events::Signal<Gameplay::EntityDamagedEvent>::Handler h)
     {
         m_damaged.subscribe(std::move(h));
@@ -37,6 +39,10 @@ public:
     {
         m_deposited.subscribe(std::move(h));
     }
+    void subscribeSpeech(SpeechHandler h)
+    {
+        m_speech.subscribe(std::move(h));
+    }
     void subscribeDepleted(Events::Signal<Gameplay::ResourceDepletedEvent>::Handler h)
     {
         m_depleted.subscribe(std::move(h));
@@ -53,6 +59,11 @@ public:
     {
         m_footstep.subscribe(std::move(h));
     }
+    void subscribeBuildingCompleted(
+        Events::Signal<Gameplay::BuildingCompletedEvent>::Handler h)
+    {
+        m_buildingCompleted.subscribe(std::move(h));
+    }
 
     void publish(const Gameplay::GameplayEventBuffer& buffer) const
     {
@@ -68,11 +79,14 @@ public:
     }
 
 private:
+    void route(const Gameplay::BuildingCompletedEvent& event) const { m_buildingCompleted.publish(event); }
+    Events::Signal<Gameplay::BuildingCompletedEvent> m_buildingCompleted;
     void route(const Gameplay::EntityDamagedEvent& event) const { m_damaged.publish(event); }
     void route(const Gameplay::AttackImpactEvent& event) const { m_impact.publish(event); }
     void route(const Gameplay::AttackResolvedEvent& event) const { m_resolved.publish(event); }
     void route(const Gameplay::EntityDefeatedEvent& event) const { m_defeated.publish(event); }
     void route(const Gameplay::ResourceDepositedEvent& event) const { m_deposited.publish(event); }
+    void route(const Gameplay::SpeechPresentedEvent& event) const { m_speech.publish(event); }
     void route(const Gameplay::ResourceDepletedEvent& event) const { m_depleted.publish(event); }
     void route(const Gameplay::SwingCue& event) const { m_swing.publish(event); }
     void route(const Gameplay::WorkImpactCue& event) const { m_workImpact.publish(event); }
@@ -83,6 +97,7 @@ private:
     Events::Signal<Gameplay::AttackResolvedEvent> m_resolved;
     Events::Signal<Gameplay::EntityDefeatedEvent> m_defeated;
     Events::Signal<Gameplay::ResourceDepositedEvent> m_deposited;
+    Events::Signal<Gameplay::SpeechPresentedEvent> m_speech;
     Events::Signal<Gameplay::ResourceDepletedEvent> m_depleted;
     Events::Signal<Gameplay::SwingCue> m_swing;
     Events::Signal<Gameplay::WorkImpactCue> m_workImpact;
