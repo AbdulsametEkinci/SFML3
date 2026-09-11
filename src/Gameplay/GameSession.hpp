@@ -2,6 +2,7 @@
 
 #include "ControlAssignments.hpp"
 #include "BuildingPlacementState.hpp"
+#include "DialogueSessionState.hpp"
 #include "ResourceAssignmentState.hpp"
 #include "SimulationPipeline.hpp"
 #include "SelectionState.hpp"
@@ -28,6 +29,7 @@ public:
     [[nodiscard]] const BuildingPlacementState& buildingPlacement() const;
     [[nodiscard]] const ResourceStockpile& resources() const;
     [[nodiscard]] const GameplayEventBuffer& events() const;
+    [[nodiscard]] bool isDialogueActive() const;
     void cancelBuildingPlacement();
 
 private:
@@ -40,6 +42,7 @@ private:
     GameplayEventBuffer m_frameEvents;
     IntentBuffer m_pendingIntents;
     ResourceAssignmentState m_resourceAssignment;
+    DialogueSessionState m_dialogueSession;
     bool m_loaded = false;
 };
 }

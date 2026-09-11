@@ -22,13 +22,22 @@ enum class ScreenUiScene
     Gameplay,
 };
 
-enum class ScreenUiEventResult
+enum class ScreenUiEventAction
 {
     Ignored,
     Consumed,
     PlayRequested,
     ReturnToMainMenuRequested,
     QuitRequested,
+    DialogueNextRequested,
+    DialogueChoiceRequested,
+    DialogueCloseRequested,
+};
+
+struct ScreenUiEventResult
+{
+    ScreenUiEventAction action = ScreenUiEventAction::Ignored;
+    std::optional<std::size_t> choiceIndex;
 };
 
 class ScreenUi
@@ -38,12 +47,13 @@ public:
     void setScene(ScreenUiScene scene);
     void setWorldPointerInteractive(bool interactive);
     void setResourceModel(ResourceHudModel model);
-    void showSpeech(std::string text);
+    void showDialogue(DialogueBannerModel model);
+    void hideDialogue();
 
     [[nodiscard]] ScreenUiEventResult handleEvent(
         const sf::Event& event,
         const sf::RenderWindow& window);
-    void update(const sf::RenderWindow& window);
+    void update(const sf::RenderWindow& window, float dt = 0.0f);
     void draw(sf::RenderTarget& target) const;
     [[nodiscard]] const sf::View& view() const;
 

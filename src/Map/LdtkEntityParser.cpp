@@ -248,26 +248,67 @@ std::vector<sf::Vector2f> readEntityPointField(
     return result;
 }
 
-std::optional<std::string> readEntityStringField(
-    const SimpleJson::Value& entity,
-    const std::string& identifier)
+std::vector<std::string> readStringArray(
+    const SimpleJson::Value& value)
 {
+    std::vector<std::string> result;
+    for (const SimpleJson::Value& entry : value.asArray())
+    {
+        if (entry.isString() && !entry.asString().empty())
+        {
+            result.push_back(entry.asString());
+        }
+    }
+    return result;
+}
+
+std::vector<DialogueStep> readDialogueSteps(
+    const SimpleJson::Value& entity)
+{
+    std::vector<DialogueStep> result;
     for (const SimpleJson::Value& field :
          entity.get("fieldInstances").asArray())
     {
-        if (field.get("__identifier").asStringOr("") != identifier)
+        const std::string identifier =
+            field.get("__identifier").asStringOr("");
+        std::vector<std::string> values =
+            readStringArray(field.get("__value"));
+        if (identifier == "Speech")
+        {
+            if (!values.empty())
+            {
+                result.emplace_back(
+                    DialogueSpeechStep{std::move(values)});
+            }
+            continue;
+        }
+        if (identifier.rfind("Question", 0) != 0)
         {
             continue;
         }
-
-        const SimpleJson::Value& value = field.get("__value");
-        if (!value.isString() || value.asString().empty())
+        if (values.size() < 3 || values.size() % 2 == 0)
         {
-            return std::nullopt;
+            std::cerr << "[LDtk] Invalid dialogue field "
+                      << entity.get("__identifier").asStringOr("Unknown")
+                      << "." << identifier
+                      << ": expected 1 + 2N non-empty strings\n";
+            continue;
         }
-        return value.asString();
+
+        const std::size_t optionCount = (values.size() - 1) / 2;
+        DialogueQuestionStep question;
+        question.question = std::move(values[0]);
+        question.options.reserve(optionCount);
+        for (std::size_t option = 0; option < optionCount; ++option)
+        {
+            question.options.push_back({
+                std::move(values[1 + option]),
+                std::move(values[1 + optionCount + option]),
+            });
+        }
+        result.emplace_back(std::move(question));
     }
-    return std::nullopt;
+    return result;
 }
 
 sf::Vector2f readEntityPosition(const SimpleJson::Value& entity)
@@ -427,7 +468,7 @@ bool parseEntitySpawns(
                 "Point",
                 entityGridSize,
                 layerOrigin);
-            spawn.speech = readEntityStringField(entity, "Speech");
+            spawn.dialogue = readDialogueSteps(entity);
             if (isRampKind(kind))
             {
                 outRamps.push_back(
@@ -469,7 +510,7 @@ bool parseEntitySpawns(
                   << " attackRangeCells=" << spawn.attackRangeCells.size()
                   << " attackableCells=" << spawn.attackableCells.size()
                   << " movementPoints=" << spawn.movementPoints.size()
-                  << " speech=" << (spawn.speech ? "yes" : "no")
+                  << " dialogueSteps=" << spawn.dialogue.size()
                   << "\n";
     }
     return true;

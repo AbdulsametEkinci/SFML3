@@ -59,10 +59,22 @@ void GamePresenter::subscribeDeposited(
     m_publisher.subscribeDeposited(std::move(handler));
 }
 
-void GamePresenter::subscribeSpeech(
-    Presentation::GameplayEventPublisher::SpeechHandler handler)
+void GamePresenter::subscribeDialogue(
+    Presentation::GameplayEventPublisher::DialogueHandler handler)
 {
-    m_publisher.subscribeSpeech(std::move(handler));
+    m_publisher.subscribeDialogue(std::move(handler));
+}
+
+void GamePresenter::subscribeDialogueCompleted(
+    Presentation::GameplayEventPublisher::DialogueCompletedHandler handler)
+{
+    m_publisher.subscribeDialogueCompleted(std::move(handler));
+}
+
+void GamePresenter::subscribeDialogueClosed(
+    Presentation::GameplayEventPublisher::DialogueClosedHandler handler)
+{
+    m_publisher.subscribeDialogueClosed(std::move(handler));
 }
 
 void GamePresenter::playUiClick()

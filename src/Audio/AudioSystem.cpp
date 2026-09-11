@@ -56,14 +56,24 @@ void AudioSystem::connect(GameplayEventPublisher& publisher)
         {
             handleDeposited(event);
         });
+    publisher.subscribeDialogueOpened(
+        [this](const Gameplay::DialogueOpenedEvent&)
+        {
+            playUiCue(Audio::AudioCueId::DialogueOpen);
+        });
 }
 
 void AudioSystem::playUiClick()
 {
-    if (const auto clip = m_player.resolveClip(Audio::AudioCueId::UiClick, 0))
+    playUiCue(Audio::AudioCueId::UiClick);
+}
+
+void AudioSystem::playUiCue(Audio::AudioCueId cue)
+{
+    if (const auto clip = m_player.resolveClip(cue, 0))
     {
         m_player.playSlot(
-            Audio::AudioCueId::UiClick, 0, clip->index, 1.0f);
+            cue, 0, clip->index, 1.0f);
     }
 }
 

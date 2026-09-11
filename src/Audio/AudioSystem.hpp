@@ -57,6 +57,7 @@ private:
     void handleImpact(const Gameplay::AttackImpactEvent& event);
     void handleDamaged(const Gameplay::EntityDamagedEvent& event);
     void handleDeposited(const Gameplay::ResourceDepositedEvent& event);
+    void playUiCue(Audio::AudioCueId cue);
     void handleSwingCue(const Gameplay::SwingCue& cue);
     void handleWorkImpactCue(const Gameplay::WorkImpactCue& cue);
     void handleFootstepCue(const Gameplay::FootstepCue& cue);

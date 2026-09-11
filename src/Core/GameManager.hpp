@@ -42,8 +42,18 @@ public:
     // instead of polling the stockpile each frame.
     void subscribeDeposited(
         Presentation::GameplayEventPublisher::DepositedHandler handler);
-    void subscribeSpeech(
-        Presentation::GameplayEventPublisher::SpeechHandler handler);
+    void subscribeDialogue(
+        Presentation::GameplayEventPublisher::DialogueHandler handler);
+    void subscribeDialogueCompleted(
+        Presentation::GameplayEventPublisher::DialogueCompletedHandler handler);
+    void subscribeDialogueClosed(
+        Presentation::GameplayEventPublisher::DialogueClosedHandler handler);
+    void advanceDialogue(EntityId actor, EntityId speaker);
+    void selectDialogueChoice(
+        EntityId actor,
+        EntityId speaker,
+        std::size_t choiceIndex);
+    void closeDialogue(EntityId actor, EntityId speaker);
     void playUiClick();
 
 private:

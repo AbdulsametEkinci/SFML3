@@ -13,13 +13,35 @@
 #include "PawnWorkSystem.hpp"
 #include "ResourceHarvestSystem.hpp"
 #include "SelectionSystem.hpp"
-#include "SpeechInteractionSystem.hpp"
+#include "DialogueSystem.hpp"
 #include "../Physics/CollisionWorld.hpp"
 
 namespace Gameplay
 {
 namespace
 {
+bool isDialogueControlIntent(const Gameplay::Intent& intent)
+{
+    return std::holds_alternative<Gameplay::AdvanceDialogueIntent>(intent) ||
+           std::holds_alternative<Gameplay::SelectDialogueChoiceIntent>(intent) ||
+           std::holds_alternative<Gameplay::CloseDialogueIntent>(intent);
+}
+
+Gameplay::IntentBuffer dialogueControlIntents(
+    const Gameplay::IntentBuffer& source)
+{
+    Gameplay::IntentBuffer filtered;
+    filtered.reserve(source.size());
+    for (const Gameplay::Intent& intent : source)
+    {
+        if (isDialogueControlIntent(intent))
+        {
+            filtered.push_back(intent);
+        }
+    }
+    return filtered;
+}
+
 void prewarmNavigationSurfaces(
     const World::GameWorld& world,
     const CollisionWorld& collisionWorld,
@@ -99,9 +121,33 @@ void SimulationPipeline::update(
 
     EntityRegistry& entities = world.entities();
     ComponentRegistry& components = world.components();
-    IntentBuffer intents = frame.externalIntents;
-    intents.reserve(intents.size() + entities.size() + 6);
-    m_playerIntents.collect(frame.input, frame.controls, intents);
+    const bool dialogueWasActive = state.dialogueSession.active();
+    IntentBuffer intents = dialogueWasActive
+        ? dialogueControlIntents(frame.externalIntents)
+        : frame.externalIntents;
+    if (!dialogueWasActive)
+    {
+        intents.reserve(intents.size() + entities.size() + 6);
+        m_playerIntents.collect(frame.input, frame.controls, intents);
+    }
+
+    DialogueSystem{}.apply(
+        intents,
+        entities,
+        components,
+        state.dialogueSession,
+        state.events);
+
+    // A modal dialogue owns this entire simulation frame. If it opened or
+    // closed now, normal gameplay resumes on the next frame so no buffered
+    // world command or AI decision leaks across the boundary.
+    if (dialogueWasActive || state.dialogueSession.active())
+    {
+        return;
+    }
+
+    // AI time must not advance on the frame in which interaction opens a
+    // modal. It is collected only after the dialogue boundary stays open.
     m_aiIntents.collect(world, frame.controls, frame.dt, intents);
 
     const WorkerOrderTransitions transitions{components, state.resourceAssignment,
@@ -110,8 +156,6 @@ void SimulationPipeline::update(
     // This order is gameplay policy. Keep it visible here.
     SelectionSystem{}.apply(
         intents, entities, components, state.selection);
-    SpeechInteractionSystem{}.apply(
-        intents, entities, components, state.events);
     PawnJobSystem{}.apply(
         intents, entities, components, state.selection, transitions);
     BuildingPlacementSystem{}.apply(

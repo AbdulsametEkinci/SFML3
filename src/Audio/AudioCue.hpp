@@ -26,6 +26,7 @@ enum class AudioCueId
     // Hit damage thunk: cycles the two impact hits.
     Impact,
     UiClick,
+    DialogueOpen,
     DropPop,
     Count,
 };
@@ -82,6 +83,8 @@ struct CueDefinition
     case AudioCueId::Impact:
         return {AudioCategory::Impact, ClipVariation::Cyclic, 2u, false};
     case AudioCueId::UiClick:
+        return {AudioCategory::Ui, ClipVariation::Cyclic, 1u, false};
+    case AudioCueId::DialogueOpen:
         return {AudioCategory::Ui, ClipVariation::Cyclic, 1u, false};
     case AudioCueId::DropPop:
         return {AudioCategory::Deposit, ClipVariation::Cyclic, 1u, false};

@@ -15,8 +15,8 @@
 
 namespace
 {
-constexpr unsigned int windowWidth = 1920;
-constexpr unsigned int windowHeight = 1080;
+constexpr unsigned int windowWidth = 1600;
+constexpr unsigned int windowHeight = 900;
 }
 
 namespace Application
@@ -92,10 +92,38 @@ bool GameApplication::initialize()
                  stockpile.amount(ResourceKind::Meat),
                  stockpile.amount(ResourceKind::Gold)});
         });
-    m_game.subscribeSpeech(
-        [this](const Gameplay::SpeechPresentedEvent& event)
+    m_game.subscribeDialogue(
+        [this](const Gameplay::DialoguePresentedEvent& event)
         {
-            m_screenUi.showSpeech(event.text);
+            m_dialogueActor = event.actor;
+            m_dialogueSpeaker = event.speaker;
+            m_screenUi.showDialogue(
+                {event.text,
+                 event.choices,
+                 event.canAdvance,
+                 event.canClose});
+        });
+    m_game.subscribeDialogueClosed(
+        [this](const Gameplay::DialogueClosedEvent& event)
+        {
+            if (event.actor == m_dialogueActor &&
+                event.speaker == m_dialogueSpeaker)
+            {
+                m_screenUi.hideDialogue();
+                m_dialogueActor = {};
+                m_dialogueSpeaker = {};
+            }
+        });
+    m_game.subscribeDialogueCompleted(
+        [this](const Gameplay::DialogueCompletedEvent& event)
+        {
+            if (event.actor == m_dialogueActor &&
+                event.speaker == m_dialogueSpeaker)
+            {
+                m_screenUi.hideDialogue();
+                m_dialogueActor = {};
+                m_dialogueSpeaker = {};
+            }
         });
     m_clock.restart();
     return true;
@@ -114,7 +142,7 @@ void GameApplication::processEvents()
         const UI::ScreenUiEventResult uiResult =
             m_screenUi.handleEvent(*event, m_window);
         if (event->is<sf::Event::MouseButtonPressed>() &&
-            uiResult == UI::ScreenUiEventResult::Consumed)
+            uiResult.action == UI::ScreenUiEventAction::Consumed)
         {
             m_game.playUiClick();
         }
@@ -170,20 +198,41 @@ bool GameApplication::handleWorldUiEvent(const sf::Event& event)
 
 bool GameApplication::handleUiResult(UI::ScreenUiEventResult result)
 {
-    switch (result)
+    switch (result.action)
     {
-    case UI::ScreenUiEventResult::PlayRequested:
+    case UI::ScreenUiEventAction::PlayRequested:
         apply(ApplicationAction::Play);
         return true;
-    case UI::ScreenUiEventResult::ReturnToMainMenuRequested:
+    case UI::ScreenUiEventAction::ReturnToMainMenuRequested:
         apply(ApplicationAction::ReturnToMainMenu);
         return true;
-    case UI::ScreenUiEventResult::QuitRequested:
+    case UI::ScreenUiEventAction::QuitRequested:
         apply(ApplicationAction::Quit);
         return true;
-    case UI::ScreenUiEventResult::Consumed:
+    case UI::ScreenUiEventAction::DialogueNextRequested:
+        if (m_dialogueActor && m_dialogueSpeaker)
+        {
+            m_game.advanceDialogue(m_dialogueActor, m_dialogueSpeaker);
+        }
         return true;
-    case UI::ScreenUiEventResult::Ignored:
+    case UI::ScreenUiEventAction::DialogueChoiceRequested:
+        if (m_dialogueActor && m_dialogueSpeaker && result.choiceIndex)
+        {
+            m_game.selectDialogueChoice(
+                m_dialogueActor,
+                m_dialogueSpeaker,
+                *result.choiceIndex);
+        }
+        return true;
+    case UI::ScreenUiEventAction::DialogueCloseRequested:
+        if (m_dialogueActor && m_dialogueSpeaker)
+        {
+            m_game.closeDialogue(m_dialogueActor, m_dialogueSpeaker);
+        }
+        return true;
+    case UI::ScreenUiEventAction::Consumed:
+        return true;
+    case UI::ScreenUiEventAction::Ignored:
         return false;
     }
     return false;
@@ -228,6 +277,8 @@ void GameApplication::synchronizeScene(ApplicationState state)
         return;
     }
     m_screenUi.setScene(UI::ScreenUiScene::MainMenu);
+    m_dialogueActor = {};
+    m_dialogueSpeaker = {};
 }
 
 void GameApplication::update(float dt)
@@ -247,7 +298,7 @@ void GameApplication::update(float dt)
             worldPosition(sf::Mouse::getPosition(m_window)));
     }
     m_screenUi.setWorldPointerInteractive(worldPointerInteractive);
-    m_screenUi.update(m_window);
+    m_screenUi.update(m_window, dt);
 }
 
 void GameApplication::render()

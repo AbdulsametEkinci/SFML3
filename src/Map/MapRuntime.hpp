@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Entity/EntityKind.hpp"
+#include "../Entity/DialogueComponent.hpp"
 #include "../World/EntityId.hpp"
 #include "../World/WorldGeometry.hpp"
 
@@ -77,7 +78,7 @@ struct EntitySpawn
     std::vector<EntityAreaCell> attackRangeCells;
     std::vector<EntityAreaCell> attackableCells;
     std::vector<sf::Vector2f> movementPoints;
-    std::optional<std::string> speech;
+    std::vector<DialogueStep> dialogue;
 };
 
 // LDtk entity definitions act as prefab-authoring data. Their tagged tiles

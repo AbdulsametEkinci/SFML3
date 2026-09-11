@@ -18,7 +18,7 @@
 #include "../Entity/PawnComponent.hpp"
 #include "../Entity/RampTraversalComponent.hpp"
 #include "../Entity/ResourceSourceComponent.hpp"
-#include "../Entity/SpeechComponent.hpp"
+#include "../Entity/DialogueComponent.hpp"
 #include "../Entity/TransformComponent.hpp"
 #include "../Entity/WorkerComponent.hpp"
 #include "../Entity/WorkerInventoryComponent.hpp"
@@ -59,7 +59,7 @@ public:
     void setWorkerInventory(EntityId id, WorkerInventoryComponent value);
     void setNavigationAgent(EntityId id, NavigationAgentComponent value);
     void setOrder(EntityId id, OrderComponent value);
-    void setSpeech(EntityId id, SpeechComponent value);
+    void setDialogue(EntityId id, DialogueComponent value);
 
     // --- Optional component removers ---
 
@@ -78,7 +78,7 @@ public:
     void eraseWorkerInventory(EntityId id);
     void eraseNavigationAgent(EntityId id);
     void eraseOrder(EntityId id);
-    void eraseSpeech(EntityId id);
+    void eraseDialogue(EntityId id);
 
     void remove(EntityId id);
     void clear();
@@ -224,10 +224,10 @@ public:
     [[nodiscard]] const std::unordered_map<std::uint32_t, OrderComponent>&
     orderPool() const;
 
-    [[nodiscard]] SpeechComponent* getSpeech(EntityId id);
-    [[nodiscard]] const SpeechComponent* getSpeech(EntityId id) const;
-    [[nodiscard]] const std::unordered_map<std::uint32_t, SpeechComponent>&
-    speechPool() const;
+    [[nodiscard]] DialogueComponent* getDialogue(EntityId id);
+    [[nodiscard]] const DialogueComponent* getDialogue(EntityId id) const;
+    [[nodiscard]] const std::unordered_map<std::uint32_t, DialogueComponent>&
+    dialoguePool() const;
 
 private:
     std::unordered_map<std::uint32_t, TransformComponent> m_transform;
@@ -256,5 +256,5 @@ private:
     std::unordered_map<std::uint32_t, NavigationAgentComponent>
         m_navigationAgent;
     std::unordered_map<std::uint32_t, OrderComponent> m_orders;
-    std::unordered_map<std::uint32_t, SpeechComponent> m_speech;
+    std::unordered_map<std::uint32_t, DialogueComponent> m_dialogue;
 };

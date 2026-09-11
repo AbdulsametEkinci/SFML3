@@ -151,7 +151,7 @@
     <ClCompile Include="src\Gameplay\RouteFollowerSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\SimulationPipeline.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\SelectionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
-    <ClCompile Include="src\Gameplay\SpeechInteractionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\DialogueSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Navigation\AStarPathfinder.cpp"><Filter>Source Files\Navigation</Filter></ClCompile>
     <ClCompile Include="src\Navigation\HierarchicalRoutePlanner.cpp"><Filter>Source Files\Navigation</Filter></ClCompile>
     <ClCompile Include="src\Navigation\NavigationGrid.cpp"><Filter>Source Files\Navigation</Filter></ClCompile>
@@ -256,7 +256,8 @@
     <ClInclude Include="src\Input\InputSnapshot.hpp"><Filter>Header Files\Input</Filter></ClInclude>
     <ClInclude Include="src\Input\SfmlInputAdapter.hpp"><Filter>Header Files\Input</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\AttackResolver.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
-    <ClInclude Include="src\Gameplay\DefeatedSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+<ClInclude Include="src\Gameplay\DefeatedSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+<ClInclude Include="src\Gameplay\DialogueSessionState.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\BuildingPlacementState.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\BuildingPlacementSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\BuildingPlacementValidator.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
@@ -297,7 +298,7 @@
     <ClInclude Include="src\Gameplay\SimulationPipeline.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\SelectionState.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\SelectionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
-    <ClInclude Include="src\Gameplay\SpeechInteractionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\DialogueSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Entity\ActionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AnimationPlayback.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\AttackComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
@@ -313,7 +314,7 @@
     <ClInclude Include="src\Entity\HealthComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\InteractionArea.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\InteractRangeComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
-    <ClInclude Include="src\Entity\SpeechComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\DialogueComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\KnockbackComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\LevelComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\MotionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>

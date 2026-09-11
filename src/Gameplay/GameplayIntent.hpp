@@ -44,6 +44,25 @@ struct InteractIntent
     EntityId actor;
 };
 
+struct AdvanceDialogueIntent
+{
+    EntityId actor;
+    EntityId speaker;
+};
+
+struct SelectDialogueChoiceIntent
+{
+    EntityId actor;
+    EntityId speaker;
+    std::size_t choiceIndex = 0;
+};
+
+struct CloseDialogueIntent
+{
+    EntityId actor;
+    EntityId speaker;
+};
+
 struct SelectEntityIntent
 {
     EntityId entity;
@@ -93,6 +112,9 @@ using Intent = std::variant<
     MoveIntent,
     AttackIntent,
     InteractIntent,
+    AdvanceDialogueIntent,
+    SelectDialogueChoiceIntent,
+    CloseDialogueIntent,
     LevelOverrideIntent,
     SelectEntityIntent,
     AssignPawnJobIntent,

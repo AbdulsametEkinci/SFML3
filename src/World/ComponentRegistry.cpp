@@ -156,11 +156,11 @@ void ComponentRegistry::setOrder(
     m_orders.insert_or_assign(id.value, std::move(value));
 }
 
-void ComponentRegistry::setSpeech(
+void ComponentRegistry::setDialogue(
     EntityId id,
-    SpeechComponent value)
+    DialogueComponent value)
 {
-    m_speech.insert_or_assign(id.value, std::move(value));
+    m_dialogue.insert_or_assign(id.value, std::move(value));
 }
 
 void ComponentRegistry::eraseMotion(EntityId id)
@@ -238,9 +238,9 @@ void ComponentRegistry::eraseOrder(EntityId id)
     m_orders.erase(id.value);
 }
 
-void ComponentRegistry::eraseSpeech(EntityId id)
+void ComponentRegistry::eraseDialogue(EntityId id)
 {
-    m_speech.erase(id.value);
+    m_dialogue.erase(id.value);
 }
 
 void ComponentRegistry::remove(EntityId id)
@@ -268,7 +268,7 @@ void ComponentRegistry::remove(EntityId id)
     m_workerInventory.erase(key);
     m_navigationAgent.erase(key);
     m_orders.erase(key);
-    m_speech.erase(key);
+    m_dialogue.erase(key);
 }
 
 void ComponentRegistry::clear()
@@ -295,7 +295,7 @@ void ComponentRegistry::clear()
     m_workerInventory.clear();
     m_navigationAgent.clear();
     m_orders.clear();
-    m_speech.clear();
+    m_dialogue.clear();
 }
 
 // --- Always-present ---
@@ -708,20 +708,20 @@ ComponentRegistry::orderPool() const
     return m_orders;
 }
 
-SpeechComponent* ComponentRegistry::getSpeech(EntityId id)
+DialogueComponent* ComponentRegistry::getDialogue(EntityId id)
 {
-    auto it = m_speech.find(id.value);
-    return it != m_speech.end() ? &it->second : nullptr;
+    auto it = m_dialogue.find(id.value);
+    return it != m_dialogue.end() ? &it->second : nullptr;
 }
 
-const SpeechComponent* ComponentRegistry::getSpeech(EntityId id) const
+const DialogueComponent* ComponentRegistry::getDialogue(EntityId id) const
 {
-    auto it = m_speech.find(id.value);
-    return it != m_speech.end() ? &it->second : nullptr;
+    auto it = m_dialogue.find(id.value);
+    return it != m_dialogue.end() ? &it->second : nullptr;
 }
 
-const std::unordered_map<std::uint32_t, SpeechComponent>&
-ComponentRegistry::speechPool() const
+const std::unordered_map<std::uint32_t, DialogueComponent>&
+ComponentRegistry::dialoguePool() const
 {
-    return m_speech;
+    return m_dialogue;
 }

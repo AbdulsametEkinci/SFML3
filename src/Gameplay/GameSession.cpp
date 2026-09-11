@@ -14,6 +14,7 @@ bool GameSession::initialize(World::GameWorld world)
     m_frameEvents.clear();
     m_pendingIntents.clear();
     m_resourceAssignment = {};
+    m_dialogueSession = {};
     m_world = std::move(world);
 
     const EntityRegistry& entities = m_world.entities();
@@ -57,6 +58,7 @@ void GameSession::update(
             m_resources,
             m_frameEvents,
             m_resourceAssignment,
+            m_dialogueSession,
         });
     m_pendingIntents.clear();
 }
@@ -102,6 +104,11 @@ const ResourceStockpile& GameSession::resources() const
 const GameplayEventBuffer& GameSession::events() const
 {
     return m_frameEvents;
+}
+
+bool GameSession::isDialogueActive() const
+{
+    return m_dialogueSession.active();
 }
 
 void GameSession::cancelBuildingPlacement()

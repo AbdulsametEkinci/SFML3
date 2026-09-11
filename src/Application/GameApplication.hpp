@@ -41,5 +41,7 @@ private:
     sf::Clock m_clock;
     float m_presentationTime = 0.0f;
     std::filesystem::path m_mapPath;
+    EntityId m_dialogueActor;
+    EntityId m_dialogueSpeaker;
 };
 }

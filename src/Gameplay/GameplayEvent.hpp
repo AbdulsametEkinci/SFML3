@@ -89,13 +89,56 @@ struct ResourceDepositedEvent
     sf::Vector2f position;
 };
 
-// A valid actor-to-entity speech interaction was confirmed by simulation.
-// The text is authored data; presentation decides how it is displayed.
-struct SpeechPresentedEvent
+enum class DialoguePresentationKind
+{
+    Speech,
+    Question,
+    Response,
+};
+
+// One modal conversation session was successfully opened. Presentation may
+// react once (for example with the paper-unroll sound); page changes continue
+// to use DialoguePresentedEvent and must not retrigger opening feedback.
+struct DialogueOpenedEvent
 {
     EntityId actor;
     EntityId speaker;
+};
+
+struct DialoguePresentedEvent
+{
+    EntityId actor;
+    EntityId speaker;
+    DialoguePresentationKind kind = DialoguePresentationKind::Speech;
     std::string text;
+    std::vector<std::string> choices;
+    bool canAdvance = true;
+    bool canClose = false;
+};
+
+// Stable branch fact for future quest/reward systems. The dialogue renderer
+// never decides whether a selected branch is correct or grants rewards.
+struct DialogueChoiceCommittedEvent
+{
+    EntityId actor;
+    EntityId speaker;
+    std::size_t stepIndex = 0;
+    std::size_t choiceIndex = 0;
+    bool correct = false;
+};
+
+struct DialogueCompletedEvent
+{
+    EntityId actor;
+    EntityId speaker;
+};
+
+// A presentation session ended. Unlike DialogueCompletedEvent, this can be
+// emitted again when replayable speech reaches its end.
+struct DialogueClosedEvent
+{
+    EntityId actor;
+    EntityId speaker;
 };
 
 // A resource source ran out of HP and was depleted. The entity may remain in
@@ -158,7 +201,11 @@ using GameplayEvent = std::variant<
     AttackResolvedEvent,
     EntityDefeatedEvent,
     ResourceDepositedEvent,
-    SpeechPresentedEvent,
+    DialogueOpenedEvent,
+    DialoguePresentedEvent,
+    DialogueChoiceCommittedEvent,
+    DialogueCompletedEvent,
+    DialogueClosedEvent,
     ResourceDepletedEvent,
     SwingCue,
     WorkImpactCue,

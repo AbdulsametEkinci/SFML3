@@ -4,6 +4,7 @@
 #include "UiSkinRegistry.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
+#include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/Texture.hpp>
 #include <SFML/System/Vector2.hpp>
 
@@ -17,6 +18,7 @@ struct NineSliceWidget
     LayoutTransform layout;
     std::size_t centerRepeatCountX = 1;
     std::size_t centerRepeatCountY = 1;
+    sf::Color tint = sf::Color::White;
 };
 
 class NineSliceRenderer

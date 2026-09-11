@@ -71,12 +71,17 @@ void ScreenUi::setResourceModel(ResourceHudModel model)
     m_resourceHud.setModel(model);
 }
 
-void ScreenUi::showSpeech(std::string text)
+void ScreenUi::showDialogue(DialogueBannerModel model)
 {
     if (m_scene == ScreenUiScene::Gameplay)
     {
-        m_speechBanner.show(std::move(text));
+        m_speechBanner.show(std::move(model));
     }
+}
+
+void ScreenUi::hideDialogue()
+{
+    m_speechBanner.hide();
 }
 
 ScreenUiEventResult ScreenUi::handleEvent(
@@ -85,7 +90,7 @@ ScreenUiEventResult ScreenUi::handleEvent(
 {
     if (!m_initialized)
     {
-        return ScreenUiEventResult::Ignored;
+        return {ScreenUiEventAction::Ignored};
     }
 
     if (const auto* pressed =
@@ -93,7 +98,7 @@ ScreenUiEventResult ScreenUi::handleEvent(
     {
         if (pressed->button != sf::Mouse::Button::Left)
         {
-            return ScreenUiEventResult::Ignored;
+            return {ScreenUiEventAction::Ignored};
         }
 
         const sf::Vector2f point =
@@ -103,8 +108,8 @@ ScreenUiEventResult ScreenUi::handleEvent(
                                   : m_speechBanner.pointerPressed(point) ||
                                         m_gameplayCloseButton.pointerPressed(point);
         return consumed
-                   ? ScreenUiEventResult::Consumed
-                   : ScreenUiEventResult::Ignored;
+                   ? ScreenUiEventResult{ScreenUiEventAction::Consumed}
+                   : ScreenUiEventResult{ScreenUiEventAction::Ignored};
     }
 
     if (const auto* released =
@@ -112,7 +117,7 @@ ScreenUiEventResult ScreenUi::handleEvent(
     {
         if (released->button != sf::Mouse::Button::Left)
         {
-            return ScreenUiEventResult::Ignored;
+            return {ScreenUiEventAction::Ignored};
         }
 
         const sf::Vector2f point =
@@ -123,39 +128,54 @@ ScreenUiEventResult ScreenUi::handleEvent(
                 m_mainMenu.pointerReleased(point);
             if (result.action == MainMenuAction::PlayRequested)
             {
-                return ScreenUiEventResult::PlayRequested;
+                return {ScreenUiEventAction::PlayRequested};
             }
             if (result.action == MainMenuAction::QuitRequested)
             {
-                return ScreenUiEventResult::QuitRequested;
+                return {ScreenUiEventAction::QuitRequested};
             }
             return result.consumed
-                       ? ScreenUiEventResult::Consumed
-                       : ScreenUiEventResult::Ignored;
+                       ? ScreenUiEventResult{ScreenUiEventAction::Consumed}
+                       : ScreenUiEventResult{ScreenUiEventAction::Ignored};
         }
 
-        const ButtonReleaseResult speechResult =
+        const DialogueBannerAction dialogueAction =
             m_speechBanner.pointerReleased(point);
-        if (speechResult.consumed)
+        if (dialogueAction.consumed)
         {
-            return ScreenUiEventResult::Consumed;
+            if (dialogueAction.kind == DialogueBannerActionKind::Next)
+            {
+                return {ScreenUiEventAction::DialogueNextRequested};
+            }
+            if (dialogueAction.kind == DialogueBannerActionKind::Choice)
+            {
+                return {
+                    ScreenUiEventAction::DialogueChoiceRequested,
+                    dialogueAction.choiceIndex,
+                };
+            }
+            if (dialogueAction.kind == DialogueBannerActionKind::Close)
+            {
+                return {ScreenUiEventAction::DialogueCloseRequested};
+            }
+            return {ScreenUiEventAction::Consumed};
         }
 
         const ButtonReleaseResult result =
             m_gameplayCloseButton.pointerReleased(point);
         if (result.activated)
         {
-            return ScreenUiEventResult::ReturnToMainMenuRequested;
+            return {ScreenUiEventAction::ReturnToMainMenuRequested};
         }
         return result.consumed
-                   ? ScreenUiEventResult::Consumed
-                   : ScreenUiEventResult::Ignored;
+                   ? ScreenUiEventResult{ScreenUiEventAction::Consumed}
+                   : ScreenUiEventResult{ScreenUiEventAction::Ignored};
     }
 
-    return ScreenUiEventResult::Ignored;
+    return {ScreenUiEventAction::Ignored};
 }
 
-void ScreenUi::update(const sf::RenderWindow& window)
+void ScreenUi::update(const sf::RenderWindow& window, float dt)
 {
     if (!m_initialized)
     {
@@ -163,6 +183,7 @@ void ScreenUi::update(const sf::RenderWindow& window)
     }
 
     fitToWindow(window.getSize());
+    m_speechBanner.update(dt);
     const sf::Vector2f viewTopLeft =
         m_view.getCenter() - m_view.getSize() * 0.5f;
     m_resourceHud.setViewTopLeft(viewTopLeft);

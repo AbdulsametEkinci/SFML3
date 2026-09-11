@@ -54,6 +54,7 @@ void NineSliceRenderer::draw(
         widget.layout.scale,
         widget.layout.scale,
     };
+    const sf::Color tint = widget.tint;
     const std::size_t patchCount =
         (widget.centerRepeatCountX + 2) *
         (widget.centerRepeatCountY + 2);
@@ -63,14 +64,14 @@ void NineSliceRenderer::draw(
     std::size_t vertexIndex = 0;
 
     const auto drawRow =
-        [&vertices, &vertexIndex, &widget, scale](
+        [&vertices, &vertexIndex, &widget, scale, tint](
             sf::Vector2f position,
             const sf::IntRect& left,
             const sf::IntRect& center,
             const sf::IntRect& right)
     {
         const auto drawPatch =
-            [&vertices, &vertexIndex, &position, scale](
+            [&vertices, &vertexIndex, &position, scale, tint](
                 const sf::IntRect& source)
         {
             const sf::Vector2f size{
@@ -91,32 +92,32 @@ void NineSliceRenderer::draw(
 
             vertices[vertexIndex++] = {
                 position,
-                sf::Color::White,
+                tint,
                 textureTopLeft,
             };
             vertices[vertexIndex++] = {
                 {position.x, bottomRight.y},
-                sf::Color::White,
+                tint,
                 {textureTopLeft.x, textureBottomRight.y},
             };
             vertices[vertexIndex++] = {
                 bottomRight,
-                sf::Color::White,
+                tint,
                 textureBottomRight,
             };
             vertices[vertexIndex++] = {
                 position,
-                sf::Color::White,
+                tint,
                 textureTopLeft,
             };
             vertices[vertexIndex++] = {
                 bottomRight,
-                sf::Color::White,
+                tint,
                 textureBottomRight,
             };
             vertices[vertexIndex++] = {
                 {bottomRight.x, position.y},
-                sf::Color::White,
+                tint,
                 {textureBottomRight.x, textureTopLeft.y},
             };
             position.x = bottomRight.x;

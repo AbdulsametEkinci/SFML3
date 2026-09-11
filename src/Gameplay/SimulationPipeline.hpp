@@ -3,6 +3,7 @@
 #include "AiIntentSystem.hpp"
 #include "ControlAssignments.hpp"
 #include "BuildingPlacementState.hpp"
+#include "DialogueSessionState.hpp"
 #include "GameplayEvent.hpp"
 #include "PlayerIntentSystem.hpp"
 #include "ResourceAssignmentState.hpp"
@@ -36,6 +37,7 @@ struct SimulationSessionState
     ResourceStockpile& resources;
     GameplayEventBuffer& events;
     ResourceAssignmentState& resourceAssignment;
+    DialogueSessionState& dialogueSession;
 };
 
 // Defines the authoritative order of one simulation frame.

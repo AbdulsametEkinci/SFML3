@@ -17,8 +17,16 @@ class GameplayEventPublisher
 public:
     using DepositedHandler =
         Events::Signal<Gameplay::ResourceDepositedEvent>::Handler;
-    using SpeechHandler =
-        Events::Signal<Gameplay::SpeechPresentedEvent>::Handler;
+    using DialogueHandler =
+        Events::Signal<Gameplay::DialoguePresentedEvent>::Handler;
+    using DialogueOpenedHandler =
+        Events::Signal<Gameplay::DialogueOpenedEvent>::Handler;
+    using DialogueCompletedHandler =
+        Events::Signal<Gameplay::DialogueCompletedEvent>::Handler;
+    using DialogueChoiceHandler =
+        Events::Signal<Gameplay::DialogueChoiceCommittedEvent>::Handler;
+    using DialogueClosedHandler =
+        Events::Signal<Gameplay::DialogueClosedEvent>::Handler;
     void subscribeDamaged(Events::Signal<Gameplay::EntityDamagedEvent>::Handler h)
     {
         m_damaged.subscribe(std::move(h));
@@ -39,9 +47,25 @@ public:
     {
         m_deposited.subscribe(std::move(h));
     }
-    void subscribeSpeech(SpeechHandler h)
+    void subscribeDialogue(DialogueHandler h)
     {
-        m_speech.subscribe(std::move(h));
+        m_dialogue.subscribe(std::move(h));
+    }
+    void subscribeDialogueOpened(DialogueOpenedHandler h)
+    {
+        m_dialogueOpened.subscribe(std::move(h));
+    }
+    void subscribeDialogueCompleted(DialogueCompletedHandler h)
+    {
+        m_dialogueCompleted.subscribe(std::move(h));
+    }
+    void subscribeDialogueChoice(DialogueChoiceHandler h)
+    {
+        m_dialogueChoice.subscribe(std::move(h));
+    }
+    void subscribeDialogueClosed(DialogueClosedHandler h)
+    {
+        m_dialogueClosed.subscribe(std::move(h));
     }
     void subscribeDepleted(Events::Signal<Gameplay::ResourceDepletedEvent>::Handler h)
     {
@@ -86,7 +110,11 @@ private:
     void route(const Gameplay::AttackResolvedEvent& event) const { m_resolved.publish(event); }
     void route(const Gameplay::EntityDefeatedEvent& event) const { m_defeated.publish(event); }
     void route(const Gameplay::ResourceDepositedEvent& event) const { m_deposited.publish(event); }
-    void route(const Gameplay::SpeechPresentedEvent& event) const { m_speech.publish(event); }
+    void route(const Gameplay::DialogueOpenedEvent& event) const { m_dialogueOpened.publish(event); }
+    void route(const Gameplay::DialoguePresentedEvent& event) const { m_dialogue.publish(event); }
+    void route(const Gameplay::DialogueCompletedEvent& event) const { m_dialogueCompleted.publish(event); }
+    void route(const Gameplay::DialogueChoiceCommittedEvent& event) const { m_dialogueChoice.publish(event); }
+    void route(const Gameplay::DialogueClosedEvent& event) const { m_dialogueClosed.publish(event); }
     void route(const Gameplay::ResourceDepletedEvent& event) const { m_depleted.publish(event); }
     void route(const Gameplay::SwingCue& event) const { m_swing.publish(event); }
     void route(const Gameplay::WorkImpactCue& event) const { m_workImpact.publish(event); }
@@ -97,7 +125,11 @@ private:
     Events::Signal<Gameplay::AttackResolvedEvent> m_resolved;
     Events::Signal<Gameplay::EntityDefeatedEvent> m_defeated;
     Events::Signal<Gameplay::ResourceDepositedEvent> m_deposited;
-    Events::Signal<Gameplay::SpeechPresentedEvent> m_speech;
+    Events::Signal<Gameplay::DialogueOpenedEvent> m_dialogueOpened;
+    Events::Signal<Gameplay::DialoguePresentedEvent> m_dialogue;
+    Events::Signal<Gameplay::DialogueCompletedEvent> m_dialogueCompleted;
+    Events::Signal<Gameplay::DialogueChoiceCommittedEvent> m_dialogueChoice;
+    Events::Signal<Gameplay::DialogueClosedEvent> m_dialogueClosed;
     Events::Signal<Gameplay::ResourceDepletedEvent> m_depleted;
     Events::Signal<Gameplay::SwingCue> m_swing;
     Events::Signal<Gameplay::WorkImpactCue> m_workImpact;

@@ -54,6 +54,9 @@ constexpr const char* impactPaths[] = {
 constexpr const char* uiClickPaths[] = {
     "Assets/Audio/UI/Menu/click1.wav",
 };
+constexpr const char* dialogueOpenPaths[] = {
+    "Assets/Audio/UI/SpeechPaper/scrollPaper_.wav",
+};
 constexpr const char* dropPopPaths[] = {
     "Assets/Audio/UI/DropResourceCastle/Pop.ogg",
 };
@@ -68,6 +71,7 @@ constexpr CueClipTable cueClipTables[] = {
     {Audio::AudioCueId::Footstep, footstepPaths, 6},
     {Audio::AudioCueId::Impact, impactPaths, 2},
     {Audio::AudioCueId::UiClick, uiClickPaths, 1},
+    {Audio::AudioCueId::DialogueOpen, dialogueOpenPaths, 1},
     {Audio::AudioCueId::DropPop, dropPopPaths, 1},
 };
 

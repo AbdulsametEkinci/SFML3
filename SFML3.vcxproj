@@ -184,7 +184,7 @@
     <ClCompile Include="src\Gameplay\RouteFollowerSystem.cpp" />
     <ClCompile Include="src\Gameplay\SimulationPipeline.cpp" />
     <ClCompile Include="src\Gameplay\SelectionSystem.cpp" />
-    <ClCompile Include="src\Gameplay\SpeechInteractionSystem.cpp" />
+    <ClCompile Include="src\Gameplay\DialogueSystem.cpp" />
     <ClCompile Include="src\Navigation\AStarPathfinder.cpp" />
     <ClCompile Include="src\Navigation\HierarchicalRoutePlanner.cpp" />
     <ClCompile Include="src\Navigation\NavigationGrid.cpp" />
@@ -296,7 +296,8 @@
     <ClInclude Include="src\Input\InputSnapshot.hpp" />
     <ClInclude Include="src\Input\SfmlInputAdapter.hpp" />
     <ClInclude Include="src\Gameplay\AttackResolver.hpp" />
-    <ClInclude Include="src\Gameplay\DefeatedSystem.hpp" />
+<ClInclude Include="src\Gameplay\DefeatedSystem.hpp" />
+<ClInclude Include="src\Gameplay\DialogueSessionState.hpp" />
     <ClInclude Include="src\Gameplay\BuildingPlacementState.hpp" />
     <ClInclude Include="src\Gameplay\BuildingPlacementSystem.hpp" />
     <ClInclude Include="src\Gameplay\BuildingPlacementValidator.hpp" />
@@ -337,7 +338,7 @@
     <ClInclude Include="src\Gameplay\SimulationPipeline.hpp" />
     <ClInclude Include="src\Gameplay\SelectionState.hpp" />
     <ClInclude Include="src\Gameplay\SelectionSystem.hpp" />
-    <ClInclude Include="src\Gameplay\SpeechInteractionSystem.hpp" />
+    <ClInclude Include="src\Gameplay\DialogueSystem.hpp" />
     <ClInclude Include="src\Entity\ActionComponent.hpp" />
     <ClInclude Include="src\Entity\AnimationPlayback.hpp" />
     <ClInclude Include="src\Entity\AttackComponent.hpp" />
@@ -353,7 +354,7 @@
     <ClInclude Include="src\Entity\HealthComponent.hpp" />
     <ClInclude Include="src\Entity\InteractionArea.hpp" />
     <ClInclude Include="src\Entity\InteractRangeComponent.hpp" />
-    <ClInclude Include="src\Entity\SpeechComponent.hpp" />
+    <ClInclude Include="src\Entity\DialogueComponent.hpp" />
     <ClInclude Include="src\Entity\KnockbackComponent.hpp" />
     <ClInclude Include="src\Entity\LevelComponent.hpp" />
     <ClInclude Include="src\Entity\MotionComponent.hpp" />

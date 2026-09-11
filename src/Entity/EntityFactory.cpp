@@ -107,9 +107,10 @@ bool EntityFactory::createEntity(
             id, InteractRangeComponent{*profile.interactRange});
     }
 
-    if (spawn.speech)
+    if (!spawn.dialogue.empty())
     {
-        registry.setSpeech(id, SpeechComponent{*spawn.speech});
+        registry.setDialogue(
+            id, DialogueComponent{spawn.dialogue});
     }
 
     if (!spawn.collisionCells.empty())

@@ -45,6 +45,7 @@ void GameManager::updateSession(
     float dt,
     const Input::InputSnapshot& input)
 {
+    const bool dialogueWasActive = m_session.isDialogueActive();
     if (input.toggleDebugPressed)
     {
         m_showDebug = !m_showDebug;
@@ -52,6 +53,12 @@ void GameManager::updateSession(
                   << (m_showDebug ? "on" : "off") << "\n";
     }
     m_session.update(dt, input);
+    if (!dialogueWasActive && m_session.isDialogueActive())
+    {
+        // Drop a half-finished world click as the modal opens. Placement is
+        // gameplay state, so it remains frozen and can resume afterwards.
+        m_worldInteraction.reset();
+    }
 }
 
 void GameManager::render(
@@ -102,10 +109,44 @@ void GameManager::subscribeDeposited(
     m_presenter.subscribeDeposited(std::move(handler));
 }
 
-void GameManager::subscribeSpeech(
-    Presentation::GameplayEventPublisher::SpeechHandler handler)
+void GameManager::subscribeDialogue(
+    Presentation::GameplayEventPublisher::DialogueHandler handler)
 {
-    m_presenter.subscribeSpeech(std::move(handler));
+    m_presenter.subscribeDialogue(std::move(handler));
+}
+
+void GameManager::subscribeDialogueCompleted(
+    Presentation::GameplayEventPublisher::DialogueCompletedHandler handler)
+{
+    m_presenter.subscribeDialogueCompleted(std::move(handler));
+}
+
+void GameManager::subscribeDialogueClosed(
+    Presentation::GameplayEventPublisher::DialogueClosedHandler handler)
+{
+    m_presenter.subscribeDialogueClosed(std::move(handler));
+}
+
+void GameManager::advanceDialogue(EntityId actor, EntityId speaker)
+{
+    m_session.enqueue(Gameplay::AdvanceDialogueIntent{actor, speaker});
+}
+
+void GameManager::selectDialogueChoice(
+    EntityId actor,
+    EntityId speaker,
+    std::size_t choiceIndex)
+{
+    m_session.enqueue(Gameplay::SelectDialogueChoiceIntent{
+        actor,
+        speaker,
+        choiceIndex,
+    });
+}
+
+void GameManager::closeDialogue(EntityId actor, EntityId speaker)
+{
+    m_session.enqueue(Gameplay::CloseDialogueIntent{actor, speaker});
 }
 
 void GameManager::playUiClick()
@@ -115,7 +156,7 @@ void GameManager::playUiClick()
 
 bool GameManager::worldPointerPressed(sf::Vector2f position)
 {
-    if (!m_loaded)
+    if (!m_loaded || m_session.isDialogueActive())
     {
         return false;
     }
@@ -128,7 +169,7 @@ bool GameManager::worldPointerPressed(sf::Vector2f position)
 
 bool GameManager::worldPointerReleased(sf::Vector2f position)
 {
-    if (!m_loaded)
+    if (!m_loaded || m_session.isDialogueActive())
     {
         return false;
     }
@@ -142,7 +183,7 @@ bool GameManager::worldPointerReleased(sf::Vector2f position)
 
 void GameManager::worldPointerMoved(sf::Vector2f position)
 {
-    if (m_loaded)
+    if (m_loaded && !m_session.isDialogueActive())
     {
         m_worldInteraction.pointerMoved(position, m_session);
     }
@@ -150,13 +191,14 @@ void GameManager::worldPointerMoved(sf::Vector2f position)
 
 bool GameManager::cancelBuildingPlacement()
 {
-    return m_loaded &&
+    return m_loaded && !m_session.isDialogueActive() &&
            m_worldInteraction.cancelBuildingPlacement(m_session);
 }
 
 bool GameManager::isWorldUiInteractive(sf::Vector2f position) const
 {
     return m_loaded &&
+           !m_session.isDialogueActive() &&
            m_worldInteraction.isInteractiveAt(
                position,
                m_presenter.scene(),
