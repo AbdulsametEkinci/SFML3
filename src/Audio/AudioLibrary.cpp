@@ -1,7 +1,15 @@
 #include "AudioLibrary.hpp"
+#include "../Gameplay/GameplayEvent.hpp"
 
 namespace Audio
 {
+AudioCueId swingCueFor(EntityKind kind)
+{
+    return kind == EntityKind::Archer
+               ? AudioCueId::BowSwing
+               : AudioCueId::SwordSwing;
+}
+
 int swingClipVariantIndex(EntityKind kind, int variant)
 {
     switch (kind)
@@ -29,5 +37,19 @@ AudioCueId workCueForJob(PawnJob job)
     default:
         return AudioCueId::Count;
     }
+}
+
+AudioCueId takeDamageCueFor(Gameplay::AttackImpactDelivery delivery)
+{
+    return delivery == Gameplay::AttackImpactDelivery::Projectile
+               ? AudioCueId::BowTakeDamage
+               : AudioCueId::SwordTakeDamage;
+}
+
+AudioCueId deathCueFor(Gameplay::AttackImpactDelivery delivery)
+{
+    return delivery == Gameplay::AttackImpactDelivery::Projectile
+               ? AudioCueId::BowDeath
+               : AudioCueId::SwordDeath;
 }
 }

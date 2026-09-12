@@ -18,9 +18,9 @@ class GameplayEventPublisher;
 // owners: the service submits the frame's cues to the VoiceManager, which
 // ranks by priority + distance, applies budgets, and (soft) steals the
 // lowest-ranked ringing voice for a better newcomer. One-shot damage impacts
-// are caught by event straight to the player: melee harm thunks land at the
-// swing's impact moment (AttackImpactEvent), while the work-struck sheep thunk
-// follows its authoritative EntityDamagedEvent.
+// are caught by event straight to the player: combat reactions follow the
+// authoritative AttackResolvedEvent, while the work-struck sheep thunk follows
+// its authoritative EntityDamagedEvent.
 class AudioSystem
 {
 public:
@@ -29,9 +29,9 @@ public:
 
     // Subscribes to the presentation cues and confirmed gameplay facts audio
     // must react to: swing cues play the attack whoosh, work-impact cues the
-    // chop/mine strike, footstep cues the walk cadence, melee hit impacts play
-    // the take-damage thunk, the work-struck sheep thunk arrives on its
-    // authoritative harvest event (EntityDamagedEvent).
+    // chop/mine strike, footstep cues the walk cadence, resolved combat plays
+    // exactly one take-damage/death reaction, and the work-struck sheep thunk
+    // arrives on its authoritative harvest event (EntityDamagedEvent).
     void connect(GameplayEventPublisher& publisher);
     void playUiClick();
 
@@ -54,7 +54,7 @@ public:
 private:
     void submitCue(Audio::AudioCueId cue, int variant,
         sf::Vector2f position, std::uint32_t source);
-    void handleImpact(const Gameplay::AttackImpactEvent& event);
+    void handleResolved(const Gameplay::AttackResolvedEvent& event);
     void handleDamaged(const Gameplay::EntityDamagedEvent& event);
     void handleDeposited(const Gameplay::ResourceDepositedEvent& event);
     void playUiCue(Audio::AudioCueId cue);

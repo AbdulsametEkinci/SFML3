@@ -26,10 +26,10 @@ void AudioSystem::connect(GameplayEventPublisher& publisher)
             submitCue(Audio::AudioCueId::BuildDone, 0,
                 event.position, event.building.value);
         });
-    publisher.subscribeImpact(
-        [this](const Gameplay::AttackImpactEvent& event)
+    publisher.subscribeResolved(
+        [this](const Gameplay::AttackResolvedEvent& event)
         {
-            handleImpact(event);
+            handleResolved(event);
         });
     publisher.subscribeDamaged(
         [this](const Gameplay::EntityDamagedEvent& event)
@@ -83,22 +83,20 @@ void AudioSystem::pruneCooldowns(
     m_voiceManager.pruneCooldowns(aliveSources);
 }
 
-void AudioSystem::handleImpact(
-    const Gameplay::AttackImpactEvent& event)
+void AudioSystem::handleResolved(
+    const Gameplay::AttackResolvedEvent& event)
 {
-    // The harm thunk plays at the victim the moment the blow connects
-    // mid-swing (the attack profile's authored impactFraction): the sound
-    // lands together with the knockback push, not when the swing finishes.
-    // Only combat-preylike units (Hero, Warrior, Lancer) thunk here; trees,
-    // gold, and bushes stay silent because their own work-strike sound
-    // already announces the blow. The thunk enters the Impact family budget
-    // like any other sound: a damage volley is ranked by priority x distance
-    // and only the winning hits get a voice.
+    // AttackResolvedEvent is emitted at the authored impact/release result,
+    // after damage has actually been applied. A lethal hit submits Death
+    // instead of TakeDamage, preventing two reactions for one blow.
     if (!isUnitKind(event.targetKind))
     {
         return;
     }
-    submitCue(Audio::AudioCueId::Impact, 0, event.hitPosition, event.target.value);
+    const Audio::AudioCueId cue = event.targetKilled
+                                      ? Audio::deathCueFor(event.delivery)
+                                      : Audio::takeDamageCueFor(event.delivery);
+    submitCue(cue, 0, event.hitPosition, event.target.value);
 }
 
 void AudioSystem::handleDamaged(
@@ -106,13 +104,14 @@ void AudioSystem::handleDamaged(
 {
     // The butcher's sheep is struck through the work loop (no attack impact
     // event), so its harm thunk still follows the authoritative harvest
-    // damage - living prey, not shoveled material. Melee units are covered by
-    // handleImpact above and must not double-thunk here.
+    // damage - living prey, not shoveled material. Combat units are covered by
+    // handleResolved above and must not double-thunk here.
     if (event.targetKind != EntityKind::Sheep)
     {
         return;
     }
-    submitCue(Audio::AudioCueId::Impact, 0, event.position, event.target.value);
+    submitCue(Audio::AudioCueId::SwordTakeDamage, 0,
+        event.position, event.target.value);
 }
 
 void AudioSystem::handleDeposited(
@@ -124,9 +123,11 @@ void AudioSystem::handleDeposited(
 
 void AudioSystem::handleSwingCue(const Gameplay::SwingCue& cue)
 {
+    const Audio::AudioCueId audioCue =
+        Audio::swingCueFor(cue.attackerKind);
     const int clipVariant =
         Audio::swingClipVariantIndex(cue.attackerKind, cue.variant);
-    submitCue(Audio::AudioCueId::Swing, clipVariant, cue.position, cue.attacker.value);
+    submitCue(audioCue, clipVariant, cue.position, cue.attacker.value);
 }
 
 void AudioSystem::handleWorkImpactCue(const Gameplay::WorkImpactCue& cue)

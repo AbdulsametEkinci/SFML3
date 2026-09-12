@@ -19,10 +19,14 @@ struct CueClipTable
     std::size_t count;
 };
 
-constexpr const char* swingPaths[] = {
+constexpr const char* swordSwingPaths[] = {
     "Assets/Audio/Attack/Sword Attack 1.wav",
     "Assets/Audio/Attack/Sword Attack 2.wav",
     "Assets/Audio/Attack/Sword Attack 3.wav",
+};
+constexpr const char* bowSwingPaths[] = {
+    "Assets/Audio/Attack/Bow Attack 1.wav",
+    "Assets/Audio/Attack/Bow Attack 2.wav",
 };
 constexpr const char* woodChopPaths[] = {
     "Assets/Audio/Chop/chop 1.wav",
@@ -47,9 +51,19 @@ constexpr const char* buildStrikePaths[] = {
 constexpr const char* buildDonePaths[] = {
     "Assets/Audio/Build/BuildDone.ogg",
 };
-constexpr const char* impactPaths[] = {
+constexpr const char* swordTakeDamagePaths[] = {
     "Assets/Audio/TakeDamage/Sword Impact Hit 1.wav",
     "Assets/Audio/TakeDamage/Sword Impact Hit 3.wav",
+};
+constexpr const char* bowTakeDamagePaths[] = {
+    "Assets/Audio/TakeDamage/Bow Impact Hit 1.wav",
+    "Assets/Audio/TakeDamage/Bow Impact Hit 3.wav",
+};
+constexpr const char* swordDeathPaths[] = {
+    "Assets/Audio/Death/Sword Impact Hit 2.wav",
+};
+constexpr const char* bowDeathPaths[] = {
+    "Assets/Audio/Death/Bow Impact Hit 2.wav",
 };
 constexpr const char* uiClickPaths[] = {
     "Assets/Audio/UI/Menu/click1.wav",
@@ -63,13 +77,17 @@ constexpr const char* dropPopPaths[] = {
 // Index -> clip file list for every cue, kept next to CueDefinition so the
 // two stay in lockstep (cueDefinition().clipCount == table.size()).
 constexpr CueClipTable cueClipTables[] = {
-    {Audio::AudioCueId::Swing, swingPaths, 3},
+    {Audio::AudioCueId::SwordSwing, swordSwingPaths, 3},
+    {Audio::AudioCueId::BowSwing, bowSwingPaths, 2},
     {Audio::AudioCueId::WoodChop, woodChopPaths, 2},
     {Audio::AudioCueId::MineStrike, mineStrikePaths, 2},
     {Audio::AudioCueId::BuildStrike, buildStrikePaths, 2},
     {Audio::AudioCueId::BuildDone, buildDonePaths, 1},
     {Audio::AudioCueId::Footstep, footstepPaths, 6},
-    {Audio::AudioCueId::Impact, impactPaths, 2},
+    {Audio::AudioCueId::SwordTakeDamage, swordTakeDamagePaths, 2},
+    {Audio::AudioCueId::BowTakeDamage, bowTakeDamagePaths, 2},
+    {Audio::AudioCueId::SwordDeath, swordDeathPaths, 1},
+    {Audio::AudioCueId::BowDeath, bowDeathPaths, 1},
     {Audio::AudioCueId::UiClick, uiClickPaths, 1},
     {Audio::AudioCueId::DialogueOpen, dialogueOpenPaths, 1},
     {Audio::AudioCueId::DropPop, dropPopPaths, 1},

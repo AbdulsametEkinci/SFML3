@@ -13,8 +13,10 @@ namespace Audio
 // cueDefinition() - the AudioPlayer and VoiceManager never grow switches.
 enum class AudioCueId
 {
-    // Attack whoosh: three clips indexed by the animator's variant slot.
-    Swing,
+    // Sword attacks are paired with authored animation variants; Bow attacks
+    // cycle independently because Archer currently has one Shoot animation.
+    SwordSwing,
+    BowSwing,
     // Wood chopping strike: cycles chop 1 / chop 3.
     WoodChop,
     // Ore/stone mining strike: cycles mine 1 / mine 4.
@@ -23,8 +25,11 @@ enum class AudioCueId
     BuildDone,
     // Walk/running loop family: cycles across the grass-run clips.
     Footstep,
-    // Hit damage thunk: cycles the two impact hits.
-    Impact,
+    // Direct/projectile hits keep their authored Sword/Bow clip families.
+    SwordTakeDamage,
+    BowTakeDamage,
+    SwordDeath,
+    BowDeath,
     UiClick,
     DialogueOpen,
     DropPop,
@@ -68,8 +73,10 @@ struct CueDefinition
 {
     switch (cue)
     {
-    case AudioCueId::Swing:
+    case AudioCueId::SwordSwing:
         return {AudioCategory::Swing, ClipVariation::Indexed, 3u, false};
+    case AudioCueId::BowSwing:
+        return {AudioCategory::Swing, ClipVariation::Cyclic, 2u, false};
     case AudioCueId::WoodChop:
         return {AudioCategory::WorkImpact, ClipVariation::Cyclic, 2u, false};
     case AudioCueId::MineStrike:
@@ -80,8 +87,12 @@ struct CueDefinition
         return {AudioCategory::Impact, ClipVariation::Cyclic, 1u, false};
     case AudioCueId::Footstep:
         return {AudioCategory::Footstep, ClipVariation::Cyclic, 6u, true};
-    case AudioCueId::Impact:
+    case AudioCueId::SwordTakeDamage:
+    case AudioCueId::BowTakeDamage:
         return {AudioCategory::Impact, ClipVariation::Cyclic, 2u, false};
+    case AudioCueId::SwordDeath:
+    case AudioCueId::BowDeath:
+        return {AudioCategory::Death, ClipVariation::Cyclic, 1u, false, 0.0f};
     case AudioCueId::UiClick:
         return {AudioCategory::Ui, ClipVariation::Cyclic, 1u, false};
     case AudioCueId::DialogueOpen:

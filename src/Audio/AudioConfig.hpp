@@ -18,6 +18,7 @@ enum class AudioCategory
     Construction,
     Swing,
     Impact,
+    Death,
     Deposit,
     Ui,
     Count,
@@ -63,6 +64,10 @@ struct CategoryPolicy
         return {120.0f, 800.0f, 6u, 0.15f, 70.0f};
     case AudioCategory::Impact:
         return {110.0f, 800.0f, 4u, 0.20f, 60.0f};
+    case AudioCategory::Death:
+        // A lethal reaction must not be suppressed by the victim's recent
+        // take-damage cooldown, so death owns a separate high-priority pool.
+        return {140.0f, 900.0f, 4u, 0.0f, 70.0f};
     case AudioCategory::Deposit:
         return {130.0f, 800.0f, 4u, 0.05f, 75.0f};
     case AudioCategory::Ui:
