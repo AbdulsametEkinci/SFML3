@@ -24,6 +24,7 @@ struct BoundaryItem
     Rendering::RampMaskMode rampMaskMode =
         Rendering::RampMaskMode::None;
     std::optional<Rendering::RampMaskLocalSort> rampMaskLocalSort;
+    std::vector<sf::Vertex> solidTriangles;
 };
 
 void orderMaskedReplaysWithinRamp(
@@ -155,6 +156,7 @@ RenderQueue LevelRenderComposer::compose(
             boundaryItem.rampMask = item.rampMask;
             boundaryItem.rampMaskMode = item.rampMaskMode;
             boundaryItem.rampMaskLocalSort = item.rampMaskLocalSort;
+            boundaryItem.solidTriangles = item.solidTriangles;
             boundary.push_back(std::move(boundaryItem));
         }
 
@@ -219,6 +221,7 @@ RenderQueue LevelRenderComposer::compose(
                     item.parts,
                     item.rampMask,
                     item.rampMaskMode,
+                    item.solidTriangles,
                 });
         }
     }

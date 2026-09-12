@@ -73,6 +73,10 @@ std::set<int> collectRequiredTilesets(const Rendering::RenderScene& scene)
     {
         collectEntityTilesets(dust, result);
     }
+    if (scene.arrowProjectile)
+    {
+        result.insert(scene.arrowProjectile->tilesetUid);
+    }
     return result;
 }
 }

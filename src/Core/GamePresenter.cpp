@@ -34,6 +34,7 @@ GamePresenter::GamePresenter()
     m_targetDamageFeedback.connect(m_publisher);
     m_audio.connect(m_publisher);
     m_particles.connect(m_publisher);
+    m_arrows.connect(m_publisher);
     m_resourceDepositFeedback.connect(m_publisher);
 }
 
@@ -43,6 +44,7 @@ void GamePresenter::reset()
     m_attackerFeedback.reset();
     m_targetDamageFeedback.reset();
     m_particles.reset();
+    m_arrows.reset();
     m_resourceDepositFeedback.reset();
     m_audio.reset();
 }
@@ -106,6 +108,10 @@ void GamePresenter::update(
     float dt,
     const Gameplay::GameSession& session)
 {
+    // Advance existing arrows before publishing this frame's release cue.
+    // A newly released arrow consequently enters the snapshot at elapsed=0
+    // without needing a projectile-specific "skip first update" flag.
+    m_arrows.update(dt);
     publishEvents(session.events());
     m_attackerFeedback.update(dt);
     m_targetDamageFeedback.update(dt);
@@ -138,6 +144,7 @@ void GamePresenter::rebuild(
     m_attackerFeedback.apply(m_snapshot.render);
     m_targetDamageFeedback.apply(m_snapshot.render);
     m_particles.apply(m_snapshot.render);
+    m_arrows.apply(m_snapshot.render);
     m_resourceDepositFeedback.apply(m_snapshot);
 
     const Gameplay::ResourceStockpile& resources =

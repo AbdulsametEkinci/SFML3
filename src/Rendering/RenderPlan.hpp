@@ -25,6 +25,7 @@ struct PlannedEntityRenderItem
     const RenderRampGeometry* rampMask = nullptr;
     RampMaskMode rampMaskMode = RampMaskMode::None;
     std::optional<RampMaskLocalSort> rampMaskLocalSort;
+    std::vector<sf::Vertex> solidTriangles;
 };
 
 // A UI child drawn immediately after its parent entity's sprite parts,

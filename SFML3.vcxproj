@@ -155,6 +155,7 @@
     <ClCompile Include="src\Core\WorldInteractionController.cpp" />
     <ClCompile Include="src\Input\SfmlInputAdapter.cpp" />
     <ClCompile Include="src\Gameplay\AttackResolver.cpp" />
+    <ClCompile Include="src\Gameplay\CombatTargetQuery.cpp" />
     <ClCompile Include="src\Gameplay\DefeatedSystem.cpp" />
     <ClCompile Include="src\Gameplay\BuildingPlacementSystem.cpp" />
     <ClCompile Include="src\Gameplay\BuildingPlacementValidator.cpp" />
@@ -172,6 +173,7 @@
     <ClCompile Include="src\Gameplay\PawnWorkSystem.cpp" />
     <ClCompile Include="src\Gameplay\ResourceOrderAcquirer.cpp" />
     <ClCompile Include="src\Gameplay\PlayerIntentSystem.cpp" />
+    <ClCompile Include="src\Gameplay\ProjectileSystem.cpp" />
     <ClCompile Include="src\Gameplay\ResourceHarvestSystem.cpp" />
     <ClCompile Include="src\Gameplay\ResourceProfileCatalog.cpp" />
     <ClCompile Include="src\Gameplay\ResourceTargetQuery.cpp" />
@@ -216,6 +218,7 @@
     <ClCompile Include="src\Physics\TerrainCollisionPolicy.cpp" />
     <ClCompile Include="src\Presentation\WorldSnapshotBuilder.cpp" />
     <ClCompile Include="src\Presentation\ParticleEffectSystem.cpp" />
+    <ClCompile Include="src\Presentation\ArrowProjectileSystem.cpp" />
     <ClCompile Include="src\Presentation\ResourceDepositFeedback.cpp" />
     <ClCompile Include="src\Audio\AudioLibrary.cpp" />
     <ClCompile Include="src\Audio\AudioPlayer.cpp" />
@@ -229,6 +232,7 @@
     <ClCompile Include="src\Rendering\AnimationSampling.cpp" />
     <ClCompile Include="src\Rendering\DustEffectCatalog.cpp" />
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp" />
+    <ClCompile Include="src\Rendering\ArrowProjectileCatalog.cpp" />
     <ClCompile Include="src\Rendering\EntityAnimationCatalog.cpp" />
     <ClCompile Include="src\Rendering\EntityVisualCatalog.cpp" />
     <ClCompile Include="src\Rendering\LevelRenderComposer.cpp" />
@@ -296,6 +300,7 @@
     <ClInclude Include="src\Input\InputSnapshot.hpp" />
     <ClInclude Include="src\Input\SfmlInputAdapter.hpp" />
     <ClInclude Include="src\Gameplay\AttackResolver.hpp" />
+    <ClInclude Include="src\Gameplay\CombatTargetQuery.hpp" />
 <ClInclude Include="src\Gameplay\DefeatedSystem.hpp" />
 <ClInclude Include="src\Gameplay\DialogueSessionState.hpp" />
     <ClInclude Include="src\Gameplay\BuildingPlacementState.hpp" />
@@ -319,6 +324,8 @@
     <ClInclude Include="src\Gameplay\PawnWorkSystem.hpp" />
     <ClInclude Include="src\Gameplay\ResourceOrderAcquirer.hpp" />
     <ClInclude Include="src\Gameplay\PlayerIntentSystem.hpp" />
+    <ClInclude Include="src\Gameplay\ProjectileSystem.hpp" />
+    <ClInclude Include="src\Gameplay\ProjectileTrajectory.hpp" />
     <ClInclude Include="src\Gameplay\ResourceHarvestSystem.hpp" />
     <ClInclude Include="src\Gameplay\ResourceProfileCatalog.hpp" />
     <ClInclude Include="src\Gameplay\ResourceAssignmentState.hpp" />
@@ -362,6 +369,7 @@
     <ClInclude Include="src\Entity\Order.hpp" />
     <ClInclude Include="src\Entity\OrderComponent.hpp" />
     <ClInclude Include="src\Entity\PawnComponent.hpp" />
+    <ClInclude Include="src\Entity\ProjectileKind.hpp" />
     <ClInclude Include="src\Entity\RampTraversalComponent.hpp" />
     <ClInclude Include="src\Entity\ResourceKind.hpp" />
     <ClInclude Include="src\Entity\ResourceSourceComponent.hpp" />
@@ -401,6 +409,7 @@
     <ClInclude Include="src\Physics\TerrainCollisionPolicy.hpp" />
     <ClInclude Include="src\Presentation\WorldSnapshot.hpp" />
     <ClInclude Include="src\Presentation\ParticleEffectSystem.hpp" />
+    <ClInclude Include="src\Presentation\ArrowProjectileSystem.hpp" />
     <ClInclude Include="src\Presentation\ResourceDepositFeedback.hpp" />
     <ClInclude Include="src\Event\Signal.hpp" />
     <ClInclude Include="src\Presentation\GameplayEventPublisher.hpp" />
@@ -423,6 +432,7 @@
     <ClInclude Include="src\Rendering\EntityAnimationCatalog.hpp" />
     <ClInclude Include="src\Rendering\EntityVisualCatalog.hpp" />
     <ClInclude Include="src\Rendering\EntityRenderPlanner.hpp" />
+    <ClInclude Include="src\Rendering\ArrowProjectileCatalog.hpp" />
     <ClInclude Include="src\Rendering\LevelRenderComposer.hpp" />
     <ClInclude Include="src\Rendering\RenderPlan.hpp" />
     <ClInclude Include="src\Rendering\RenderQueue.hpp" />

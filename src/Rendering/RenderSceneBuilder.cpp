@@ -1,6 +1,7 @@
 #include "RenderSceneBuilder.hpp"
 
 #include "DustEffectCatalog.hpp"
+#include "ArrowProjectileCatalog.hpp"
 #include "EntityAnimationCatalog.hpp"
 #include "ResourceVisualCatalog.hpp"
 #include "ShorelineFoamBuilder.hpp"
@@ -489,6 +490,34 @@ bool RenderSceneBuilder::build(
     const std::size_t dustStableOrder =
         outScene.entities.size() + outScene.entityPrototypes.size();
     appendDustEffectVisual(outScene, dustStableOrder);
+
+    const Rendering::AlternateAnimationAsset& arrow =
+        Rendering::arrowProjectileAsset();
+    ensureAnimationAsset(outScene, render, &arrow);
+    if (const Rendering::AsepriteAnimationMetadata* metadata =
+            Rendering::asepriteAnimationMetadata(arrow.animationId))
+    {
+        const auto authoredArrow = std::find_if(
+            outScene.tilesets.begin(),
+            outScene.tilesets.end(),
+            [&arrow](const Rendering::TilesetAsset& candidate)
+            {
+                return candidate.identifier == arrow.identifier;
+            });
+        const int arrowTilesetUid =
+            authoredArrow != outScene.tilesets.end()
+                ? authoredArrow->uid
+                : arrow.tilesetUid;
+        outScene.arrowProjectile = Rendering::ProjectileVisual{
+            arrowTilesetUid,
+            {{0, 0}, {metadata->frameWidth, metadata->frameHeight}},
+            {
+                static_cast<float>(metadata->frameWidth),
+                static_cast<float>(metadata->frameHeight),
+            },
+            dustStableOrder + 1,
+        };
+    }
 
     std::cout << "[RenderSceneBuilder] tiles=" << outScene.tiles.size()
               << " prototypes=" << outScene.entityPrototypes.size()

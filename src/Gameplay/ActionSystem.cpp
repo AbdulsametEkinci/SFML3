@@ -1,8 +1,10 @@
 #include "ActionSystem.hpp"
 
 #include "CollisionBodyAdapter.hpp"
+#include "CombatTargetQuery.hpp"
 #include "../Physics/CollisionWorld.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -16,6 +18,38 @@ bool hasDirection(const std::optional<sf::Vector2f>& direction)
             std::abs(direction->y) > directionEpsilon);
 }
 
+float projectileFlightDuration(
+    sf::Vector2f source,
+    sf::Vector2f target,
+    const ProjectileAttackProfile& profile)
+{
+    const sf::Vector2f delta = target - source;
+    const float distance = std::sqrt(
+        delta.x * delta.x + delta.y * delta.y);
+    const float rawDuration = profile.speed > 0.0f
+                                  ? distance / profile.speed
+                                  : profile.minimumFlightDuration;
+    const float minimum = std::max(profile.minimumFlightDuration, 0.01f);
+    const float maximum = std::max(profile.maximumFlightDuration, minimum);
+    return std::clamp(rawDuration, minimum, maximum);
+}
+
+float projectileArcHeight(
+    sf::Vector2f source,
+    sf::Vector2f target,
+    const ProjectileAttackProfile& profile)
+{
+    const sf::Vector2f delta = target - source;
+    const float distance = std::sqrt(
+        delta.x * delta.x + delta.y * delta.y);
+    const float minimum = std::max(profile.minimumArcHeight, 0.0f);
+    const float maximum = std::max(profile.maximumArcHeight, minimum);
+    return std::clamp(
+        distance * profile.arcHeightScale,
+        minimum,
+        maximum);
+}
+
 }
 
 namespace Gameplay
@@ -24,11 +58,13 @@ ActionSystem::ActionSystem(
     CollisionWorld& collisionWorld,
     EntityRegistry& entities,
     ComponentRegistry& components,
-    const MapRuntime& map)
+    const MapRuntime& map,
+    ProjectileSystem& projectiles)
     : m_collisionWorld(collisionWorld),
       m_entities(entities),
       m_components(components),
       m_map(map),
+      m_projectiles(projectiles),
       m_attackResolver(collisionWorld, entities, components)
 {
 }
@@ -66,6 +102,80 @@ void ActionSystem::resolveAttackImpacts(
         ActionComponent* action = m_components.getAction(id);
         if (!action || !action->consumeAttackImpact())
         {
+            continue;
+        }
+        const AttackComponent* attack = m_components.getAttack(id);
+        if (attack && attack->profile.projectile)
+        {
+            const TransformComponent* transform =
+                m_components.getTransform(id);
+            const LevelComponent* level = m_components.getLevel(id);
+            const std::optional<EntityId> targetId =
+                action->attackTarget();
+            const std::optional<CombatTargetSnapshot> target =
+                targetId
+                    ? combatTargetSnapshot(
+                          *targetId,
+                          attack->profile.target,
+                          m_entities,
+                          m_components,
+                          m_collisionWorld)
+                    : std::nullopt;
+            const int sourceDepth =
+                m_collisionWorld.collisionLevel(id);
+            if (transform && level && target &&
+                attackDepthMatches(
+                    sourceDepth,
+                    target->level,
+                    attack->profile.target))
+            {
+                const ProjectileAttackProfile& projectile =
+                    *attack->profile.projectile;
+                const sf::Vector2f launchPosition =
+                    transform->position +
+                    (action->facing() == HorizontalFacing::Right
+                         ? projectile.rightLaunchOffset
+                         : projectile.leftLaunchOffset);
+                // This aim point is copied once at the release marker. The
+                // projectile never asks the original target where it moved.
+                const sf::Vector2f targetPosition = target->hitPosition;
+                const float flightDuration = projectileFlightDuration(
+                    launchPosition,
+                    targetPosition,
+                    projectile);
+                const float arcHeight = projectileArcHeight(
+                    launchPosition,
+                    targetPosition,
+                    projectile);
+                const std::uint32_t projectileId = m_projectiles.launch(
+                    ProjectileLaunchRequest{
+                        projectile.kind,
+                        id,
+                        target->id,
+                        attack->profile.target,
+                        attack->profile.effect,
+                        launchPosition,
+                        targetPosition,
+                        arcHeight,
+                        projectile.collisionRadius,
+                        flightDuration,
+                        sourceDepth,
+                    });
+                outEvents.emplace_back(
+                    ProjectileLaunchedEvent{
+                        projectileId,
+                        projectile.kind,
+                        id,
+                        target->id,
+                        launchPosition,
+                        targetPosition,
+                        arcHeight,
+                        flightDuration,
+                        level->current,
+                        sourceDepth,
+                        target->level,
+                    });
+            }
             continue;
         }
         m_attackResolver.resolve(id, outEvents);
@@ -125,12 +235,33 @@ void ActionSystem::apply(
     }
     FacingComponent* actorFacing = m_components.getFacing(intent.actor);
     ActionComponent* actorAction = m_components.getAction(intent.actor);
-    if (!actorFacing || !actorAction)
+    const TransformComponent* actorTransform =
+        m_components.getTransform(intent.actor);
+    if (!actorFacing || !actorAction || !actorTransform)
     {
         return;
     }
 
-    if (hasDirection(intent.direction))
+    const AttackProfile& profile = attackComponent->profile;
+    std::optional<EntityId> attackTarget;
+    if (profile.projectile)
+    {
+        const std::optional<CombatTargetSnapshot> target =
+            acquireAttackTarget(
+                intent.actor,
+                intent.target,
+                profile,
+                m_entities,
+                m_components,
+                m_collisionWorld);
+        if (!target)
+        {
+            return;
+        }
+        attackTarget = target->id;
+        actorFacing->face(target->hitPosition - actorTransform->position);
+    }
+    else if (hasDirection(intent.direction))
     {
         actorFacing->face(*intent.direction);
     }
@@ -140,7 +271,6 @@ void ActionSystem::apply(
                                           : (horizontal == HorizontalFacing::Left
                                                  ? FacingDirection::Left
                                                  : FacingDirection::Right);
-    const AttackProfile& profile = attackComponent->profile;
     if (!actorAction->canStartAttack(profile.duration))
     {
         return;
@@ -156,25 +286,30 @@ void ActionSystem::apply(
         profile.impactFraction,
         horizontal,
         direction,
-        profile.variantCount);
+        profile.variantCount,
+        attackTarget);
     if (!started)
     {
         return;
     }
-    outEvents.emplace_back(
-        SwingCue{
-            intent.actor,
-            m_entities.kind(intent.actor),
-            actorAction->attackVariant(),
-            m_components.getTransform(intent.actor)->position,
-        });
+    if (profile.emitsSwingCue)
+    {
+        outEvents.emplace_back(
+            SwingCue{
+                intent.actor,
+                m_entities.kind(intent.actor),
+                actorAction->attackVariant(),
+                actorTransform->position,
+            });
+    }
     if (MotionComponent* motion =
             m_components.getMotion(intent.actor))
     {
         motion->velocity = {};
     }
-    // The impact marker resolves feedback and damage together. The action
-    // remains active until its duration ends, even if its victim dies here.
+    // The marker resolves a direct attack immediately or launches a delayed
+    // projectile delivery. In both cases the action remains active until its
+    // authored duration ends.
 }
 
 }

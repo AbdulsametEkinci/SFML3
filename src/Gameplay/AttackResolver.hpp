@@ -39,7 +39,29 @@ public:
         EntityId attackerId,
         Gameplay::GameplayEventBuffer& outEvents);
 
+    // Resolves one target selected by a gameplay projectile. Geometry and
+    // travel timing have already been validated by ProjectileSystem.
+    [[nodiscard]] bool resolveProjectileHit(
+        EntityId attackerId,
+        EntityId targetId,
+        sf::Vector2f hitPosition,
+        sf::Vector2f direction,
+        const AttackEffectProfile& effect,
+        Gameplay::GameplayEventBuffer& outEvents);
+
 private:
+    [[nodiscard]] bool resolveHit(
+        EntityId attackerId,
+        EntityId targetId,
+        EntityKind targetKind,
+        sf::Vector2f impactPosition,
+        sf::Vector2f targetCenter,
+        sf::Vector2f direction,
+        sf::Vector2f knockback,
+        const AttackEffectProfile& effect,
+        Gameplay::AttackImpactDelivery delivery,
+        Gameplay::GameplayEventBuffer& outEvents);
+
     CollisionWorld& m_collisionWorld;
     EntityRegistry& m_entities;
     ComponentRegistry& m_components;

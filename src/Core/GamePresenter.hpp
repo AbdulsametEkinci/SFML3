@@ -2,6 +2,7 @@
 
 #include "../Gameplay/GameSession.hpp"
 #include "../Presentation/AttackerFeedback.hpp"
+#include "../Presentation/ArrowProjectileSystem.hpp"
 #include "../Audio/AudioSystem.hpp"
 #include "../Presentation/GameplayEventPublisher.hpp"
 #include "../Presentation/ParticleEffectSystem.hpp"
@@ -79,6 +80,7 @@ private:
     Presentation::TargetDamageFeedback m_targetDamageFeedback;
     Presentation::AudioSystem m_audio;
     Presentation::ParticleEffectSystem m_particles;
+    Presentation::ArrowProjectileSystem m_arrows;
     Presentation::ResourceDepositFeedback m_resourceDepositFeedback;
     Rendering::WorldRenderer m_renderer;
     Rendering::WorldDebugRenderer m_debugRenderer;

@@ -1,8 +1,10 @@
 #pragma once
 
 #include "FacingComponent.hpp"
+#include "../World/EntityId.hpp"
 
 #include <algorithm>
+#include <optional>
 
 enum class ActionState
 {
@@ -27,7 +29,8 @@ public:
         float impactFraction,
         HorizontalFacing facing,
         FacingDirection direction,
-        int variantCount);
+        int variantCount,
+        std::optional<EntityId> target = std::nullopt);
     void update(float dt);
 
     // True once when the attack reaches its impact time (the blow visually
@@ -43,6 +46,7 @@ public:
     [[nodiscard]] float elapsed() const;
     [[nodiscard]] HorizontalFacing facing() const;
     [[nodiscard]] FacingDirection direction() const;
+    [[nodiscard]] std::optional<EntityId> attackTarget() const;
     // Which attack variant this swing plays (0 = primary, 1 = secondary).
     // The variant is chosen per attack at startAttack time so animation and
     // audio can pair the same clip onto the same swing.
@@ -60,4 +64,5 @@ private:
     FacingDirection m_direction = FacingDirection::Right;
     int m_attackCount = 0;
     int m_attackVariant = 0;
+    std::optional<EntityId> m_attackTarget;
 };

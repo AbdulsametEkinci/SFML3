@@ -114,6 +114,14 @@ struct ResourceEntityVisual
     EntityVisual visual;
 };
 
+struct ProjectileVisual
+{
+    int tilesetUid = -1;
+    sf::IntRect sourceRect;
+    sf::Vector2f displaySize;
+    std::size_t stableOrder = 0;
+};
+
 // Presentation-only ramp data. Collision and traversal consume
 // RampTraversalGeometry from MapRuntime instead.
 struct RenderRampGeometry
@@ -148,6 +156,7 @@ struct RenderScene
     // defeat). They have no gameplay entity and are drawn from
     // Presentation::RenderSnapshot::effects.
     std::vector<EntityVisual> dustEffects;
+    std::optional<ProjectileVisual> arrowProjectile;
     std::vector<RenderRampGeometry> ramps;
 
     // UI resources shared by entity UI children during rendering.

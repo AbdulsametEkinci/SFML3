@@ -3,6 +3,7 @@
 #include "AttackResolver.hpp"
 #include "GameplayEvent.hpp"
 #include "GameplayIntent.hpp"
+#include "ProjectileSystem.hpp"
 #include "../Map/MapRuntime.hpp"
 #include "../World/ComponentRegistry.hpp"
 #include "../World/EntityRegistry.hpp"
@@ -21,7 +22,8 @@ public:
         CollisionWorld& collisionWorld,
         EntityRegistry& entities,
         ComponentRegistry& components,
-        const MapRuntime& map);
+        const MapRuntime& map,
+        ProjectileSystem& projectiles);
 
     void applyLevelOverrides(const IntentBuffer& intents) const;
     void startAttacks(
@@ -44,6 +46,7 @@ private:
     EntityRegistry& m_entities;
     ComponentRegistry& m_components;
     const MapRuntime& m_map;
+    ProjectileSystem& m_projectiles;
     AttackResolver m_attackResolver;
 };
 }

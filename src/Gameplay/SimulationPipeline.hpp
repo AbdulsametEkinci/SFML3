@@ -6,6 +6,7 @@
 #include "DialogueSessionState.hpp"
 #include "GameplayEvent.hpp"
 #include "PlayerIntentSystem.hpp"
+#include "ProjectileSystem.hpp"
 #include "ResourceAssignmentState.hpp"
 #include "WorkerAcquisitionQueue.hpp"
 #include "ResourceStockpile.hpp"
@@ -54,6 +55,7 @@ private:
     WorkerAcquisitionQueue m_workerAcquisitions;
     PlayerIntentSystem m_playerIntents;
     AiIntentSystem m_aiIntents;
+    ProjectileSystem m_projectiles;
     Navigation::NavigationSurfaceCache m_navigationSurfaces;
     Navigation::System m_navigation{m_navigationSurfaces};
     Navigation::System m_resourceRouteQualification{m_navigationSurfaces};

@@ -86,6 +86,7 @@ inline constexpr int defaultPathfindingNodesPerFrame = 128;
 void SimulationPipeline::initialize(const World::GameWorld& world)
 {
     m_workerAcquisitions.clear();
+    m_projectiles.reset();
     m_aiIntents.configure(world);
     m_navigation.clear();
     m_resourceRouteQualification.clear();
@@ -197,13 +198,26 @@ void SimulationPipeline::update(
     };
     ResourceHarvestSystem{}.apply(intents, harvestContext);
     ActionSystem actions(
-        collisionWorld, entities, components, world.map());
+        collisionWorld,
+        entities,
+        components,
+        world.map(),
+        m_projectiles);
     actions.applyLevelOverrides(intents);
     actions.startAttacks(intents, state.events);
     MovementSystem{collisionWorld}.apply(
         intents, entities, components, frame.dt);
     ExternalMotionSystem{collisionWorld}.update(
         entities, components, frame.dt);
+    // Existing projectiles advance after unit movement, so arrival validates
+    // the target's current hurtbox. Projectiles launched by this frame's
+    // action marker remain at elapsed zero until the next simulation tick.
+    m_projectiles.update(
+        frame.dt,
+        collisionWorld,
+        entities,
+        components,
+        state.events);
     EntityStateSystem{}.update(
         entities, components, frame.dt, state.events);
     // Impact resolves feedback, damage and knockback together. Completion

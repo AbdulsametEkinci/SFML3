@@ -83,6 +83,16 @@ public:
     {
         m_footstep.subscribe(std::move(h));
     }
+    void subscribeProjectileLaunched(
+        Events::Signal<Gameplay::ProjectileLaunchedEvent>::Handler h)
+    {
+        m_projectileLaunched.subscribe(std::move(h));
+    }
+    void subscribeProjectileImpacted(
+        Events::Signal<Gameplay::ProjectileImpactedEvent>::Handler h)
+    {
+        m_projectileImpacted.subscribe(std::move(h));
+    }
     void subscribeBuildingCompleted(
         Events::Signal<Gameplay::BuildingCompletedEvent>::Handler h)
     {
@@ -116,6 +126,8 @@ private:
     void route(const Gameplay::DialogueChoiceCommittedEvent& event) const { m_dialogueChoice.publish(event); }
     void route(const Gameplay::DialogueClosedEvent& event) const { m_dialogueClosed.publish(event); }
     void route(const Gameplay::ResourceDepletedEvent& event) const { m_depleted.publish(event); }
+    void route(const Gameplay::ProjectileLaunchedEvent& event) const { m_projectileLaunched.publish(event); }
+    void route(const Gameplay::ProjectileImpactedEvent& event) const { m_projectileImpacted.publish(event); }
     void route(const Gameplay::SwingCue& event) const { m_swing.publish(event); }
     void route(const Gameplay::WorkImpactCue& event) const { m_workImpact.publish(event); }
     void route(const Gameplay::FootstepCue& event) const { m_footstep.publish(event); }
@@ -131,6 +143,8 @@ private:
     Events::Signal<Gameplay::DialogueChoiceCommittedEvent> m_dialogueChoice;
     Events::Signal<Gameplay::DialogueClosedEvent> m_dialogueClosed;
     Events::Signal<Gameplay::ResourceDepletedEvent> m_depleted;
+    Events::Signal<Gameplay::ProjectileLaunchedEvent> m_projectileLaunched;
+    Events::Signal<Gameplay::ProjectileImpactedEvent> m_projectileImpacted;
     Events::Signal<Gameplay::SwingCue> m_swing;
     Events::Signal<Gameplay::WorkImpactCue> m_workImpact;
     Events::Signal<Gameplay::FootstepCue> m_footstep;

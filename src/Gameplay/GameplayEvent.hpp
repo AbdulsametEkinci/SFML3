@@ -2,6 +2,7 @@
 
 #include "../Entity/EntityKind.hpp"
 #include "../Entity/PawnComponent.hpp"
+#include "../Entity/ProjectileKind.hpp"
 #include "../Entity/ResourceKind.hpp"
 #include "../World/EntityId.hpp"
 
@@ -10,6 +11,7 @@
 #include <variant>
 #include <vector>
 #include <string>
+#include <cstdint>
 
 namespace Gameplay
 {
@@ -30,6 +32,12 @@ struct EntityDamagedEvent
 // The attack blow visually connects mid-swing. Pure feedback: no damage, no
 // health mutation, no removal is implied by consuming this event. It is
 // emitted alongside the authoritative damage/result events at impact.
+enum class AttackImpactDelivery
+{
+    Direct,
+    Projectile,
+};
+
 struct AttackImpactEvent
 {
     EntityId attacker;
@@ -41,6 +49,7 @@ struct AttackImpactEvent
     sf::Vector2f direction;
     // Knockback initiated by this impact (informational for presentation).
     sf::Vector2f knockback;
+    AttackImpactDelivery delivery = AttackImpactDelivery::Direct;
 };
 
 // A resolved attack that dealt damage. Carries the authoritative outcome so
@@ -58,6 +67,9 @@ struct AttackResolvedEvent
     sf::Vector2f direction;
     // Knockback pushes the target this far (0.0f = no knockback).
     sf::Vector2f knockback;
+    // Presentation can select feedback appropriate to a direct weapon or a
+    // projectile without looking the attacker up in mutable world state.
+    AttackImpactDelivery delivery = AttackImpactDelivery::Direct;
     bool targetKilled = false;
 };
 
@@ -154,6 +166,48 @@ struct ResourceDepletedEvent
     int level = 0;
 };
 
+// A gameplay-owned projectile was created at an authored weapon-release
+// marker. Presentation may create a matching visual but does not own travel
+// time, target validation, or damage.
+struct ProjectileLaunchedEvent
+{
+    std::uint32_t projectileId = 0;
+    ProjectileKind kind = ProjectileKind::Arrow;
+    EntityId source;
+    EntityId target;
+    sf::Vector2f sourcePosition;
+    sf::Vector2f targetPosition;
+    float arcHeight = 0.0f;
+    float flightDuration = 0.0f;
+    // Domain depth facts captured at release. Presentation decides how these
+    // map onto render layers; gameplay never carries a render-depth policy.
+    int sourceLevel = 0;
+    int sourceDepth = 0;
+    int targetDepth = 0;
+};
+
+enum class ProjectileImpactSurface
+{
+    Entity,
+    Ground,
+};
+
+// The authoritative projectile lifecycle ended. `target` is the body that
+// was actually intersected and is empty for a ground impact. It may differ
+// from ProjectileLaunchedEvent::target when another legal body crosses the
+// fixed flight path.
+struct ProjectileImpactedEvent
+{
+    std::uint32_t projectileId = 0;
+    ProjectileKind kind = ProjectileKind::Arrow;
+    EntityId source;
+    EntityId target;
+    sf::Vector2f position;
+    sf::Vector2f direction;
+    float flightProgress = 1.0f;
+    ProjectileImpactSurface surface = ProjectileImpactSurface::Ground;
+};
+
 // ---- Animation / presentation cues -----------------------------------------
 //
 // Cues are suggestions, not gameplay-authoritative facts: an entity started
@@ -207,6 +261,8 @@ using GameplayEvent = std::variant<
     DialogueCompletedEvent,
     DialogueClosedEvent,
     ResourceDepletedEvent,
+    ProjectileLaunchedEvent,
+    ProjectileImpactedEvent,
     SwingCue,
     WorkImpactCue,
     FootstepCue>;

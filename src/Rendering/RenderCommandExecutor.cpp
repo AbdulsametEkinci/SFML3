@@ -181,7 +181,8 @@ bool RenderCommandExecutor::queueMatchesTerrainBatch(
             queue.commands[commandIndex + index];
         if (command.kind != DrawCommandKind::TerrainTile ||
             command.tile != batch.tiles[index] ||
-            !command.entityParts.empty())
+            !command.entityParts.empty() ||
+            !command.solidTriangles.empty())
         {
             return false;
         }
@@ -357,6 +358,48 @@ void RenderCommandExecutor::draw(
         drawSprite(opaqueRect, opaquePosition, part.color);
     };
 
+    const auto drawSolidTriangles =
+        [&target, &rampMaskBits](
+            const std::vector<sf::Vertex>& vertices,
+            const RenderRampGeometry* rampMask,
+            RampMaskMode maskMode)
+    {
+        if (vertices.empty())
+        {
+            return;
+        }
+
+        sf::RenderStates states;
+        if (rampMask && maskMode != RampMaskMode::None)
+        {
+            const auto bit = rampMaskBits.find(rampMask);
+            if (bit == rampMaskBits.end())
+            {
+                if (maskMode == RampMaskMode::Inside)
+                {
+                    return;
+                }
+            }
+            else
+            {
+                const bool inside = maskMode == RampMaskMode::Inside;
+                states.stencilMode = {
+                    sf::StencilComparison::Equal,
+                    sf::StencilUpdateOperation::Keep,
+                    sf::StencilValue{inside ? bit->second : 0u},
+                    sf::StencilValue{bit->second},
+                    false,
+                };
+            }
+        }
+
+        target.draw(
+            vertices.data(),
+            vertices.size(),
+            sf::PrimitiveType::Triangles,
+            states);
+    };
+
     for (std::size_t commandIndex = 0;
          commandIndex < queue.commands.size();)
     {
@@ -403,6 +446,12 @@ void RenderCommandExecutor::draw(
             target.draw(sprite);
         }
 
+        // Geometry is emitted first so a projectile sprite at the same depth
+        // remains visibly in front of its own trail.
+        drawSolidTriangles(
+            command.solidTriangles,
+            command.rampMask,
+            command.rampMaskMode);
         for (const EntityPartCommand& part : command.entityParts)
         {
             drawEntityPart(

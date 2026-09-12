@@ -22,7 +22,8 @@ void AttackerFeedback::connect(
 void AttackerFeedback::handleImpact(
     const Gameplay::AttackImpactEvent& event)
 {
-    if (!event.attacker)
+    if (!event.attacker ||
+        event.delivery == Gameplay::AttackImpactDelivery::Projectile)
     {
         return;
     }

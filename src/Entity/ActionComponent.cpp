@@ -7,7 +7,8 @@ bool ActionComponent::startAttack(
     float impactFraction,
     HorizontalFacing facing,
     FacingDirection direction,
-    int variantCount)
+    int variantCount,
+    std::optional<EntityId> target)
 {
     if (duration <= 0.0f || m_state != ActionState::None)
     {
@@ -24,6 +25,7 @@ bool ActionComponent::startAttack(
     m_facing = facing;
     m_direction = direction;
     m_attackVariant = m_attackCount % std::max(1, variantCount);
+    m_attackTarget = target;
     ++m_attackCount;
     return true;
 }
@@ -63,6 +65,10 @@ bool ActionComponent::consumeAttackFinished()
 {
     const bool finished = m_attackFinished;
     m_attackFinished = false;
+    if (finished)
+    {
+        m_attackTarget.reset();
+    }
     return finished;
 }
 
@@ -84,6 +90,11 @@ HorizontalFacing ActionComponent::facing() const
 FacingDirection ActionComponent::direction() const
 {
     return m_direction;
+}
+
+std::optional<EntityId> ActionComponent::attackTarget() const
+{
+    return m_attackTarget;
 }
 
 int ActionComponent::attackVariant() const

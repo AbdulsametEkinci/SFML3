@@ -16,6 +16,7 @@
 #include <SFML/System/Vector2.hpp>
 
 #include <optional>
+#include <cstdint>
 #include <vector>
 
 namespace Presentation
@@ -95,10 +96,38 @@ struct EffectParticleState
     float elapsed = 0.0f;
 };
 
+// World-space input for a textureless trail ribbon. Producers decide the
+// sampled path, width curve, and color gradient; rendering only turns the
+// points into geometry. Separate ribbons can be used as visible dashes.
+struct TrailPointState
+{
+    sf::Vector2f position;
+    float width = 0.0f;
+    sf::Color color = sf::Color::White;
+};
+
+struct TrailRibbonState
+{
+    std::vector<TrailPointState> points;
+    float sortY = 0.0f;
+    int level = 0;
+};
+
 struct RenderSnapshot
 {
     std::vector<RenderEntityState> entities;
     std::vector<EffectParticleState> effects;
+    struct ArrowProjectileState
+    {
+        sf::Vector2f position;
+        float rotationDegrees = 0.0f;
+        float sortY = 0.0f;
+        int level = 0;
+        float embedProgress = 0.0f;
+        float opacity = 1.0f;
+    };
+    std::vector<TrailRibbonState> trails;
+    std::vector<ArrowProjectileState> arrows;
 };
 
 struct BuildingPlacementPreviewState

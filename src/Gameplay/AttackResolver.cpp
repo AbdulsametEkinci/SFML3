@@ -365,74 +365,126 @@ void AttackResolver::resolve(
             }
         }
 
-        // The same impact owns both physical and presentation consequences.
-        {
-            // Knockback is an immediate gameplay effect applied at the
-            // impact moment so the push is concurrent with the attack
-            // animation rather than delayed to its end.
-            if (canKnockback &&
-                knockback.x * knockback.x + knockback.y * knockback.y > 0.0f)
-            {
-                m_components.setKnockback(
-                    targetId,
-                    KnockbackComponent{
-                        knockback,
-                        attack.effect.duration});
-            }
-            // Visual hit feedback at the impact moment.
-            outEvents.emplace_back(
-                Gameplay::AttackImpactEvent{
-                    attackerId,
-                    targetId,
-                    targetKind,
-                    attackCenter,
-                    direction,
-                    knockback,
-                });
-        }
-
-        HealthComponent* targetHealth =
-            m_components.getHealth(targetId);
-        if (targetHealth)
-        {
-            const float appliedDamage =
-                targetHealth->applyDamage(attack.effect.damage);
-            if (appliedDamage > 0.0f)
-            {
-                outEvents.emplace_back(
-                    Gameplay::EntityDamagedEvent{
-                        attackerId,
-                        targetId,
-                        targetKind,
-                        appliedDamage,
-                        direction,
-                        targetCenter,
-                    });
-                const bool killed = targetHealth->depleted();
-                outEvents.emplace_back(
-                    Gameplay::AttackResolvedEvent{
-                        attackerId,
-                        targetId,
-                        targetKind,
-                        appliedDamage,
-                        attackCenter,
-                        direction,
-                        knockback,
-                        killed,
-                    });
-                if (killed)
-                {
-                    const LevelComponent* targetLevel =
-                        m_components.getLevel(targetId);
-                    outEvents.emplace_back(
-                        Gameplay::EntityDefeatedEvent{
-                            targetId,
-                            targetKind,
-                            targetTransform->position,
-                            targetLevel ? targetLevel->current : 0,
-                        });
-                }
-            }
-        }
+        (void)resolveHit(
+            attackerId,
+            targetId,
+            targetKind,
+            attackCenter,
+            targetCenter,
+            direction,
+            knockback,
+            attack.effect,
+            Gameplay::AttackImpactDelivery::Direct,
+            outEvents);
     }
+}
+
+bool AttackResolver::resolveProjectileHit(
+    EntityId attackerId,
+    EntityId targetId,
+    sf::Vector2f hitPosition,
+    sf::Vector2f direction,
+    const AttackEffectProfile& effect,
+    Gameplay::GameplayEventBuffer& outEvents)
+{
+    if (!m_entities.contains(targetId) ||
+        m_components.getResourceSource(targetId))
+    {
+        return false;
+    }
+    HealthComponent* health = m_components.getHealth(targetId);
+    if (!health || health->depleted())
+    {
+        return false;
+    }
+    return resolveHit(
+        attackerId,
+        targetId,
+        m_entities.kind(targetId),
+        hitPosition,
+        hitPosition,
+        direction,
+        {},
+        effect,
+        Gameplay::AttackImpactDelivery::Projectile,
+        outEvents);
+}
+
+bool AttackResolver::resolveHit(
+    EntityId attackerId,
+    EntityId targetId,
+    EntityKind targetKind,
+    sf::Vector2f impactPosition,
+    sf::Vector2f targetCenter,
+    sf::Vector2f direction,
+    sf::Vector2f knockback,
+    const AttackEffectProfile& effect,
+    Gameplay::AttackImpactDelivery delivery,
+    Gameplay::GameplayEventBuffer& outEvents)
+{
+    if (knockback.x * knockback.x + knockback.y * knockback.y > 0.0f)
+    {
+        m_components.setKnockback(
+            targetId,
+            KnockbackComponent{knockback, effect.duration});
+    }
+
+    outEvents.emplace_back(
+        Gameplay::AttackImpactEvent{
+            attackerId,
+            targetId,
+            targetKind,
+            impactPosition,
+            direction,
+            knockback,
+            delivery,
+        });
+
+    HealthComponent* targetHealth = m_components.getHealth(targetId);
+    if (!targetHealth)
+    {
+        return false;
+    }
+    const float appliedDamage = targetHealth->applyDamage(effect.damage);
+    if (appliedDamage <= 0.0f)
+    {
+        return false;
+    }
+
+    outEvents.emplace_back(
+        Gameplay::EntityDamagedEvent{
+            attackerId,
+            targetId,
+            targetKind,
+            appliedDamage,
+            direction,
+            targetCenter,
+        });
+    const bool killed = targetHealth->depleted();
+    outEvents.emplace_back(
+        Gameplay::AttackResolvedEvent{
+            attackerId,
+            targetId,
+            targetKind,
+            appliedDamage,
+            impactPosition,
+            direction,
+            knockback,
+            delivery,
+            killed,
+        });
+    if (killed)
+    {
+        const TransformComponent* targetTransform =
+            m_components.getTransform(targetId);
+        const LevelComponent* targetLevel = m_components.getLevel(targetId);
+        outEvents.emplace_back(
+            Gameplay::EntityDefeatedEvent{
+                targetId,
+                targetKind,
+                targetTransform ? targetTransform->position : targetCenter,
+                targetLevel ? targetLevel->current : 0,
+            });
+    }
+    return true;
 }

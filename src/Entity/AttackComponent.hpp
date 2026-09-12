@@ -4,6 +4,7 @@
 #include "AreaOrientationPolicy.hpp"
 #include "Collider.hpp"
 #include "EntityKind.hpp"
+#include "ProjectileKind.hpp"
 
 #include <optional>
 
@@ -31,6 +32,9 @@ enum class AttackEffectKind
 struct AttackTargetProfile
 {
     std::optional<EntityKind> entityKind;
+    // 0 keeps ordinary attacks on their current collision depth. Ranged
+    // profiles may opt into adjacent depths without changing global combat.
+    int maximumDepthDelta = 0;
 };
 
 struct AttackEffectProfile
@@ -40,22 +44,48 @@ struct AttackEffectProfile
     float damage = 0.0f;
 };
 
+// Authoritative projectile flight settings. The launch sockets and trajectory
+// shape live here because gameplay collision and presentation must sample the
+// same path. Trail width and other purely visual details remain presentation
+// policy.
+struct ProjectileAttackProfile
+{
+    ProjectileKind kind = ProjectileKind::Arrow;
+    float speed = 0.0f;
+    float minimumFlightDuration = 0.0f;
+    float maximumFlightDuration = 0.0f;
+    // Semantic weapon sockets measured from the entity pivot to the
+    // projectile centre. This is the prefab equivalent of Unity child
+    // transforms named e.g. ArrowSocket_Right/Left.
+    sf::Vector2f rightLaunchOffset;
+    sf::Vector2f leftLaunchOffset;
+    float collisionRadius = 0.0f;
+    float arcHeightScale = 0.0f;
+    float minimumArcHeight = 0.0f;
+    float maximumArcHeight = 0.0f;
+};
+
 struct AttackProfile
 {
     float duration = 0.0f;
     AttackAreaProfile area;
     AttackTargetProfile target;
     AttackEffectProfile effect;
-    // Fraction of the attack duration where the blow visually connects
-    // (0..1). Visual hit feedback is emitted here; authoritative damage is
-    // still applied when the attack ends. Positioned at the end so existing
-    // positional aggregate initializers keep their meaning.
+    // Fraction of the attack duration where a direct blow connects or a
+    // projectile leaves the weapon (0..1).
     float impactFraction = 0.5f;
     // How many distinct animation/sound variants this weapon swings through
     // (0/1 alternation: variant = attackCount % variantCount). 1 = single
     // attack, any unit shares. Authorized per prefab (Warrior/Hero = 2,
     // Lancer = 1).
     int variantCount = 1;
+    // Some attack actions (for example a projectile preview before its audio
+    // is authored) intentionally have no melee swing cue.
+    bool emitsSwingCue = true;
+    // Empty means immediate area resolution at the action impact marker.
+    // Present means the marker launches a persistent gameplay projectile and
+    // damage is delayed until that projectile reaches its target.
+    std::optional<ProjectileAttackProfile> projectile;
 };
 
 struct AttackComponent

@@ -6,6 +6,7 @@
 
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/Rect.hpp>
+#include <SFML/Graphics/Vertex.hpp>
 #include <SFML/System/Vector2.hpp>
 
 #include <cstddef>
@@ -53,6 +54,8 @@ struct DrawCommand
     std::vector<EntityPartCommand> entityParts;
     const RenderRampGeometry* rampMask = nullptr;
     RampMaskMode rampMaskMode = RampMaskMode::None;
+    // Textureless triangles share the same level/depth ordering as sprites.
+    std::vector<sf::Vertex> solidTriangles;
 };
 
 struct RenderQueue

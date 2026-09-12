@@ -614,6 +614,129 @@ void appendEffectItems(
 }
 }
 
+std::vector<sf::Vertex> buildTrailTriangles(
+    const Presentation::TrailRibbonState& ribbon)
+{
+    if (ribbon.points.size() < 2)
+    {
+        return {};
+    }
+
+    std::vector<sf::Vector2f> normals(ribbon.points.size());
+    for (std::size_t index = 0; index < ribbon.points.size(); ++index)
+    {
+        const sf::Vector2f tangent =
+            index == 0
+                ? ribbon.points[1].position - ribbon.points[0].position
+                : index + 1 == ribbon.points.size()
+                    ? ribbon.points[index].position -
+                          ribbon.points[index - 1].position
+                    : ribbon.points[index + 1].position -
+                          ribbon.points[index - 1].position;
+        const float length = std::sqrt(
+            tangent.x * tangent.x + tangent.y * tangent.y);
+        if (length > 0.0f)
+        {
+            normals[index] = {-tangent.y / length, tangent.x / length};
+        }
+    }
+
+    std::vector<sf::Vertex> vertices;
+    vertices.reserve((ribbon.points.size() - 1) * 6);
+    for (std::size_t index = 0;
+         index + 1 < ribbon.points.size();
+         ++index)
+    {
+        const Presentation::TrailPointState& start = ribbon.points[index];
+        const Presentation::TrailPointState& end = ribbon.points[index + 1];
+        const sf::Vector2f startOffset =
+            normals[index] * (start.width * 0.5f);
+        const sf::Vector2f endOffset =
+            normals[index + 1] * (end.width * 0.5f);
+        const sf::Vertex startLeft{start.position + startOffset, start.color};
+        const sf::Vertex startRight{start.position - startOffset, start.color};
+        const sf::Vertex endLeft{end.position + endOffset, end.color};
+        const sf::Vertex endRight{end.position - endOffset, end.color};
+
+        vertices.push_back(startLeft);
+        vertices.push_back(startRight);
+        vertices.push_back(endLeft);
+        vertices.push_back(endLeft);
+        vertices.push_back(startRight);
+        vertices.push_back(endRight);
+    }
+    return vertices;
+}
+
+void appendTrailItems(
+    const Presentation::RenderSnapshot& snapshot,
+    Rendering::RenderPlan& plan)
+{
+    for (const Presentation::TrailRibbonState& ribbon : snapshot.trails)
+    {
+        std::vector<sf::Vertex> triangles = buildTrailTriangles(ribbon);
+        if (triangles.empty())
+        {
+            continue;
+        }
+
+        Rendering::PlannedEntityRenderItem item;
+        item.level = ribbon.level;
+        item.sortY = ribbon.sortY;
+        item.solidTriangles = std::move(triangles);
+        plan.entityItems.push_back(std::move(item));
+    }
+}
+
+void appendArrowItems(
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot,
+    Rendering::RenderPlan& plan)
+{
+    if (!scene.arrowProjectile)
+    {
+        return;
+    }
+    const Rendering::ProjectileVisual& visual = *scene.arrowProjectile;
+    for (const Presentation::RenderSnapshot::ArrowProjectileState& arrow :
+         snapshot.arrows)
+    {
+        Rendering::EntityPartCommand part;
+        part.tilesetUid = visual.tilesetUid;
+        part.sourceRect = visual.sourceRect;
+        // Occlude up to 24 source pixels over the short insertion phase. The
+        // projectile system advances the shaft by the matching world-space
+        // distance, keeping the visible ground-contact point stationary.
+        const int embeddedPixels = static_cast<int>(std::lround(
+            24.0f * std::clamp(arrow.embedProgress, 0.0f, 1.0f)));
+        part.sourceRect.size.x =
+            std::max(0, part.sourceRect.size.x - embeddedPixels);
+        part.position = arrow.position;
+        part.scale = {
+            visual.displaySize.x /
+                static_cast<float>(visual.sourceRect.size.x),
+            visual.displaySize.y /
+                static_cast<float>(visual.sourceRect.size.y),
+        };
+        part.rotationDegrees = arrow.rotationDegrees;
+        part.color.a = static_cast<std::uint8_t>(std::lround(
+            255.0f * std::clamp(arrow.opacity, 0.0f, 1.0f)));
+        // Placement still uses the authored top-left release point, while
+        // rotation follows velocity around the 64x64 Arrow canvas centre.
+        // This prevents the shaft from swinging around a transparent corner.
+        part.rotationPivot = arrow.position + visual.displaySize * 0.5f;
+
+        plan.entityItems.push_back(
+            {
+                arrow.level,
+                arrow.sortY,
+                visual.stableOrder,
+                {std::move(part)},
+                EntityKind::Archer,
+            });
+    }
+}
+
 void appendUiChildItems(
     const Rendering::RenderScene& scene,
     const Presentation::RenderSnapshot& snapshot,
@@ -664,6 +787,8 @@ RenderPlan EntityRenderPlanner::build(
     appendStandardEntityItems(scene, snapshot, result);
     appendRampItems(scene, snapshot, result);
     appendEffectItems(scene, snapshot, result);
+    appendTrailItems(snapshot, result);
+    appendArrowItems(scene, snapshot, result);
     appendUiChildItems(scene, snapshot, result);
     return result;
 }
