@@ -26,6 +26,9 @@ constexpr int pawnInteractPickaxeTilesetUid = 110019;
 constexpr int pawnRunWoodTilesetUid = 110021;
 constexpr int pawnRunMeatTilesetUid = 110022;
 constexpr int pawnRunGoldTilesetUid = 110023;
+constexpr int archerIdleTilesetUid = 110026;
+constexpr int archerRunTilesetUid = 110027;
+constexpr int archerShootTilesetUid = 110028;
 constexpr int gold1TilesetUid = 120101;
 constexpr int gold2TilesetUid = 120102;
 constexpr int gold3TilesetUid = 120103;
@@ -153,6 +156,21 @@ const Rendering::AlternateAnimationAsset pawnRunGold{
     "Pawn_Run_Gold",
     Rendering::AsepriteAnimationId::PawnRunGold,
 };
+const Rendering::AlternateAnimationAsset archerIdle{
+    archerIdleTilesetUid,
+    "Archer_Idle",
+    Rendering::AsepriteAnimationId::ArcherIdle,
+};
+const Rendering::AlternateAnimationAsset archerRun{
+    archerRunTilesetUid,
+    "Archer_Run",
+    Rendering::AsepriteAnimationId::ArcherRun,
+};
+const Rendering::AlternateAnimationAsset archerShoot{
+    archerShootTilesetUid,
+    "Archer_Shoot",
+    Rendering::AsepriteAnimationId::ArcherShoot,
+};
 const Rendering::AlternateAnimationAsset gold1Idle{
     gold1TilesetUid,
     "Gold_Stone_1_Highlight",
@@ -277,6 +295,16 @@ const Rendering::EntityAnimationDefinition pawnAnimation{
         {ResourceKind::Meat, &pawnRunMeat},
         {ResourceKind::Gold, &pawnRunGold},
     },
+};
+const Rendering::EntityAnimationDefinition archerAnimation{
+    Rendering::AsepriteAnimationId::ArcherIdle,
+    &archerRun,
+    &archerShoot,
+    nullptr,
+    {},
+    {},
+    {},
+    &archerIdle,
 };
 
 Rendering::SpritePartitionProfile twoLevelPartition(int p1Height)
@@ -408,6 +436,10 @@ const Rendering::EntityVisualDefinition lancerVisual{
     lancerAnimation,
     defaultPartition,
 };
+const Rendering::EntityVisualDefinition archerVisual{
+    archerAnimation,
+    defaultPartition,
+};
 const Rendering::EntityVisualDefinition sheepVisual{
     sheepAnimation,
     singleLevelPartition,
@@ -495,6 +527,8 @@ const EntityVisualDefinition& entityVisualDefinition(EntityKind kind)
         return warriorVisual;
     case EntityKind::Lancer:
         return lancerVisual;
+    case EntityKind::Archer:
+        return archerVisual;
     case EntityKind::Sheep:
         return sheepVisual;
     case EntityKind::Tree1:

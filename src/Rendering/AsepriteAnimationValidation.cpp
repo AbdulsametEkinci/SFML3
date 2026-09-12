@@ -289,6 +289,8 @@ const std::vector<AnimationExpectation>& expectations()
         "Assets/Units/Units (aseprite in Blue only)/Warrior.aseprite";
     static const char* lancerSource =
         "Assets/Units/Units (aseprite in Blue only)/Lancer.aseprite";
+    static const char* archerSource =
+        "Assets/Units/Units (aseprite in Blue only)/Archer.aseprite";
     static const char* pawnSource =
         "Assets/Units/Units (aseprite in Blue only)/Pawn.aseprite";
     static const std::vector<E> result{
@@ -332,6 +334,18 @@ const std::vector<AnimationExpectation>& expectations()
          "Attack", 60,
          "Assets/Units/Blue_Units/Lancer/Lancer_Down_Attack.png",
          320, 320},
+        {Id::ArcherIdle, "Archer Idle", archerSource, "Idle", 0,
+         "Assets/Units/Blue Units/Archer/Archer_Idle.png",
+         192, 192},
+        {Id::ArcherRun, "Archer Run", archerSource, "Run ", 6,
+         "Assets/Units/Blue Units/Archer/Archer_Run.png",
+         192, 192},
+        {Id::ArcherShoot, "Archer Shoot", archerSource, "Shoot", 10,
+         "Assets/Units/Blue Units/Archer/Archer_Shoot.png",
+         192, 192},
+        {Id::ArcherArrow, "Archer Arrow", archerSource, "Arrow", 18,
+         "Assets/Units/Blue Units/Archer/Arrow.png",
+         64, 64},
         {Id::PawnIdle, "Pawn Idle", pawnSource, "Idle", 0,
          "Assets/Units/Blue Units/Pawn/Pawn_Idle.png",
          192, 192},

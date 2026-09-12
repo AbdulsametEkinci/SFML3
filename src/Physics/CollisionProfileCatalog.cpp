@@ -46,6 +46,7 @@ const CollisionProfile* collisionProfile(EntityKind kind)
     case EntityKind::Hero:
         return &heroCollision;
     case EntityKind::Warrior:
+    case EntityKind::Archer:
     case EntityKind::Sheep:
         return &unitCollision;
     case EntityKind::Lancer:

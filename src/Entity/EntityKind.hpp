@@ -27,6 +27,7 @@ enum class EntityKind
     RampLeft,
     Pawn,
     House,
+    Archer,
 };
 
 [[nodiscard]] inline bool isRampKind(EntityKind kind)
@@ -51,6 +52,7 @@ enum class EntityKind
     return kind == EntityKind::Hero ||
            kind == EntityKind::Warrior ||
            kind == EntityKind::Lancer ||
+           kind == EntityKind::Archer ||
            kind == EntityKind::Sheep ||
            kind == EntityKind::Pawn;
 }

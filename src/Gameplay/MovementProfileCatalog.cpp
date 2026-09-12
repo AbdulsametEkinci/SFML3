@@ -17,6 +17,7 @@ const MovementProfile* movementProfile(EntityKind kind)
         return &heroMovement;
     case EntityKind::Warrior:
     case EntityKind::Lancer:
+    case EntityKind::Archer:
     case EntityKind::Sheep:
         return &unitMovement;
     case EntityKind::Pawn:

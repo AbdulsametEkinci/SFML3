@@ -11,6 +11,7 @@ enum class ControlSlot : std::size_t
 {
     Primary,
     DebugUnit,
+    ArcherPreview,
     Count,
 };
 

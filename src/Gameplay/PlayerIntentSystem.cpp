@@ -61,5 +61,22 @@ void PlayerIntentSystem::collect(
                 });
         }
     }
+
+    const EntityId archer =
+        controls.entity(ControlSlot::ArcherPreview);
+    if (archer)
+    {
+        outIntents.emplace_back(
+            MoveIntent{archer, input.archerMovement});
+        if (input.archerAttackPressed)
+        {
+            outIntents.emplace_back(
+                AttackIntent{
+                    archer,
+                    std::nullopt,
+                    directionIntent(input.archerMovement),
+                });
+        }
+    }
 }
 }

@@ -10,7 +10,7 @@
 
 namespace
 {
-constexpr std::array<EntityKind, 25> entityKinds{
+constexpr std::array<EntityKind, 26> entityKinds{
     EntityKind::Unknown,
     EntityKind::Hero,
     EntityKind::Warrior,
@@ -36,6 +36,7 @@ constexpr std::array<EntityKind, 25> entityKinds{
     EntityKind::RampLeft,
     EntityKind::Pawn,
     EntityKind::House,
+    EntityKind::Archer,
 };
 
 // Overrides that can't come from a single gameplay/physics/resource catalog:
@@ -63,7 +64,7 @@ struct RuntimeArchetypePatch
     bool agentOrders = false;
 };
 
-const std::array<RuntimeArchetypePatch, 25> runtimeArchetypePatches{
+const std::array<RuntimeArchetypePatch, 26> runtimeArchetypePatches{
     // Unknown
     RuntimeArchetypePatch{},
     // Hero
@@ -124,6 +125,8 @@ const std::array<RuntimeArchetypePatch, 25> runtimeArchetypePatches{
             0.3f,
             true,
         }},
+    // Archer
+    RuntimeArchetypePatch{HealthComponentDefinition{defaultUnitHealth}},
 };
 
 void applyRuntimeDefinition(EntityAssemblyProfile& profile)

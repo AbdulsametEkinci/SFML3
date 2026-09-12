@@ -20,6 +20,10 @@ inline EntityKind kindFromIdentifier(std::string_view identifier)
     {
         return EntityKind::Lancer;
     }
+    if (identifier == "Archer")
+    {
+        return EntityKind::Archer;
+    }
     if (identifier == "Sheep")
     {
         return EntityKind::Sheep;

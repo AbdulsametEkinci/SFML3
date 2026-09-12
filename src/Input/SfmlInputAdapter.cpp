@@ -35,10 +35,12 @@ InputSnapshot SfmlInputAdapter::captureSnapshot()
     snapshot.primaryMovement = movementFor(m_bindings.primaryMovement);
     snapshot.debugUnitMovement =
         movementFor(m_bindings.debugUnitMovement);
+    snapshot.archerMovement = movementFor(m_bindings.archerMovement);
     snapshot.primaryAttackPressed = m_primaryAttack.consumePressed();
     snapshot.primaryInteractPressed = m_primaryInteract.consumePressed();
     snapshot.debugUnitAttackPressed =
         m_debugUnitAttack.consumePressed();
+    snapshot.archerAttackPressed = m_archerAttack.consumePressed();
     snapshot.toggleDebugPressed = m_toggleDebug.consumePressed();
     snapshot.primaryLevelOverride = m_pendingLevelOverride;
     m_pendingLevelOverride.reset();
@@ -50,6 +52,7 @@ void SfmlInputAdapter::reset()
     m_primaryAttack.reset();
     m_primaryInteract.reset();
     m_debugUnitAttack.reset();
+    m_archerAttack.reset();
     m_toggleDebug.reset();
     m_levelOverrideDown.fill(false);
     m_pendingLevelOverride.reset();
@@ -119,6 +122,10 @@ void SfmlInputAdapter::handlePressed(sf::Keyboard::Key key)
     {
         m_debugUnitAttack.press();
     }
+    if (key == m_bindings.archerAttack)
+    {
+        m_archerAttack.press();
+    }
     if (key == m_bindings.toggleDebug)
     {
         m_toggleDebug.press();
@@ -154,6 +161,10 @@ void SfmlInputAdapter::handleReleased(sf::Keyboard::Key key)
     if (key == m_bindings.debugUnitAttack)
     {
         m_debugUnitAttack.release();
+    }
+    if (key == m_bindings.archerAttack)
+    {
+        m_archerAttack.release();
     }
     if (key == m_bindings.toggleDebug)
     {

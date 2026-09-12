@@ -24,6 +24,9 @@ bool GameSession::initialize(World::GameWorld world)
     m_controls.assign(
         ControlSlot::DebugUnit,
         entities.findFirstId(EntityKind::Lancer));
+    m_controls.assign(
+        ControlSlot::ArcherPreview,
+        entities.findFirstId(EntityKind::Archer));
     if (!controlledEntity(ControlSlot::Primary))
     {
         return false;
