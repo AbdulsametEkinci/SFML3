@@ -13,14 +13,14 @@ bool GameWorld::initialize(
     TerrainCollisionMap terrainCollision,
     std::vector<EntityAssemblyProfile> entityProfiles)
 {
-    m_entities.clear();
-    m_components.clear();
+    m_registry.clear();
     m_map = std::move(map);
     m_terrainCollision = std::move(terrainCollision);
     m_navigationGrid = Navigation::Grid{
         m_terrainCollision,
         m_map.ramps};
     m_entityProfiles = std::move(entityProfiles);
+    m_registry.reserve(m_map.entitySpawns.size());
 
     for (const EntitySpawn& spawn : m_map.entitySpawns)
     {
@@ -29,17 +29,18 @@ bool GameWorld::initialize(
         {
             return false;
         }
-        const EntityId id = m_entities.add(spawn.id, spawn.kind);
+        const EntityId id = m_registry.create(spawn.id, spawn.kind);
         if (!id ||
             !EntityFactory::createEntity(
-                id, spawn, *profile, m_components))
+                id, spawn, *profile, m_registry))
         {
+            (void)m_registry.destroy(id);
             return false;
         }
     }
 
     std::cout << "[GameWorld] Entities="
-              << m_entities.size() << "\n";
+              << m_registry.size() << "\n";
     return true;
 }
 
@@ -58,24 +59,34 @@ const Navigation::Grid& GameWorld::navigationGrid() const
     return m_navigationGrid;
 }
 
+Registry& GameWorld::registry()
+{
+    return m_registry;
+}
+
+const Registry& GameWorld::registry() const
+{
+    return m_registry;
+}
+
 EntityRegistry& GameWorld::entities()
 {
-    return m_entities;
+    return m_registry.entities();
 }
 
 const EntityRegistry& GameWorld::entities() const
 {
-    return m_entities;
+    return m_registry.entities();
 }
 
 ComponentRegistry& GameWorld::components()
 {
-    return m_components;
+    return m_registry.components();
 }
 
 const ComponentRegistry& GameWorld::components() const
 {
-    return m_components;
+    return m_registry.components();
 }
 
 const EntityPrefabGeometry* GameWorld::prefabGeometry(
@@ -109,7 +120,8 @@ const EntityAssemblyProfile* GameWorld::entityProfile(
 EntityId GameWorld::spawn(
     EntityKind kind,
     sf::Vector2f position,
-    int level)
+    int level,
+    std::optional<FactionComponent> faction)
 {
     const EntityAssemblyProfile* profile = entityProfile(kind);
     if (!profile)
@@ -121,6 +133,11 @@ EntityId GameWorld::spawn(
     spawn.kind = kind;
     spawn.position = position;
     spawn.currentLevel = level;
+    spawn.faction = std::move(faction);
+    if (!spawn.faction && isFactionEntityKind(kind))
+    {
+        spawn.faction = FactionComponent{};
+    }
     if (const EntityPrefabGeometry* geometry = prefabGeometry(kind))
     {
         spawn.collisionCells = geometry->collisionCells;
@@ -128,12 +145,12 @@ EntityId GameWorld::spawn(
         spawn.attackRangeCells = geometry->attackRangeCells;
         spawn.attackableCells = geometry->attackableCells;
     }
-    const EntityId id = m_entities.add(kind);
+    const EntityId id = m_registry.create(kind);
     if (!id ||
         !EntityFactory::createEntity(
-            id, spawn, *profile, m_components))
+            id, spawn, *profile, m_registry))
     {
-        (void)m_entities.remove(id);
+        (void)m_registry.destroy(id);
         return {};
     }
     return id;

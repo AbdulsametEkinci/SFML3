@@ -5,64 +5,116 @@
 
 EntityId EntityRegistry::add(EntityKind kind)
 {
-    while (m_kindById.count(m_nextEntityId) != 0)
+    std::uint32_t index = 0;
+    if (!m_freeIndices.empty())
     {
-        ++m_nextEntityId;
+        index = m_freeIndices.back();
+        m_freeIndices.pop_back();
+        m_slots[index].freeIndex = invalidIndex;
     }
-    const EntityId id{m_nextEntityId++};
+    else
+    {
+        index = static_cast<std::uint32_t>(m_slots.size());
+        if (index > EntityId::indexMask)
+        {
+            return {};
+        }
+        m_slots.push_back({});
+    }
+
+    Slot& slot = m_slots[index];
+    slot.kind = kind;
+    slot.alive = true;
+    const EntityId id = EntityId::make(index, slot.generation);
+    slot.denseIndex = m_order.size();
     m_order.push_back(id);
-    m_kindById[id.value] = kind;
     return id;
 }
 
 EntityId EntityRegistry::add(EntityId id, EntityKind kind)
 {
-    if (!id || contains(id))
+    if (!id || id.index() > EntityId::indexMask)
     {
         return {};
     }
+    if (m_slots.size() <= id.index())
+    {
+        const std::size_t previousSize = m_slots.size();
+        m_slots.resize(static_cast<std::size_t>(id.index()) + 1);
+        for (std::size_t freeIndex = previousSize;
+             freeIndex < id.index();
+             ++freeIndex)
+        {
+            Slot& freeSlot = m_slots[freeIndex];
+            freeSlot.freeIndex = m_freeIndices.size();
+            m_freeIndices.push_back(
+                static_cast<std::uint32_t>(freeIndex));
+        }
+    }
+    Slot& slot = m_slots[id.index()];
+    if (slot.alive || slot.generation != id.generation())
+    {
+        return {};
+    }
+    removeFreeIndex(id.index());
+    slot.kind = kind;
+    slot.alive = true;
+    slot.denseIndex = m_order.size();
     m_order.push_back(id);
-    m_kindById[id.value] = kind;
-    m_nextEntityId = std::max(m_nextEntityId, id.value + 1);
     return id;
 }
 
 bool EntityRegistry::remove(EntityId id)
 {
-    const auto it = m_kindById.find(id.value);
-    if (it == m_kindById.end())
+    if (!contains(id))
     {
         return false;
     }
-    m_kindById.erase(it);
 
-    const auto orderIt = std::find(
-        m_order.begin(),
-        m_order.end(),
-        id);
-    if (orderIt != m_order.end())
-    {
-        m_order.erase(orderIt);
-    }
+    Slot& slot = m_slots[id.index()];
+    const std::size_t denseIndex = slot.denseIndex;
+    const EntityId moved = m_order.back();
+    m_order[denseIndex] = moved;
+    m_slots[moved.index()].denseIndex = denseIndex;
+    m_order.pop_back();
+
+    slot.alive = false;
+    slot.kind = EntityKind::Unknown;
+    slot.denseIndex = invalidIndex;
+    slot.generation = static_cast<std::uint16_t>(
+        (slot.generation + 1) & EntityId::generationMask);
+    slot.freeIndex = m_freeIndices.size();
+    m_freeIndices.push_back(id.index());
     return true;
+}
+
+void EntityRegistry::reserve(std::size_t capacity)
+{
+    m_order.reserve(capacity);
+    m_slots.reserve(capacity + 1);
+    m_freeIndices.reserve(capacity);
 }
 
 void EntityRegistry::clear()
 {
     m_order.clear();
-    m_kindById.clear();
-    m_nextEntityId = 1;
+    m_slots.assign(1, {});
+    m_freeIndices.clear();
 }
 
 bool EntityRegistry::contains(EntityId id) const
 {
-    return id && m_kindById.count(id.value) != 0;
+    if (!id || id.index() >= m_slots.size())
+    {
+        return false;
+    }
+    const Slot& slot = m_slots[id.index()];
+    return slot.alive && slot.generation == id.generation();
 }
 
 EntityKind EntityRegistry::kind(EntityId id) const
 {
-    const auto it = m_kindById.find(id.value);
-    return it != m_kindById.end() ? it->second : EntityKind::Unknown;
+    return contains(id) ? m_slots[id.index()].kind : EntityKind::Unknown;
 }
 
 std::size_t EntityRegistry::size() const
@@ -78,12 +130,27 @@ const std::vector<EntityId>& EntityRegistry::ids() const
 EntityId EntityRegistry::findFirstId(EntityKind kind) const
 {
     const auto found = std::find_if(
-        m_kindById.begin(),
-        m_kindById.end(),
-        [kind](const auto& entry)
+        m_order.begin(),
+        m_order.end(),
+        [this, kind](EntityId id)
         {
-            return entry.second == kind;
+            return this->kind(id) == kind;
         });
-    return found != m_kindById.end() ? EntityId{found->first}
-                                     : EntityId{};
+    return found != m_order.end() ? *found : EntityId{};
+}
+
+void EntityRegistry::removeFreeIndex(std::uint32_t entityIndex)
+{
+    Slot& slot = m_slots[entityIndex];
+    if (slot.freeIndex == invalidIndex)
+    {
+        return;
+    }
+
+    const std::size_t removed = slot.freeIndex;
+    const std::uint32_t moved = m_freeIndices.back();
+    m_freeIndices[removed] = moved;
+    m_slots[moved].freeIndex = removed;
+    m_freeIndices.pop_back();
+    slot.freeIndex = invalidIndex;
 }
