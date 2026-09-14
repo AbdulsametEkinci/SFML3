@@ -59,6 +59,7 @@ private:
     void handleDeposited(const Gameplay::ResourceDepositedEvent& event);
     void playUiCue(Audio::AudioCueId cue);
     void handleSwingCue(const Gameplay::SwingCue& cue);
+    void handleBlocked(const Gameplay::AttackBlockedEvent& event);
     void handleWorkImpactCue(const Gameplay::WorkImpactCue& cue);
     void handleFootstepCue(const Gameplay::FootstepCue& cue);
 

@@ -28,6 +28,13 @@ constexpr const char* bowSwingPaths[] = {
     "Assets/Audio/Attack/Bow Attack 1.wav",
     "Assets/Audio/Attack/Bow Attack 2.wav",
 };
+constexpr const char* warriorBlockedPaths[] = {
+    "Assets/Audio/Defence/Sword Blocked 1.wav",
+    "Assets/Audio/Defence/Sword Blocked 2.wav",
+};
+constexpr const char* lancerBlockedPaths[] = {
+    "Assets/Audio/Defence/Sword Blocked 3.wav",
+};
 constexpr const char* woodChopPaths[] = {
     "Assets/Audio/Chop/chop 1.wav",
     "Assets/Audio/Chop/chop 3.wav",
@@ -79,6 +86,8 @@ constexpr const char* dropPopPaths[] = {
 constexpr CueClipTable cueClipTables[] = {
     {Audio::AudioCueId::SwordSwing, swordSwingPaths, 3},
     {Audio::AudioCueId::BowSwing, bowSwingPaths, 2},
+    {Audio::AudioCueId::SwordBlockedWarrior, warriorBlockedPaths, 2},
+    {Audio::AudioCueId::SwordBlockedLancer, lancerBlockedPaths, 1},
     {Audio::AudioCueId::WoodChop, woodChopPaths, 2},
     {Audio::AudioCueId::MineStrike, mineStrikePaths, 2},
     {Audio::AudioCueId::BuildStrike, buildStrikePaths, 2},

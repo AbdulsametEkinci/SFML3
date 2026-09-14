@@ -17,6 +17,8 @@ enum class AudioCueId
     // cycle independently because Archer currently has one Shoot animation.
     SwordSwing,
     BowSwing,
+    SwordBlockedWarrior,
+    SwordBlockedLancer,
     // Wood chopping strike: cycles chop 1 / chop 3.
     WoodChop,
     // Ore/stone mining strike: cycles mine 1 / mine 4.
@@ -77,6 +79,10 @@ struct CueDefinition
         return {AudioCategory::Swing, ClipVariation::Indexed, 3u, false};
     case AudioCueId::BowSwing:
         return {AudioCategory::Swing, ClipVariation::Cyclic, 2u, false};
+    case AudioCueId::SwordBlockedWarrior:
+        return {AudioCategory::Impact, ClipVariation::Cyclic, 2u, false};
+    case AudioCueId::SwordBlockedLancer:
+        return {AudioCategory::Impact, ClipVariation::Cyclic, 1u, false};
     case AudioCueId::WoodChop:
         return {AudioCategory::WorkImpact, ClipVariation::Cyclic, 2u, false};
     case AudioCueId::MineStrike:

@@ -31,6 +31,12 @@ void PlayerIntentSystem::collect(
                     directionIntent(input.primaryMovement),
                 });
         }
+        outIntents.emplace_back(
+            SetDefenceIntent{
+                primary,
+                input.primaryDefenceHeld,
+                directionIntent(input.primaryMovement),
+            });
         if (input.primaryInteractPressed)
         {
             outIntents.emplace_back(InteractIntent{primary});
@@ -77,6 +83,12 @@ void PlayerIntentSystem::collect(
                     directionIntent(input.archerMovement),
                 });
         }
+        outIntents.emplace_back(
+            SetDefenceIntent{
+                debugUnit,
+                input.debugUnitDefenceHeld,
+                directionIntent(input.debugUnitMovement),
+            });
     }
 }
 }

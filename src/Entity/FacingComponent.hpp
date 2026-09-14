@@ -20,6 +20,9 @@ enum class FacingDirection
     UpRight,
 };
 
+[[nodiscard]] sf::Vector2f facingDirectionVector(
+    FacingDirection direction);
+
 // Gameplay-owned orientation. Animation samples this state but never decides
 // which direction an entity is facing.
 class FacingComponent

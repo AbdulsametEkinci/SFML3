@@ -17,6 +17,32 @@ FacingDirection directionFromVector(sf::Vector2f direction)
 }
 }
 
+sf::Vector2f facingDirectionVector(FacingDirection direction)
+{
+    constexpr float inverseSqrtTwo = 0.70710678118f;
+    switch (direction)
+    {
+    case FacingDirection::Right:
+        return {1.0f, 0.0f};
+    case FacingDirection::DownRight:
+        return {inverseSqrtTwo, inverseSqrtTwo};
+    case FacingDirection::Down:
+        return {0.0f, 1.0f};
+    case FacingDirection::DownLeft:
+        return {-inverseSqrtTwo, inverseSqrtTwo};
+    case FacingDirection::Left:
+        return {-1.0f, 0.0f};
+    case FacingDirection::UpLeft:
+        return {-inverseSqrtTwo, -inverseSqrtTwo};
+    case FacingDirection::Up:
+        return {0.0f, -1.0f};
+    case FacingDirection::UpRight:
+        return {inverseSqrtTwo, -inverseSqrtTwo};
+    default:
+        return {1.0f, 0.0f};
+    }
+}
+
 void FacingComponent::face(sf::Vector2f direction)
 {
     const bool hasDirection =

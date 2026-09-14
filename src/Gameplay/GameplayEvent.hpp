@@ -54,6 +54,18 @@ struct AttackImpactEvent
     AttackImpactDelivery delivery = AttackImpactDelivery::Direct;
 };
 
+// Authoritative combat outcome: the impact was accepted by the defender's
+// active guard arc, so no damage or knockback was applied.
+struct AttackBlockedEvent
+{
+    EntityId attacker;
+    EntityId defender;
+    EntityKind defenderKind = EntityKind::Unknown;
+    sf::Vector2f hitPosition;
+    sf::Vector2f direction;
+    AttackImpactDelivery delivery = AttackImpactDelivery::Direct;
+};
+
 // A resolved attack that dealt damage. Carries the authoritative outcome so
 // listeners (knockback, UI feedback, audio, death) react to one fact instead
 // of re-deriving it from health.
@@ -264,6 +276,7 @@ using GameplayEvent = std::variant<
     BuildingCompletedEvent,
     EntityDamagedEvent,
     AttackImpactEvent,
+    AttackBlockedEvent,
     AttackResolvedEvent,
     EntityDefeatedEvent,
     ResourceDepositedEvent,

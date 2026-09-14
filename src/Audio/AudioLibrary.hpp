@@ -22,6 +22,7 @@ namespace Audio
 // cyclic BowSwing cue, whose two clips do not require visual variants.
 [[nodiscard]] AudioCueId swingCueFor(EntityKind kind);
 [[nodiscard]] int swingClipVariantIndex(EntityKind kind, int variant);
+[[nodiscard]] AudioCueId blockedCueFor(EntityKind kind);
 
 // Which cue a worker's strike plays, keyed by the pawn job (the same job that
 // picks the worker animation). Only Lumberjack (wood chop) and Miner (mine)

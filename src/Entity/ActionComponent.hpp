@@ -10,6 +10,7 @@ enum class ActionState
 {
     None,
     Attacking,
+    Defending,
 };
 
 // Gameplay-owned action lifecycle. Animation samples this state but does not
@@ -21,16 +22,26 @@ public:
     // guards inside startAttack.
     [[nodiscard]] bool canStartAttack(float duration) const
     {
-        return duration > 0.0f && m_state == ActionState::None;
+        return duration > 0.0f &&
+               m_state == ActionState::None &&
+               m_attackIntervalRemaining <= 0.0f;
     }
 
     [[nodiscard]] bool startAttack(
         float duration,
+        float minimumInterval,
         float impactFraction,
         HorizontalFacing facing,
         FacingDirection direction,
         int variantCount,
         std::optional<EntityId> target = std::nullopt);
+    [[nodiscard]] bool startDefence(
+        HorizontalFacing facing,
+        FacingDirection direction);
+    void updateDefenceFacing(
+        HorizontalFacing facing,
+        FacingDirection direction);
+    void stopDefence();
     void update(float dt);
 
     // True once when the attack reaches its impact time (the blow visually
@@ -57,6 +68,7 @@ private:
     float m_elapsed = 0.0f;
     float m_duration = 0.0f;
     float m_impactTime = 0.0f;
+    float m_attackIntervalRemaining = 0.0f;
     bool m_attackImpacted = false;
     bool m_impactReached = false;
     bool m_attackFinished = false;

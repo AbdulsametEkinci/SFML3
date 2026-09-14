@@ -41,6 +41,11 @@ void AudioSystem::connect(GameplayEventPublisher& publisher)
         {
             handleSwingCue(cue);
         });
+    publisher.subscribeBlocked(
+        [this](const Gameplay::AttackBlockedEvent& event)
+        {
+            handleBlocked(event);
+        });
     publisher.subscribeWorkImpact(
         [this](const Gameplay::WorkImpactCue& cue)
         {
@@ -128,6 +133,16 @@ void AudioSystem::handleSwingCue(const Gameplay::SwingCue& cue)
     const int clipVariant =
         Audio::swingClipVariantIndex(cue.attackerKind, cue.variant);
     submitCue(audioCue, clipVariant, cue.position, cue.attacker.value);
+}
+
+void AudioSystem::handleBlocked(
+    const Gameplay::AttackBlockedEvent& event)
+{
+    submitCue(
+        Audio::blockedCueFor(event.defenderKind),
+        0,
+        event.hitPosition,
+        event.defender.value);
 }
 
 void AudioSystem::handleWorkImpactCue(const Gameplay::WorkImpactCue& cue)

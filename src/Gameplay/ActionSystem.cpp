@@ -283,6 +283,7 @@ void ActionSystem::apply(
     // swing the animation will play.
     const bool started = actorAction->startAttack(
         profile.duration,
+        profile.minimumInterval,
         profile.impactFraction,
         horizontal,
         direction,

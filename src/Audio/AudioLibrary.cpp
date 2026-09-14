@@ -39,6 +39,13 @@ AudioCueId workCueForJob(PawnJob job)
     }
 }
 
+AudioCueId blockedCueFor(EntityKind kind)
+{
+    return kind == EntityKind::Lancer
+               ? AudioCueId::SwordBlockedLancer
+               : AudioCueId::SwordBlockedWarrior;
+}
+
 AudioCueId takeDamageCueFor(Gameplay::AttackImpactDelivery delivery)
 {
     return delivery == Gameplay::AttackImpactDelivery::Projectile

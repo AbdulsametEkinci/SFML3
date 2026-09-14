@@ -4,6 +4,7 @@
 
 bool ActionComponent::startAttack(
     float duration,
+    float minimumInterval,
     float impactFraction,
     HorizontalFacing facing,
     FacingDirection direction,
@@ -18,6 +19,7 @@ bool ActionComponent::startAttack(
     m_state = ActionState::Attacking;
     m_elapsed = 0.0f;
     m_duration = duration;
+    m_attackIntervalRemaining = std::max(minimumInterval, 0.0f);
     m_impactTime = duration * std::max(0.0f, std::min(1.0f, impactFraction));
     m_attackImpacted = false;
     m_impactReached = false;
@@ -30,15 +32,68 @@ bool ActionComponent::startAttack(
     return true;
 }
 
+bool ActionComponent::startDefence(
+    HorizontalFacing facing,
+    FacingDirection direction)
+{
+    if (m_state != ActionState::None)
+    {
+        return false;
+    }
+
+    m_state = ActionState::Defending;
+    m_elapsed = 0.0f;
+    m_duration = 0.0f;
+    m_impactTime = 0.0f;
+    m_attackImpacted = false;
+    m_impactReached = false;
+    m_attackFinished = false;
+    m_facing = facing;
+    m_direction = direction;
+    m_attackTarget.reset();
+    return true;
+}
+
+void ActionComponent::updateDefenceFacing(
+    HorizontalFacing facing,
+    FacingDirection direction)
+{
+    if (m_state != ActionState::Defending)
+    {
+        return;
+    }
+    m_facing = facing;
+    m_direction = direction;
+}
+
+void ActionComponent::stopDefence()
+{
+    if (m_state != ActionState::Defending)
+    {
+        return;
+    }
+    m_state = ActionState::None;
+    m_elapsed = 0.0f;
+}
+
 void ActionComponent::update(float dt)
 {
+    const float elapsedStep = std::max(dt, 0.0f);
+    m_attackIntervalRemaining = std::max(
+        m_attackIntervalRemaining - elapsedStep,
+        0.0f);
     if (m_state == ActionState::None)
     {
         return;
     }
 
-    m_elapsed += std::max(dt, 0.0f);
-    if (!m_impactReached &&
+    m_elapsed += elapsedStep;
+    if (m_state == ActionState::Defending)
+    {
+        return;
+    }
+    if (m_state == ActionState::Attacking &&
+        !m_impactReached &&
         m_elapsed >= m_impactTime)
     {
         m_impactReached = true;
@@ -46,11 +101,12 @@ void ActionComponent::update(float dt)
     }
     if (m_elapsed >= m_duration)
     {
+        const ActionState completed = m_state;
         m_state = ActionState::None;
         m_elapsed = 0.0f;
         m_duration = 0.0f;
         m_impactTime = 0.0f;
-        m_attackFinished = true;
+        m_attackFinished = completed == ActionState::Attacking;
     }
 }
 

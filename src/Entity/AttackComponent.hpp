@@ -67,7 +67,12 @@ struct ProjectileAttackProfile
 
 struct AttackProfile
 {
+    // Visual/gameplay action length. The action owns the animation marker and
+    // keeps movement locked until this duration ends.
     float duration = 0.0f;
+    // Minimum start-to-start interval. Keeping cadence separate from duration
+    // lets combat tuning change attack speed without retiming the animation.
+    float minimumInterval = 0.0f;
     AttackAreaProfile area;
     AttackTargetProfile target;
     AttackEffectProfile effect;

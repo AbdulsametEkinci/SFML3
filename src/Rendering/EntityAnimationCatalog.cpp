@@ -25,6 +25,15 @@ Rendering::AnimationClipVisual buildAlternateClip(
     const Rendering::AlternateAnimationAsset& animation,
     const std::vector<Rendering::TilesetAsset>& tilesets)
 {
+    if (animation.exportedStrip)
+    {
+        return {
+            resolveTilesetUid(animation, tilesets),
+            animation.exportedStrip->frameSize.x,
+            animation.exportedStrip->frameCount,
+            animation.exportedStrip->secondsPerFrame,
+        };
+    }
     return Rendering::asepriteAnimationClip(
         animation.animationId,
         resolveTilesetUid(animation, tilesets));
@@ -84,6 +93,12 @@ EntityAnimationVisual buildEntityAnimationVisual(
             *definition.attackingSecondary,
             tilesets);
     }
+    if (definition.defending)
+    {
+        result.defending = buildAlternateClip(
+            *definition.defending,
+            tilesets);
+    }
     result.directionalAttacks.reserve(
         definition.directionalAttacks.size());
     for (const DirectionalAnimationAsset& directional :
@@ -94,6 +109,22 @@ EntityAnimationVisual buildEntityAnimationVisual(
             continue;
         }
         result.directionalAttacks.push_back(
+            {
+                directional.direction,
+                buildAlternateClip(*directional.animation, tilesets),
+                directional.flipHorizontally,
+            });
+    }
+    result.directionalDefences.reserve(
+        definition.directionalDefences.size());
+    for (const DirectionalAnimationAsset& directional :
+         definition.directionalDefences)
+    {
+        if (!directional.animation)
+        {
+            continue;
+        }
+        result.directionalDefences.push_back(
             {
                 directional.direction,
                 buildAlternateClip(*directional.animation, tilesets),
@@ -299,6 +330,29 @@ SampledEntityFrame EntityAnimationSampler::sample(
             flipHorizontally =
                 state.actionFacing ==
                 HorizontalFacing::Left;
+            elapsed = state.actionElapsed;
+        }
+    }
+    else if (state.action == ActionState::Defending)
+    {
+        const auto directional = std::find_if(
+            visual.animation.directionalDefences.begin(),
+            visual.animation.directionalDefences.end(),
+            [&state](const DirectionalAnimationClipVisual& candidate)
+            {
+                return candidate.direction == state.actionDirection;
+            });
+        if (directional != visual.animation.directionalDefences.end())
+        {
+            clip = &directional->clip;
+            flipHorizontally = directional->flipHorizontally;
+            elapsed = state.actionElapsed;
+        }
+        else if (visual.animation.defending)
+        {
+            clip = &*visual.animation.defending;
+            flipHorizontally =
+                state.actionFacing == HorizontalFacing::Left;
             elapsed = state.actionElapsed;
         }
     }

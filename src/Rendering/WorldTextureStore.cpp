@@ -23,8 +23,17 @@ void collectEntityTilesets(
     {
         result.insert(entity.animation.attackingSecondary->tilesetUid);
     }
+    if (entity.animation.defending)
+    {
+        result.insert(entity.animation.defending->tilesetUid);
+    }
     for (const Rendering::DirectionalAnimationClipVisual& directional :
          entity.animation.directionalAttacks)
+    {
+        result.insert(directional.clip.tilesetUid);
+    }
+    for (const Rendering::DirectionalAnimationClipVisual& directional :
+         entity.animation.directionalDefences)
     {
         result.insert(directional.clip.tilesetUid);
     }

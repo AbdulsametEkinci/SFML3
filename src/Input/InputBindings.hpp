@@ -35,8 +35,10 @@ struct InputBindings
         sf::Keyboard::Key::J,
     };
     sf::Keyboard::Key primaryAttack = sf::Keyboard::Key::F;
+    sf::Keyboard::Key primaryDefend = sf::Keyboard::Key::R;
     sf::Keyboard::Key primaryInteract = sf::Keyboard::Key::Space;
     sf::Keyboard::Key debugUnitAttack = sf::Keyboard::Key::L;
+    sf::Keyboard::Key debugUnitDefend = sf::Keyboard::Key::P;
     sf::Keyboard::Key archerAttack = sf::Keyboard::Key::O;
     sf::Keyboard::Key toggleDebug = sf::Keyboard::Key::F3;
     sf::Keyboard::Key quit = sf::Keyboard::Key::Escape;

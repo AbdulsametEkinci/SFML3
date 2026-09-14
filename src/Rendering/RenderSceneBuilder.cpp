@@ -79,10 +79,20 @@ void ensureAnimationAsset(
 
     const Rendering::AsepriteAnimationMetadata* metadata =
         Rendering::asepriteAnimationMetadata(animation->animationId);
-    if (!metadata)
+    if (!metadata && !animation->exportedStrip)
     {
         return;
     }
+
+    const std::string texturePath = animation->exportedStrip
+        ? animation->exportedStrip->texturePath
+        : metadata->exportPath;
+    const sf::Vector2i textureSize = animation->exportedStrip
+        ? sf::Vector2i{
+              animation->exportedStrip->frameSize.x *
+                  animation->exportedStrip->frameCount,
+              animation->exportedStrip->frameSize.y}
+        : metadata->exportSize;
 
     scene.tilesets.push_back(
         {
@@ -90,8 +100,8 @@ void ensureAnimationAsset(
             animation->identifier,
             resolveCatalogAssetPath(
                 authored,
-                metadata->exportPath),
-            metadata->exportSize,
+                texturePath),
+            textureSize,
         });
 }
 
@@ -114,8 +124,18 @@ void ensureEntityAnimationAssets(
         definition.attackingSecondary
             ? &*definition.attackingSecondary
             : nullptr);
+    ensureAnimationAsset(
+        scene, authored,
+        definition.defending ? &*definition.defending : nullptr);
     for (const Rendering::DirectionalAnimationAsset& directional :
          definition.directionalAttacks)
+    {
+        ensureAnimationAsset(
+            scene, authored,
+            directional.animation ? &*directional.animation : nullptr);
+    }
+    for (const Rendering::DirectionalAnimationAsset& directional :
+         definition.directionalDefences)
     {
         ensureAnimationAsset(
             scene, authored,

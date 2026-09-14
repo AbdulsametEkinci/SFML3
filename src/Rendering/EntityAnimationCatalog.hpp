@@ -9,11 +9,20 @@
 
 namespace Rendering
 {
+struct ExportedSpriteStripAsset
+{
+    std::string texturePath;
+    sf::Vector2i frameSize;
+    int frameCount = 1;
+    float secondsPerFrame = 0.0f;
+};
+
 struct AlternateAnimationAsset
 {
     int tilesetUid = -1;
     std::string identifier;
     AsepriteAnimationId animationId = AsepriteAnimationId::None;
+    std::optional<ExportedSpriteStripAsset> exportedStrip;
 };
 
 struct DirectionalAnimationAsset
@@ -52,7 +61,9 @@ struct EntityAnimationDefinition
     std::optional<AlternateAnimationAsset> moving;
     std::optional<AlternateAnimationAsset> attacking;
     std::optional<AlternateAnimationAsset> attackingSecondary;
+    std::optional<AlternateAnimationAsset> defending;
     std::vector<DirectionalAnimationAsset> directionalAttacks;
+    std::vector<DirectionalAnimationAsset> directionalDefences;
     std::vector<PawnJobAnimationSetAsset> pawnJobVariants;
     std::vector<PawnCargoAnimationAsset> pawnCargoVariants;
     std::optional<AlternateAnimationAsset> idleAsset;

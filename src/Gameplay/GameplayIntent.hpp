@@ -39,6 +39,13 @@ struct LevelOverrideIntent
     int level = 0;
 };
 
+struct SetDefenceIntent
+{
+    EntityId actor;
+    bool active = false;
+    std::optional<sf::Vector2f> direction;
+};
+
 struct InteractIntent
 {
     EntityId actor;
@@ -111,6 +118,7 @@ struct ResourceHitIntent
 using Intent = std::variant<
     MoveIntent,
     AttackIntent,
+    SetDefenceIntent,
     InteractIntent,
     AdvanceDialogueIntent,
     SelectDialogueChoiceIntent,
