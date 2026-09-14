@@ -7,6 +7,9 @@
 #include "../Entity/ResourceSourceComponent.hpp"
 #include "../Entity/WorkerComponent.hpp"
 
+#include <array>
+#include <optional>
+
 namespace Gameplay
 {
 struct ResourceSourceProfile
@@ -31,8 +34,16 @@ struct ResourceWorkStrategy
         float dt) const;
 };
 
-[[nodiscard]] const ResourceSourceProfile* resourceSourceProfile(
-    EntityKind kind);
-[[nodiscard]] const ResourceWorkStrategy* resourceWorkStrategy(
-    PawnJob job);
+struct ResourceWorkCatalog
+{
+    std::array<std::optional<ResourceWorkStrategy>, 5> strategies;
+    WorkCycleProfile constructionCycle{0.3f, 0.0f, 0.0f};
+    float retryDelay = 0.5f;
+    float targetRecheckDelay = 0.75f;
+    float minimumRetargetSaving = 512.0f;
+    float retargetCostRatio = 0.85f;
+
+    void set(ResourceWorkStrategy strategy);
+    [[nodiscard]] const ResourceWorkStrategy* find(PawnJob job) const;
+};
 }

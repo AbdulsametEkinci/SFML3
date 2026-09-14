@@ -1,8 +1,6 @@
 #include "EntityAnimationCatalog.hpp"
 
 #include "AnimationSampling.hpp"
-#include "EntityVisualCatalog.hpp"
-
 #include <algorithm>
 
 namespace
@@ -43,26 +41,31 @@ Rendering::AsepriteAnimationId idleAnimationId(
 
 namespace Rendering
 {
-const EntityAnimationDefinition& entityAnimationDefinition(EntityKind kind)
-{
-    return entityVisualDefinition(kind).animation;
-}
-
 EntityAnimationVisual buildEntityAnimationVisual(
-    EntityKind kind,
+    const EntityAnimationDefinition& definition,
     int defaultTilesetUid,
     const std::vector<TilesetAsset>& tilesets)
 {
-    const EntityAnimationDefinition& definition =
-        entityAnimationDefinition(kind);
     EntityAnimationVisual result;
-    result.idle = definition.idleAsset
-                      ? buildAlternateClip(
-                            *definition.idleAsset,
-                            tilesets)
-                      : asepriteAnimationClip(
-                            definition.idleAnimation,
-                            defaultTilesetUid);
+    if (definition.idleSpriteStrip)
+    {
+        result.idle = {
+            defaultTilesetUid,
+            definition.idleSpriteStrip->frameStride,
+            definition.idleSpriteStrip->frameCount,
+            definition.idleSpriteStrip->secondsPerFrame,
+        };
+    }
+    else
+    {
+        result.idle = definition.idleAsset
+                          ? buildAlternateClip(
+                                *definition.idleAsset,
+                                tilesets)
+                          : asepriteAnimationClip(
+                                definition.idleAnimation,
+                                defaultTilesetUid);
+    }
     if (definition.moving)
     {
         result.moving = buildAlternateClip(
@@ -141,7 +144,7 @@ EntityAnimationVisual buildEntityAnimationVisual(
 }
 
 EntityVisualLayout buildEntityVisualLayout(
-    EntityKind kind,
+    const EntityAnimationDefinition& definition,
     sf::IntRect authoredSourceRect,
     sf::Vector2f authoredDisplaySize,
     sf::Vector2f authoredPivot,
@@ -154,8 +157,6 @@ EntityVisualLayout buildEntityVisualLayout(
         {{0, 0}, authoredSourceRect.size},
     };
 
-    const EntityAnimationDefinition& definition =
-        entityAnimationDefinition(kind);
     const AsepriteAnimationMetadata* metadata =
         asepriteAnimationMetadata(idleAnimationId(definition));
     const int frameWidth = metadata ? metadata->frameWidth : 0;

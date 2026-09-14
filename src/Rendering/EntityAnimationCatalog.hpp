@@ -4,46 +4,59 @@
 #include "RenderScene.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
 
+#include <optional>
+#include <string>
+
 namespace Rendering
 {
 struct AlternateAnimationAsset
 {
     int tilesetUid = -1;
-    const char* identifier = "";
+    std::string identifier;
     AsepriteAnimationId animationId = AsepriteAnimationId::None;
 };
 
 struct DirectionalAnimationAsset
 {
     FacingDirection direction = FacingDirection::Right;
-    const AlternateAnimationAsset* animation = nullptr;
+    std::optional<AlternateAnimationAsset> animation;
     bool flipHorizontally = false;
 };
 
 struct PawnJobAnimationSetAsset
 {
     PawnJob job = PawnJob::Unassigned;
-    const AlternateAnimationAsset* idle = nullptr;
-    const AlternateAnimationAsset* moving = nullptr;
-    const AlternateAnimationAsset* interacting = nullptr;
+    std::optional<AlternateAnimationAsset> idle;
+    std::optional<AlternateAnimationAsset> moving;
+    std::optional<AlternateAnimationAsset> interacting;
 };
 
 struct PawnCargoAnimationAsset
 {
     ResourceKind resource = ResourceKind::Wood;
-    const AlternateAnimationAsset* moving = nullptr;
+    std::optional<AlternateAnimationAsset> moving;
+};
+
+// Simple horizontal sprite-strip metadata for content that does not need an
+// Aseprite tag contract (for example an LDtk-authored decoration).
+struct SpriteStripAnimationAsset
+{
+    int frameStride = 0;
+    int frameCount = 1;
+    float secondsPerFrame = 0.0f;
 };
 
 struct EntityAnimationDefinition
 {
     AsepriteAnimationId idleAnimation = AsepriteAnimationId::None;
-    const AlternateAnimationAsset* moving = nullptr;
-    const AlternateAnimationAsset* attacking = nullptr;
-    const AlternateAnimationAsset* attackingSecondary = nullptr;
+    std::optional<AlternateAnimationAsset> moving;
+    std::optional<AlternateAnimationAsset> attacking;
+    std::optional<AlternateAnimationAsset> attackingSecondary;
     std::vector<DirectionalAnimationAsset> directionalAttacks;
     std::vector<PawnJobAnimationSetAsset> pawnJobVariants;
     std::vector<PawnCargoAnimationAsset> pawnCargoVariants;
-    const AlternateAnimationAsset* idleAsset = nullptr;
+    std::optional<AlternateAnimationAsset> idleAsset;
+    std::optional<SpriteStripAnimationAsset> idleSpriteStrip;
 };
 
 struct EntityVisualLayout
@@ -61,16 +74,13 @@ struct SampledEntityFrame
     bool flipHorizontally = false;
 };
 
-[[nodiscard]] const EntityAnimationDefinition&
-entityAnimationDefinition(EntityKind kind);
-
 [[nodiscard]] EntityAnimationVisual buildEntityAnimationVisual(
-    EntityKind kind,
+    const EntityAnimationDefinition& definition,
     int defaultTilesetUid,
     const std::vector<TilesetAsset>& tilesets);
 
 [[nodiscard]] EntityVisualLayout buildEntityVisualLayout(
-    EntityKind kind,
+    const EntityAnimationDefinition& definition,
     sf::IntRect authoredSourceRect,
     sf::Vector2f authoredDisplaySize,
     sf::Vector2f authoredPivot,

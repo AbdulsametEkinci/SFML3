@@ -100,6 +100,18 @@ inline EntityKind kindFromIdentifier(std::string_view identifier)
     {
         return EntityKind::House;
     }
+    if (identifier == "Tower")
+    {
+        return EntityKind::Tower;
+    }
+    if (identifier == "Rock4")
+    {
+        return EntityKind::Rock;
+    }
+    if (identifier == "Water_Rocks4")
+    {
+        return EntityKind::WaterRock;
+    }
     if (identifier == "Ramp")
     {
         return EntityKind::RampRight;

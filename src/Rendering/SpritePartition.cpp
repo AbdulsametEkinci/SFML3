@@ -1,7 +1,5 @@
 #include "SpritePartition.hpp"
 
-#include "EntityVisualCatalog.hpp"
-
 #include <algorithm>
 #include <cmath>
 
@@ -16,11 +14,6 @@ struct ResolvedSlice
 
 namespace Rendering
 {
-const SpritePartitionProfile& spritePartitionProfile(EntityKind kind)
-{
-    return entityVisualDefinition(kind).spritePartition;
-}
-
 std::vector<SpriteSlice> EntitySpriteSlicer::slice(
     const EntityVisual& visual,
     sf::IntRect frameSourceRect,
@@ -35,8 +28,7 @@ std::vector<SpriteSlice> EntitySpriteSlicer::slice(
         return result;
     }
 
-    const SpritePartitionProfile& profile =
-        spritePartitionProfile(visual.kind);
+    const SpritePartitionProfile& profile = visual.spritePartition;
     std::vector<ResolvedSlice> resolved(profile.rules.size());
     const int frameHeight = frameSourceRect.size.y;
     const int contentTop = std::clamp(

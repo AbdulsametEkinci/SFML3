@@ -311,6 +311,31 @@ std::vector<DialogueStep> readDialogueSteps(
     return result;
 }
 
+PlayerColor readPlayerColor(const SimpleJson::Value& entity)
+{
+    for (const SimpleJson::Value& field :
+         entity.get("fieldInstances").asArray())
+    {
+        if (field.get("__identifier").asStringOr("") != "Color")
+        {
+            continue;
+        }
+
+        const int authored = field.get("__value").asInt(0);
+        if (const std::optional<PlayerColor> color =
+                playerColorFromInt(authored))
+        {
+            return *color;
+        }
+        std::cerr << "[LDtk] Unsupported Color=" << authored
+                  << " on "
+                  << entity.get("__identifier").asStringOr("Unknown")
+                  << "; using Blue\n";
+        break;
+    }
+    return PlayerColor::Blue;
+}
+
 sf::Vector2f readEntityPosition(const SimpleJson::Value& entity)
 {
     return entity.contains("__worldX") && entity.contains("__worldY")
@@ -469,6 +494,11 @@ bool parseEntitySpawns(
                 entityGridSize,
                 layerOrigin);
             spawn.dialogue = readDialogueSteps(entity);
+            if (isFactionEntityKind(kind))
+            {
+                spawn.faction = FactionComponent{
+                    readPlayerColor(entity)};
+            }
             if (isRampKind(kind))
             {
                 outRamps.push_back(

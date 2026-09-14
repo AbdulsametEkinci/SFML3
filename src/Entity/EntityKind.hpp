@@ -28,6 +28,10 @@ enum class EntityKind
     Pawn,
     House,
     Archer,
+    Tower,
+    Rock,
+    WaterRock,
+    Count,
 };
 
 [[nodiscard]] inline bool isRampKind(EntityKind kind)
@@ -44,7 +48,8 @@ enum class EntityKind
 {
     return kind == EntityKind::House ||
            kind == EntityKind::Castle ||
-           kind == EntityKind::Barrack;
+           kind == EntityKind::Barrack ||
+           kind == EntityKind::Tower;
 }
 
 [[nodiscard]] inline bool isUnitKind(EntityKind kind)
@@ -55,4 +60,22 @@ enum class EntityKind
            kind == EntityKind::Archer ||
            kind == EntityKind::Sheep ||
            kind == EntityKind::Pawn;
+}
+
+// Player-owned actors participate in faction rules. Sheep remains a neutral
+// harvestable resource even though it is animated like a unit.
+[[nodiscard]] inline bool isFactionEntityKind(EntityKind kind)
+{
+    return kind == EntityKind::Hero ||
+           kind == EntityKind::Warrior ||
+           kind == EntityKind::Lancer ||
+           kind == EntityKind::Archer ||
+           kind == EntityKind::Pawn ||
+           isBuildingKind(kind);
+}
+
+[[nodiscard]] inline bool isDecorationKind(EntityKind kind)
+{
+    return kind == EntityKind::Rock ||
+           kind == EntityKind::WaterRock;
 }

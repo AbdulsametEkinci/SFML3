@@ -9,8 +9,8 @@
 #include <SFML/System/Vector2.hpp>
 
 #include <cstddef>
-#include <array>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace UI
@@ -33,13 +33,13 @@ struct WorldPlacementCursorElementProfile
 struct PawnBuildingChoiceProfile
 {
     BuildingArchetype archetype = BuildingArchetype::House;
-    const char* label = "";
+    std::string label;
     sf::FloatRect clickableBoundsFromEntityPivot;
 };
 
 struct PawnBuildingMenuProfile
 {
-    std::array<PawnBuildingChoiceProfile, 3> choices;
+    std::vector<PawnBuildingChoiceProfile> choices;
 };
 
 struct PawnToolSlotProfile
@@ -53,7 +53,7 @@ struct PawnToolSlotProfile
 struct PawnToolPaletteProfile
 {
     sf::FloatRect selectionBoundsFromEntityPivot;
-    std::array<PawnToolSlotProfile, 4> slots;
+    std::vector<PawnToolSlotProfile> slots;
 };
 
 struct EntityUiProfile
@@ -64,5 +64,4 @@ struct EntityUiProfile
     std::optional<PawnBuildingMenuProfile> pawnBuildingMenu;
 };
 
-[[nodiscard]] const EntityUiProfile& entityUiProfile(EntityKind kind);
 }

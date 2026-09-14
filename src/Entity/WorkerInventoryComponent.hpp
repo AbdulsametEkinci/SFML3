@@ -11,11 +11,15 @@
 class WorkerInventoryComponent
 {
 public:
-    static constexpr int capacity = 30;
+    explicit WorkerInventoryComponent(int capacity = 30)
+        : m_capacity(std::max(capacity, 1))
+    {
+    }
 
     [[nodiscard]] bool empty() const { return m_amount <= 0; }
-    [[nodiscard]] bool full() const { return m_amount >= capacity; }
+    [[nodiscard]] bool full() const { return m_amount >= m_capacity; }
     [[nodiscard]] int amount() const { return m_amount; }
+    [[nodiscard]] int capacity() const { return m_capacity; }
     [[nodiscard]] std::optional<ResourceKind> kind() const { return m_kind; }
 
     // Returns the amount accepted. A different resource replaces the current
@@ -36,7 +40,9 @@ public:
         {
             return 0;
         }
-        const int accepted = std::min(positiveAmount, capacity - m_amount);
+        const int accepted = std::min(
+            positiveAmount,
+            m_capacity - m_amount);
         m_amount += accepted;
         return accepted;
     }
@@ -48,6 +54,7 @@ public:
     }
 
 private:
+    int m_capacity = 30;
     std::optional<ResourceKind> m_kind;
     int m_amount = 0;
 };

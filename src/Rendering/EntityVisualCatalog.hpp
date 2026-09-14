@@ -1,7 +1,7 @@
 #pragma once
 
 #include "EntityAnimationCatalog.hpp"
-#include "SpritePartition.hpp"
+#include "SpritePartitionProfile.hpp"
 
 namespace Rendering
 {
@@ -11,6 +11,4 @@ struct EntityVisualDefinition
     SpritePartitionProfile spritePartition;
 };
 
-[[nodiscard]] const EntityVisualDefinition&
-entityVisualDefinition(EntityKind kind);
 }

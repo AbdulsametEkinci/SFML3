@@ -7,6 +7,7 @@ enum class BuildingArchetype
     House,
     Castle,
     Barrack,
+    Tower,
 };
 
 [[nodiscard]] inline EntityKind buildingEntityKind(
@@ -20,6 +21,8 @@ enum class BuildingArchetype
         return EntityKind::Castle;
     case BuildingArchetype::Barrack:
         return EntityKind::Barrack;
+    case BuildingArchetype::Tower:
+        return EntityKind::Tower;
     }
     return EntityKind::Unknown;
 }

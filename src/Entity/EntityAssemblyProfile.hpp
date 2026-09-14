@@ -5,6 +5,7 @@
 #include "BuildingComponent.hpp"
 #include "Collider.hpp"
 #include "EntityKind.hpp"
+#include "GarrisonComponent.hpp"
 #include "HealthComponent.hpp"
 #include "ResourceSourceComponent.hpp"
 
@@ -23,6 +24,7 @@ struct EntityAssemblyProfile
     std::optional<ResourceSourceDefinition> resourceSource;
     std::optional<EllipseCollider> defaultEllipse;
     std::optional<EllipseCollider> interactRange;
+    std::optional<GarrisonSlotDefinition> garrisonSlot;
     AreaOrientationPolicy interactionAreaOrientation =
         AreaOrientationPolicy::Fixed;
     AreaOrientationPolicy attackRangeOrientation =
@@ -31,7 +33,7 @@ struct EntityAssemblyProfile
         AreaOrientationPolicy::Fixed;
     bool pawn = false;
     bool worker = false;
-    bool workerInventory = false;
+    std::optional<int> workerInventoryCapacity;
     bool navigationAgent = false;
     bool agentOrders = false;
 };

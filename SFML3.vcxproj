@@ -144,7 +144,9 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="src\Bootstrap\EntityAssemblyCatalog.cpp" />
+    <ClCompile Include="src\Content\GameCatalog.cpp" />
+    <ClCompile Include="src\Content\GameCatalogLoader.cpp" />
+    <ClCompile Include="src\Content\LevelCatalog.cpp" />
     <ClCompile Include="src\Bootstrap\TerrainCollisionBuilder.cpp" />
     <ClCompile Include="src\Bootstrap\WorldBootstrap.cpp" />
     <ClCompile Include="src\Core\GameLoader.cpp" />
@@ -157,6 +159,7 @@
     <ClCompile Include="src\Gameplay\AttackResolver.cpp" />
     <ClCompile Include="src\Gameplay\CombatTargetQuery.cpp" />
     <ClCompile Include="src\Gameplay\DefeatedSystem.cpp" />
+    <ClCompile Include="src\Gameplay\GarrisonSystem.cpp" />
     <ClCompile Include="src\Gameplay\BuildingPlacementSystem.cpp" />
     <ClCompile Include="src\Gameplay\BuildingPlacementValidator.cpp" />
     <ClCompile Include="src\Gameplay\CollisionBodyAdapter.cpp" />
@@ -165,10 +168,9 @@
     <ClCompile Include="src\Gameplay\EntityStateSystem.cpp" />
     <ClCompile Include="src\Gameplay\ExternalMotionSystem.cpp" />
     <ClCompile Include="src\Gameplay\GameSession.cpp" />
-    <ClCompile Include="src\Gameplay\CombatProfileCatalog.cpp" />
+    <ClCompile Include="src\Gameplay\LevelFlowSystem.cpp" />
     <ClCompile Include="src\Gameplay\InteractionAreaQueries.cpp" />
     <ClCompile Include="src\Gameplay\MovementSystem.cpp" />
-    <ClCompile Include="src\Gameplay\MovementProfileCatalog.cpp" />
     <ClCompile Include="src\Gameplay\PawnJobSystem.cpp" />
     <ClCompile Include="src\Gameplay\PawnWorkSystem.cpp" />
     <ClCompile Include="src\Gameplay\ResourceOrderAcquirer.cpp" />
@@ -206,7 +208,6 @@
     <ClCompile Include="src\Map\LdtkTerrainParser.cpp" />
     <ClCompile Include="src\Map\LdtkWorldLoader.cpp" />
     <ClCompile Include="src\Physics\CollisionGeometryQueries.cpp" />
-    <ClCompile Include="src\Physics\CollisionProfileCatalog.cpp" />
     <ClCompile Include="src\Physics\CollisionWorld.cpp" />
     <ClCompile Include="src\Physics\EntityCollisionPolicy.cpp" />
     <ClCompile Include="src\Physics\EntityMovementResolver.cpp" />
@@ -227,14 +228,12 @@
     <ClCompile Include="src\Presentation\AttackerFeedback.cpp" />
     <ClCompile Include="src\Presentation\TargetDamageFeedback.cpp" />
     <ClCompile Include="src\Presentation\HitReactionBuffer.cpp" />
-    <ClCompile Include="src\Presentation\HitReactionCatalog.cpp" />
     <ClCompile Include="src\Rendering\AsepriteAnimationValidation.cpp" />
     <ClCompile Include="src\Rendering\AnimationSampling.cpp" />
     <ClCompile Include="src\Rendering\DustEffectCatalog.cpp" />
     <ClCompile Include="src\Rendering\EntityRenderPlanner.cpp" />
-    <ClCompile Include="src\Rendering\ArrowProjectileCatalog.cpp" />
     <ClCompile Include="src\Rendering\EntityAnimationCatalog.cpp" />
-    <ClCompile Include="src\Rendering\EntityVisualCatalog.cpp" />
+    <ClCompile Include="src\Rendering\FactionVisualCatalog.cpp" />
     <ClCompile Include="src\Rendering\LevelRenderComposer.cpp" />
     <ClCompile Include="src\Rendering\RenderQueue.cpp" />
     <ClCompile Include="src\Rendering\RampRenderBuilder.cpp" />
@@ -242,7 +241,6 @@
     <ClCompile Include="src\Rendering\RenderCommandExecutor.cpp" />
     <ClCompile Include="src\Rendering\RenderScene.cpp" />
     <ClCompile Include="src\Rendering\RenderSceneBuilder.cpp" />
-    <ClCompile Include="src\Rendering\ResourceVisualCatalog.cpp" />
     <ClCompile Include="src\Rendering\ShorelineFoamBuilder.cpp" />
     <ClCompile Include="src\Rendering\SpritePartition.cpp" />
     <ClCompile Include="src\Rendering\WorldCamera.cpp" />
@@ -251,7 +249,6 @@
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp" />
     <ClCompile Include="src\UI\Button.cpp" />
     <ClCompile Include="src\UI\ButtonVisual.cpp" />
-    <ClCompile Include="src\UI\EntityUiProfile.cpp" />
     <ClCompile Include="src\UI\HorizontalThreeSlice.cpp" />
     <ClCompile Include="src\UI\Layout.cpp" />
     <ClCompile Include="src\UI\MainMenuProfile.cpp" />
@@ -282,12 +279,15 @@
     <ClCompile Include="src\Validation\GameplayValidation.cpp" />
     <ClCompile Include="src\World\ComponentRegistry.cpp" />
     <ClCompile Include="src\World\EntityRegistry.cpp" />
+    <ClCompile Include="src\World\Registry.cpp" />
     <ClCompile Include="src\World\GameWorld.cpp" />
     <ClCompile Include="src\World\TerrainCollisionMap.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Application\ApplicationController.hpp" />
-    <ClInclude Include="src\Bootstrap\EntityAssemblyCatalog.hpp" />
+    <ClInclude Include="src\Content\GameCatalog.hpp" />
+    <ClInclude Include="src\Content\GameCatalogLoader.hpp" />
+    <ClInclude Include="src\Content\LevelCatalog.hpp" />
     <ClInclude Include="src\Bootstrap\WorldBootstrap.hpp" />
     <ClInclude Include="src\Bootstrap\TerrainCollisionBuilder.hpp" />
     <ClInclude Include="src\Application\ApplicationState.hpp" />
@@ -302,6 +302,7 @@
     <ClInclude Include="src\Gameplay\AttackResolver.hpp" />
     <ClInclude Include="src\Gameplay\CombatTargetQuery.hpp" />
 <ClInclude Include="src\Gameplay\DefeatedSystem.hpp" />
+    <ClInclude Include="src\Gameplay\GarrisonSystem.hpp" />
 <ClInclude Include="src\Gameplay\DialogueSessionState.hpp" />
     <ClInclude Include="src\Gameplay\BuildingPlacementState.hpp" />
     <ClInclude Include="src\Gameplay\BuildingPlacementSystem.hpp" />
@@ -312,14 +313,14 @@
     <ClInclude Include="src\Gameplay\ExternalMotionSystem.hpp" />
     <ClInclude Include="src\Gameplay\ControlAssignments.hpp" />
     <ClInclude Include="src\Gameplay\GameSession.hpp" />
-    <ClInclude Include="src\Gameplay\CombatProfileCatalog.hpp" />
+    <ClInclude Include="src\Gameplay\LevelFlowDefinition.hpp" />
+    <ClInclude Include="src\Gameplay\LevelFlowSystem.hpp" />
     <ClInclude Include="src\Gameplay\CollisionBodyAdapter.hpp" />
     <ClInclude Include="src\Gameplay\GameplayIntent.hpp" />
     <ClInclude Include="src\Gameplay\GameplayEvent.hpp" />
     <ClInclude Include="src\Gameplay\InteractionSlot.hpp" />
     <ClInclude Include="src\Gameplay\InteractionAreaQueries.hpp" />
     <ClInclude Include="src\Gameplay\MovementSystem.hpp" />
-    <ClInclude Include="src\Gameplay\MovementProfileCatalog.hpp" />
     <ClInclude Include="src\Gameplay\PawnJobSystem.hpp" />
     <ClInclude Include="src\Gameplay\PawnWorkSystem.hpp" />
     <ClInclude Include="src\Gameplay\ResourceOrderAcquirer.hpp" />
@@ -357,6 +358,8 @@
     <ClInclude Include="src\Entity\EntityFactory.hpp" />
     <ClInclude Include="src\Entity\EntityAssemblyProfile.hpp" />
     <ClInclude Include="src\Entity\EntityKind.hpp" />
+    <ClInclude Include="src\Entity\FactionComponent.hpp" />
+    <ClInclude Include="src\Entity\GarrisonComponent.hpp" />
     <ClInclude Include="src\Entity\FacingComponent.hpp" />
     <ClInclude Include="src\Entity\HealthComponent.hpp" />
     <ClInclude Include="src\Entity\InteractionArea.hpp" />
@@ -396,7 +399,6 @@
     <ClInclude Include="src\Navigation\RoutePlanner.hpp" />
     <ClInclude Include="src\Physics\CollisionGeometryQueries.hpp" />
     <ClInclude Include="src\Physics\CollisionBody.hpp" />
-    <ClInclude Include="src\Physics\CollisionProfileCatalog.hpp" />
     <ClInclude Include="src\Physics\CollisionWorld.hpp" />
     <ClInclude Include="src\Physics\EntityCollisionPolicy.hpp" />
     <ClInclude Include="src\Physics\EntityMovementResolver.hpp" />
@@ -431,8 +433,8 @@
     <ClInclude Include="src\Rendering\DustEffectCatalog.hpp" />
     <ClInclude Include="src\Rendering\EntityAnimationCatalog.hpp" />
     <ClInclude Include="src\Rendering\EntityVisualCatalog.hpp" />
+    <ClInclude Include="src\Rendering\FactionVisualCatalog.hpp" />
     <ClInclude Include="src\Rendering\EntityRenderPlanner.hpp" />
-    <ClInclude Include="src\Rendering\ArrowProjectileCatalog.hpp" />
     <ClInclude Include="src\Rendering\LevelRenderComposer.hpp" />
     <ClInclude Include="src\Rendering\RenderPlan.hpp" />
     <ClInclude Include="src\Rendering\RenderQueue.hpp" />
@@ -442,8 +444,10 @@
     <ClInclude Include="src\Rendering\RenderScene.hpp" />
     <ClInclude Include="src\Rendering\RenderSceneBuilder.hpp" />
     <ClInclude Include="src\Rendering\ResourceVisualCatalog.hpp" />
+    <ClInclude Include="src\Rendering\RenderEffectProfile.hpp" />
     <ClInclude Include="src\Rendering\ShorelineFoamBuilder.hpp" />
     <ClInclude Include="src\Rendering\SpritePartition.hpp" />
+    <ClInclude Include="src\Rendering\SpritePartitionProfile.hpp" />
     <ClInclude Include="src\Rendering\WorldCamera.hpp" />
     <ClInclude Include="src\Rendering\WorldRenderer.hpp" />
     <ClInclude Include="src\Rendering\WorldTextureStore.hpp" />
@@ -487,6 +491,9 @@
     <ClInclude Include="src\World\WorldGeometry.hpp" />
     <ClInclude Include="src\World\ComponentRegistry.hpp" />
     <ClInclude Include="src\World\EntityRegistry.hpp" />
+    <ClInclude Include="src\World\EntityCommandBuffer.hpp" />
+    <ClInclude Include="src\World\Registry.hpp" />
+    <ClInclude Include="src\World\SparseComponentPool.hpp" />
     <ClInclude Include="src\World\GameWorld.hpp" />
     <ClInclude Include="src\World\TerrainCollisionMap.hpp" />
   </ItemGroup>

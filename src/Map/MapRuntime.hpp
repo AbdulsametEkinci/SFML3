@@ -2,6 +2,7 @@
 
 #include "../Entity/EntityKind.hpp"
 #include "../Entity/DialogueComponent.hpp"
+#include "../Entity/FactionComponent.hpp"
 #include "../World/EntityId.hpp"
 #include "../World/WorldGeometry.hpp"
 
@@ -79,6 +80,7 @@ struct EntitySpawn
     std::vector<EntityAreaCell> attackableCells;
     std::vector<sf::Vector2f> movementPoints;
     std::vector<DialogueStep> dialogue;
+    std::optional<FactionComponent> faction;
 };
 
 // LDtk entity definitions act as prefab-authoring data. Their tagged tiles

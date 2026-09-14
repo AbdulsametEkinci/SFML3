@@ -4,18 +4,18 @@
 
 #include <SFML/System/Vector2.hpp>
 
+#include <string>
+
 namespace Rendering
 {
 struct DepletedResourceVisualDefinition
 {
     EntityKind kind = EntityKind::Unknown;
     int tilesetUid = -1;
-    const char* identifier = "";
-    const char* texturePath = "";
+    std::string identifier;
+    std::string texturePath;
     sf::Vector2i frameSize;
     sf::Vector2f pivotPixels;
 };
 
-[[nodiscard]] const DepletedResourceVisualDefinition*
-depletedResourceVisualDefinition(EntityKind kind);
 }

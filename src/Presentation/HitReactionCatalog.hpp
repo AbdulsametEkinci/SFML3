@@ -1,9 +1,5 @@
 #pragma once
 
-#include "../Entity/EntityKind.hpp"
-
-#include <optional>
-
 namespace Presentation
 {
 enum class HitReactionStyle
@@ -16,6 +12,4 @@ enum class HitReactionStyle
     AttackAction,
 };
 
-[[nodiscard]] std::optional<HitReactionStyle>
-hitReactionStyleForKind(EntityKind kind);
 }

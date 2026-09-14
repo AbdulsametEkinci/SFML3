@@ -2,83 +2,6 @@
 
 #include <algorithm>
 
-namespace
-{
-// Gameplay owns when an impact becomes authoritative. These durations mirror
-// the Aseprite tags validated at startup; rendering still samples every frame
-// from the authored per-frame durations.
-constexpr float pawnInteractAxeDuration = 0.6f;
-constexpr float pawnInteractKnifeDuration = 0.4f;
-constexpr float pawnIdleKnifeDuration = 0.8f;
-constexpr float pawnInteractPickaxeDuration = 0.6f;
-
-constexpr float defaultAcquisitionRadius = 768.0f;
-constexpr float defaultHarvestDamagePerHit = 10.0f;
-constexpr int defaultHarvestYield = 10;
-
-const Gameplay::ResourceSourceProfile treeSource{
-    {30.0f},
-    {
-        ResourceKind::Wood,
-        defaultHarvestYield,
-        {{32.0f, 16.0f}, {}},
-    },
-};
-
-const Gameplay::ResourceSourceProfile sheepSource{
-    {100.0f},
-    {
-        ResourceKind::Meat,
-        defaultHarvestYield,
-        {},
-        ResourceDepletionPolicy::RemoveEntity,
-    },
-};
-
-const Gameplay::ResourceSourceProfile goldSource{
-    {100.0f},
-    {
-        ResourceKind::Gold,
-        defaultHarvestYield,
-        {},
-        ResourceDepletionPolicy::RemoveEntity,
-    },
-};
-
-// The axe lands mid-swing (half of the 0.6s interact cycle, like the butcher's
-// knife), so the chop sound accompanies the blade reaching the trunk instead of
-// waiting for the cycle to wrap.
-const Gameplay::ResourceWorkStrategy lumberjackWork{
-    PawnJob::Lumberjack,
-    ResourceKind::Wood,
-    defaultAcquisitionRadius,
-    pawnInteractAxeDuration,
-    0.0f,
-    pawnInteractAxeDuration * 0.5f,
-    defaultHarvestDamagePerHit,
-};
-
-const Gameplay::ResourceWorkStrategy butcherWork{
-    PawnJob::Butcher,
-    ResourceKind::Meat,
-    defaultAcquisitionRadius,
-    pawnInteractKnifeDuration,
-    pawnIdleKnifeDuration,
-    pawnInteractKnifeDuration * 0.5f,
-    defaultHarvestDamagePerHit,
-};
-
-const Gameplay::ResourceWorkStrategy minerWork{
-    PawnJob::Miner,
-    ResourceKind::Gold,
-    defaultAcquisitionRadius,
-    pawnInteractPickaxeDuration,
-    0.0f,
-    pawnInteractPickaxeDuration * 0.5f,
-    defaultHarvestDamagePerHit,
-};
-}
-
 namespace Gameplay
 {
 bool ResourceWorkStrategy::accepts(ResourceKind resource) const
@@ -95,41 +18,20 @@ int ResourceWorkStrategy::advanceInteraction(
         {interactionDuration, impactTime, recoveryDuration}, dt) ? 1 : 0;
 }
 
-const ResourceSourceProfile* resourceSourceProfile(EntityKind kind)
+void ResourceWorkCatalog::set(ResourceWorkStrategy strategy)
 {
-    switch (kind)
+    const std::size_t index = static_cast<std::size_t>(strategy.job);
+    if (index < strategies.size())
     {
-    case EntityKind::Sheep:
-        return &sheepSource;
-    case EntityKind::Tree1:
-    case EntityKind::Tree2:
-    case EntityKind::Tree3:
-    case EntityKind::Tree4:
-        return &treeSource;
-    case EntityKind::Gold1:
-    case EntityKind::Gold2:
-    case EntityKind::Gold3:
-    case EntityKind::Gold4:
-    case EntityKind::Gold5:
-    case EntityKind::Gold6:
-        return &goldSource;
-    default:
-        return nullptr;
+        strategies[index] = std::move(strategy);
     }
 }
 
-const ResourceWorkStrategy* resourceWorkStrategy(PawnJob job)
+const ResourceWorkStrategy* ResourceWorkCatalog::find(PawnJob job) const
 {
-    switch (job)
-    {
-    case PawnJob::Lumberjack:
-        return &lumberjackWork;
-    case PawnJob::Butcher:
-        return &butcherWork;
-    case PawnJob::Miner:
-        return &minerWork;
-    default:
-        return nullptr;
-    }
+    const std::size_t index = static_cast<std::size_t>(job);
+    return index < strategies.size() && strategies[index]
+               ? &*strategies[index]
+               : nullptr;
 }
 }

@@ -2,49 +2,8 @@
 
 #include <algorithm>
 
-namespace
-{
-const Rendering::DustEffectDefinition dustMain{
-    10001,
-    "Dust_02",
-    "Assets/Particle FX/Dust_02.png",
-    {64, 64},
-    {64.0f, 64.0f},
-    {0.5f, 1.0f},
-    10,
-    0.1f,
-};
-
-const Rendering::DustEffectDefinition dustOverlay{
-    10002,
-    "Dust_01",
-    "Assets/Particle FX/Dust_01.png",
-    {64, 64},
-    {64.0f, 64.0f},
-    {0.5f, 1.0f},
-    8,
-    0.1f,
-};
-}
-
 namespace Rendering
 {
-const DustEffectDefinition& dustMainDefinition()
-{
-    return dustMain;
-}
-
-const DustEffectDefinition& dustOverlayDefinition()
-{
-    return dustOverlay;
-}
-
-float dustTotalDuration()
-{
-    return static_cast<float>(dustMain.frameCount) *
-           dustMain.secondsPerFrame;
-}
-
 namespace
 {
 void appendDustVisual(
@@ -90,12 +49,14 @@ void appendDustVisual(
 
 const EntityVisual* appendDustEffectVisual(
     RenderScene& scene,
+    const DustEffectDefinition& main,
+    const DustEffectDefinition& overlay,
     std::size_t stableOrder)
 {
     if (scene.dustEffects.empty())
     {
-        appendDustVisual(scene, dustMain, stableOrder);
-        appendDustVisual(scene, dustOverlay, stableOrder);
+        appendDustVisual(scene, main, stableOrder);
+        appendDustVisual(scene, overlay, stableOrder);
     }
     return &scene.dustEffects.front();
 }
