@@ -10,9 +10,11 @@
 #include "ResourceAssignmentState.hpp"
 #include "WorkerAcquisitionQueue.hpp"
 #include "ResourceStockpile.hpp"
+#include "ResourceProfileCatalog.hpp"
 #include "SelectionState.hpp"
 #include "../Input/InputSnapshot.hpp"
 #include "../Navigation/NavigationSystem.hpp"
+#include "../World/EntityCommandBuffer.hpp"
 #include "../World/GameWorld.hpp"
 
 namespace Gameplay
@@ -45,7 +47,9 @@ struct SimulationSessionState
 class SimulationPipeline
 {
 public:
-    void initialize(const World::GameWorld& world);
+    void initialize(
+        const World::GameWorld& world,
+        ResourceWorkCatalog resourceWork);
     void update(
         World::GameWorld& world,
         const SimulationFrameInput& frame,
@@ -57,7 +61,9 @@ private:
     AiIntentSystem m_aiIntents;
     ProjectileSystem m_projectiles;
     Navigation::NavigationSurfaceCache m_navigationSurfaces;
+    World::EntityCommandBuffer m_structuralCommands;
     Navigation::System m_navigation{m_navigationSurfaces};
     Navigation::System m_resourceRouteQualification{m_navigationSurfaces};
+    ResourceWorkCatalog m_resourceWork;
 };
 }

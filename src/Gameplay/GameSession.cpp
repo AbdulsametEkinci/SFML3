@@ -4,7 +4,10 @@
 
 namespace Gameplay
 {
-bool GameSession::initialize(World::GameWorld world)
+bool GameSession::initialize(
+    World::GameWorld world,
+    ResourceWorkCatalog resourceWork,
+    LevelFlowDefinition levelFlow)
 {
     m_loaded = false;
     m_controls.clear();
@@ -15,6 +18,8 @@ bool GameSession::initialize(World::GameWorld world)
     m_pendingIntents.clear();
     m_resourceAssignment = {};
     m_dialogueSession = {};
+    m_levelProgress = {};
+    m_levelFlow = std::move(levelFlow);
     m_world = std::move(world);
 
     const EntityRegistry& entities = m_world.entities();
@@ -32,7 +37,7 @@ bool GameSession::initialize(World::GameWorld world)
         return false;
     }
 
-    m_simulation.initialize(m_world);
+    m_simulation.initialize(m_world, std::move(resourceWork));
     m_loaded = true;
     return true;
 }
@@ -63,6 +68,11 @@ void GameSession::update(
             m_resourceAssignment,
             m_dialogueSession,
         });
+    m_levelFlowSystem.apply(
+        m_levelFlow,
+        m_levelProgress,
+        m_resources,
+        m_frameEvents);
     m_pendingIntents.clear();
 }
 

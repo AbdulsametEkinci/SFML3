@@ -35,9 +35,20 @@ std::vector<TargetCandidate> findNearestCandidates(
     candidates.reserve(MAX_TARGET_CANDIDATES_PER_WORKER);
     std::vector<InteractionSlot> slots;
     std::vector<GridCell> goals;
+    (void)entities;
 
-    for (const EntityId& targetId : entities.ids())
-    {
+    components.each<
+        ResourceSourceComponent,
+        HealthComponent,
+        TransformComponent,
+        LevelComponent>(
+        [&](
+            EntityId targetId,
+            const ResourceSourceComponent&,
+            const HealthComponent&,
+            const TransformComponent&,
+            const LevelComponent& targetLevel)
+        {
         if (std::find(
                 rejectedTargets.begin(),
                 rejectedTargets.end(),
@@ -51,19 +62,19 @@ std::vector<TargetCandidate> findNearestCandidates(
                 resource,
                 acquisitionRadius))
         {
-            continue;
+            return;
         }
 
         const Navigation::LevelGrid* targetGrid = grid.findLevel(
-            components.getLevel(targetId)->current);
+            targetLevel.current);
         if (!targetGrid)
         {
-            continue;
+            return;
         }
         WorkerInteractionQueries::approachSlots(components, workerId, targetId, *targetGrid, slots);
         if (slots.empty())
         {
-            continue;
+            return;
         }
         goals.clear();
         goals.reserve(slots.size());
@@ -74,7 +85,7 @@ std::vector<TargetCandidate> findNearestCandidates(
 
         const Navigation::RampRoute route = grid.findRampRoute(
             start,
-            components.getLevel(targetId)->current,
+            targetLevel.current,
             goals,
             rampOverrides);
         if (route.found)
@@ -96,7 +107,7 @@ std::vector<TargetCandidate> findNearestCandidates(
                 candidates.pop_back();
             }
         }
-    }
+        });
 
     return candidates;
 }
@@ -134,14 +145,25 @@ bool hasEligibleSource(
     float acquisitionRadius,
     const EntityRegistry& entities)
 {
-    const auto& ids = entities.ids();
-    return std::any_of(
-        ids.begin(), ids.end(),
-        [&](EntityId targetId)
+    (void)entities;
+    bool found = false;
+    components.each<ResourceSourceComponent, HealthComponent>(
+        [&](
+            EntityId targetId,
+            const ResourceSourceComponent&,
+            const HealthComponent&)
         {
-            return isEligible(workerId, components, targetId, resource,
-                acquisitionRadius);
+            if (!found)
+            {
+                found = isEligible(
+                    workerId,
+                    components,
+                    targetId,
+                    resource,
+                    acquisitionRadius);
+            }
         });
+    return found;
 }
 
 }

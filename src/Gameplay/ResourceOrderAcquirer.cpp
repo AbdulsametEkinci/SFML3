@@ -16,17 +16,13 @@ namespace Gameplay
 {
 namespace
 {
-constexpr float targetRecheckDelay = 0.75f;
-constexpr float minimumRetargetSaving =
-    static_cast<float>(Navigation::cellSize) * 8.0f;
-constexpr float retargetCostRatio = 0.85f;
-
 bool isMeaningfullyCheaper(
     float candidateCost,
-    float currentCost)
+    float currentCost,
+    const ResourceWorkCatalog& workCatalog)
 {
-    return candidateCost + minimumRetargetSaving < currentCost &&
-           candidateCost < currentCost * retargetCostRatio;
+    return candidateCost + workCatalog.minimumRetargetSaving < currentCost &&
+           candidateCost < currentCost * workCatalog.retargetCostRatio;
 }
 
 void appendUnique(
@@ -82,6 +78,7 @@ ResourceOrderAcquisitionResult acquireOrder(
     float dt,
     ResourceAssignmentState& assignment,
     EntityId workerId,
+    const ResourceWorkCatalog& workCatalog,
     const WorkerOrderTransitions& transitions)
 {
     if (!entities.contains(workerId) || !components.getPawn(workerId) ||
@@ -100,7 +97,8 @@ ResourceOrderAcquisitionResult acquireOrder(
     }
 
     if (PawnWorkPolicy::shouldDeliver(components.getPawn(workerId)->job,
-            *components.getWorkerInventory(workerId)))
+            *components.getWorkerInventory(workerId),
+            workCatalog))
     {
         navigation.cancel(workerId);
         routeQualification.cancel(workerId);
@@ -112,7 +110,7 @@ ResourceOrderAcquisitionResult acquireOrder(
         components.getOrder(workerId)->get<GatherResourceOrder>();
 
     const ResourceWorkStrategy* strategy =
-        resourceWorkStrategy(components.getPawn(workerId)->job);
+        workCatalog.find(components.getPawn(workerId)->job);
     if (!strategy)
     {
         navigation.cancel(workerId);
@@ -146,7 +144,7 @@ ResourceOrderAcquisitionResult acquireOrder(
          agent->isRampTransitioning()))
     {
         components.getWorker(workerId)->scheduleTargetRecheck(
-            targetRecheckDelay);
+            workCatalog.targetRecheckDelay);
         return ResourceOrderAcquisitionResult::PendingSearch;
     }
 
@@ -174,7 +172,7 @@ ResourceOrderAcquisitionResult acquireOrder(
             }
         }
         components.getWorker(workerId)->scheduleTargetRecheck(
-            targetRecheckDelay);
+            workCatalog.targetRecheckDelay);
         return currentOrder
                    ? ResourceOrderAcquisitionResult::OrderRetained
                    : ResourceOrderAcquisitionResult::Unavailable;
@@ -197,7 +195,7 @@ ResourceOrderAcquisitionResult acquireOrder(
     if (!agent)
     {
         components.getWorker(workerId)->scheduleTargetRecheck(
-            targetRecheckDelay);
+            workCatalog.targetRecheckDelay);
         return currentOrder
                    ? ResourceOrderAcquisitionResult::OrderRetained
                    : ResourceOrderAcquisitionResult::Unavailable;
@@ -267,7 +265,7 @@ ResourceOrderAcquisitionResult acquireOrder(
                 agent->clearRoute();
             }
             components.getWorker(workerId)->scheduleTargetRecheck(
-                targetRecheckDelay);
+                workCatalog.targetRecheckDelay);
             return currentOrder
                        ? ResourceOrderAcquisitionResult::OrderRetained
                        : sourceStillExists
@@ -298,12 +296,13 @@ ResourceOrderAcquisitionResult acquireOrder(
                 (current != candidates.end() &&
                  !isMeaningfullyCheaper(
                      selected->estimatedCost,
-                     current->estimatedCost)))
+                     current->estimatedCost,
+                     workCatalog)))
             {
                 routeQualification.cancel(workerId);
                 assignment.clearTargetValidation(workerId);
                 components.getWorker(workerId)->scheduleTargetRecheck(
-                    targetRecheckDelay);
+                    workCatalog.targetRecheckDelay);
                 return ResourceOrderAcquisitionResult::OrderRetained;
             }
         }
@@ -415,7 +414,7 @@ ResourceOrderAcquisitionResult acquireOrder(
     }
     assignment.reserve(workerId, chosen);
     components.getWorker(workerId)->scheduleTargetRecheck(
-        targetRecheckDelay);
+        workCatalog.targetRecheckDelay);
     return previous
                ? ResourceOrderAcquisitionResult::OrderRetargeted
                : ResourceOrderAcquisitionResult::OrderAcquired;
@@ -427,9 +426,11 @@ ResourceOrderAcquisitionResult ResourceOrderAcquirer::acquire(
     const Navigation::Grid& navigationGrid, const CollisionWorld& collisionWorld,
     Navigation::System& navigation, Navigation::System& routeQualification,
     float dt, ResourceAssignmentState& assignment,
+    const ResourceWorkCatalog& workCatalog,
     const WorkerOrderTransitions& transitions) const
 {
     return acquireOrder(entities, components, navigationGrid, collisionWorld,
-        navigation, routeQualification, dt, assignment, worker, transitions);
+        navigation, routeQualification, dt, assignment, worker,
+        workCatalog, transitions);
 }
 }

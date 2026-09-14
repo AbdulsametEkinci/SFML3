@@ -31,6 +31,19 @@ float distanceSquared(sf::Vector2f first, sf::Vector2f second)
 
 namespace Gameplay
 {
+bool areHostile(
+    EntityId first,
+    EntityId second,
+    const ComponentRegistry& components)
+{
+    const FactionComponent* firstFaction =
+        components.getFaction(first);
+    const FactionComponent* secondFaction =
+        components.getFaction(second);
+    return !firstFaction || !secondFaction ||
+           firstFaction->color != secondFaction->color;
+}
+
 bool attackDepthMatches(
     int attackerDepth,
     int targetDepth,
@@ -130,6 +143,10 @@ std::optional<CombatTargetSnapshot> acquireAttackTarget(
         {
             return std::nullopt;
         }
+        if (!areHostile(attacker, candidate, components))
+        {
+            return std::nullopt;
+        }
         std::optional<CombatTargetSnapshot> target = combatTargetSnapshot(
             candidate,
             attack.target,
@@ -160,12 +177,13 @@ std::optional<CombatTargetSnapshot> acquireAttackTarget(
 
     std::optional<CombatTargetSnapshot> nearest;
     float nearestDistance = std::numeric_limits<float>::max();
-    for (const EntityId candidate : entities.ids())
-    {
+    components.each<HealthComponent>(
+        [&](EntityId candidate, const HealthComponent&)
+        {
         std::optional<CombatTargetSnapshot> target = legalTarget(candidate);
         if (!target)
         {
-            continue;
+            return;
         }
         const float candidateDistance = distanceSquared(
             attackerTransform->position,
@@ -175,7 +193,7 @@ std::optional<CombatTargetSnapshot> acquireAttackTarget(
             nearestDistance = candidateDistance;
             nearest = *target;
         }
-    }
+        });
     return nearest;
 }
 }

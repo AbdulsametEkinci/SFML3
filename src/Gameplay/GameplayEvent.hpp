@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Entity/EntityKind.hpp"
+#include "../Entity/FactionComponent.hpp"
 #include "../Entity/PawnComponent.hpp"
 #include "../Entity/ProjectileKind.hpp"
 #include "../Entity/ResourceKind.hpp"
@@ -12,6 +13,7 @@
 #include <vector>
 #include <string>
 #include <cstdint>
+#include <optional>
 
 namespace Gameplay
 {
@@ -81,6 +83,7 @@ struct EntityDefeatedEvent
     EntityKind targetKind = EntityKind::Unknown;
     sf::Vector2f position;
     int level = 0;
+    std::optional<PlayerColor> factionColor;
 };
 
 // Construction reached completion. Presentation may play completion feedback.
@@ -99,6 +102,15 @@ struct ResourceDepositedEvent
     ResourceKind kind;
     int amount;
     sf::Vector2f position;
+};
+
+// A level/quest rule granted resources without pretending that a worker
+// deposited cargo. UI can refresh from this authoritative stockpile fact.
+struct ResourceGrantedEvent
+{
+    ResourceKind kind = ResourceKind::Wood;
+    int amount = 0;
+    std::string sourceRuleId;
 };
 
 enum class DialoguePresentationKind
@@ -255,6 +267,7 @@ using GameplayEvent = std::variant<
     AttackResolvedEvent,
     EntityDefeatedEvent,
     ResourceDepositedEvent,
+    ResourceGrantedEvent,
     DialogueOpenedEvent,
     DialoguePresentedEvent,
     DialogueChoiceCommittedEvent,

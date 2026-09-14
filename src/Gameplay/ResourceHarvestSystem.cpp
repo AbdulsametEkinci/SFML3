@@ -16,8 +16,8 @@ void ResourceHarvestSystem::apply(
     const IntentBuffer& intents,
     HarvestContext& context) const
 {
-    EntityRegistry& entities = context.entities;
-    ComponentRegistry& components = context.components;
+    EntityRegistry& entities = context.registry.entities();
+    ComponentRegistry& components = context.registry.components();
     CollisionWorld& collisionWorld = context.collisionWorld;
     ResourceAssignmentState& assignment = context.assignment;
     GameplayEventBuffer& outEvents = context.outEvents;
@@ -49,7 +49,8 @@ void ResourceHarvestSystem::apply(
         }
 
         const ResourceWorkStrategy* strategy =
-            resourceWorkStrategy(components.getPawn(hit->worker)->job);
+            context.workCatalog.find(
+                components.getPawn(hit->worker)->job);
         const WorkerInventoryComponent& inventory =
             *components.getWorkerInventory(hit->worker);
         if (!strategy ||
@@ -159,8 +160,7 @@ void ResourceHarvestSystem::apply(
     {
         CollisionBodyAdapter::remove(
             entity,
-            entities,
-            components,
+            context.registry,
             collisionWorld);
     }
 }

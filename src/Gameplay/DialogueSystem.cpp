@@ -140,7 +140,6 @@ void present(
 
 EntityId findSpeaker(
     EntityId actor,
-    const EntityRegistry& entities,
     const ComponentRegistry& components)
 {
     const TransformComponent* actorTransform = components.getTransform(actor);
@@ -154,32 +153,37 @@ EntityId findSpeaker(
 
     EntityId closest;
     float closestDistanceSquared = std::numeric_limits<float>::max();
-    for (const EntityId target : entities.ids())
-    {
-        if (target == actor || !components.getDialogue(target))
+    components.each<
+        DialogueComponent,
+        TransformComponent,
+        LevelComponent,
+        FacingComponent,
+        InteractionArea>(
+        [&](
+            EntityId target,
+            const DialogueComponent&,
+            const TransformComponent& targetTransform,
+            const LevelComponent& targetLevel,
+            const FacingComponent& targetFacing,
+            const InteractionArea& targetArea)
         {
-            continue;
+        if (target == actor)
+        {
+            return;
         }
-        const TransformComponent* targetTransform =
-            components.getTransform(target);
-        const LevelComponent* targetLevel = components.getLevel(target);
-        const FacingComponent* targetFacing = components.getFacing(target);
-        const InteractionArea* targetArea =
-            components.getInteraction(target);
-        if (!targetTransform || !targetLevel || !targetFacing ||
-            !targetArea || targetLevel->current != actorLevel->current ||
+        if (targetLevel.current != actorLevel->current ||
             !InteractionAreaQueries::overlap(
                 actorRange->area,
                 actorTransform->position,
-                *targetArea,
-                targetTransform->position,
-                targetFacing->horizontal()))
+                targetArea,
+                targetTransform.position,
+                targetFacing.horizontal()))
         {
-            continue;
+            return;
         }
 
         const sf::Vector2f delta =
-            targetTransform->position - actorTransform->position;
+            targetTransform.position - actorTransform->position;
         const float distanceSquared =
             delta.x * delta.x + delta.y * delta.y;
         if (!closest || distanceSquared < closestDistanceSquared)
@@ -187,7 +191,7 @@ EntityId findSpeaker(
             closest = target;
             closestDistanceSquared = distanceSquared;
         }
-    }
+        });
     return closest;
 }
 }
@@ -221,7 +225,7 @@ void DialogueSystem::apply(
                 continue;
             }
             const EntityId speaker =
-                findSpeaker(interact->actor, entities, components);
+                findSpeaker(interact->actor, components);
             if (DialogueComponent* dialogue = components.getDialogue(speaker))
             {
                 session.begin(interact->actor, speaker);

@@ -11,6 +11,21 @@ void TargetDamageFeedback::reset()
     m_buffer.clear();
 }
 
+void TargetDamageFeedback::setProfiles(
+    const std::vector<Rendering::EntityHitReactionProfile>& profiles)
+{
+    m_styles.fill(std::nullopt);
+    for (const Rendering::EntityHitReactionProfile& profile : profiles)
+    {
+        const std::size_t index =
+            static_cast<std::size_t>(profile.kind);
+        if (index < m_styles.size())
+        {
+            m_styles[index] = profile.style;
+        }
+    }
+}
+
 void TargetDamageFeedback::connect(
     GameplayEventPublisher& publisher)
 {
@@ -29,22 +44,12 @@ void TargetDamageFeedback::handleDamaged(
         return;
     }
 
-    HitReactionStyle style = HitReactionStyle::None;
-    if (event.targetKind == EntityKind::Sheep)
-    {
-        // Sheep keeps its authored bounce (squash-stretch + reddish tint)
-        // instead of inheriting the combat shake used by hero/lancer.
-        style = HitReactionStyle::SheepBounce;
-    }
-    else if (isUnitKind(event.targetKind))
-    {
-        style = HitReactionStyle::CombatHit;
-    }
-    else if (const auto authored =
-                 hitReactionStyleForKind(event.targetKind))
-    {
-        style = *authored;
-    }
+    const std::size_t index =
+        static_cast<std::size_t>(event.targetKind);
+    const HitReactionStyle style =
+        index < m_styles.size() && m_styles[index]
+            ? *m_styles[index]
+            : HitReactionStyle::None;
     if (style == HitReactionStyle::None)
     {
         return;

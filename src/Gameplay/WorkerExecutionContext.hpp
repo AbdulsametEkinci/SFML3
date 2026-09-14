@@ -4,6 +4,7 @@
 #include "GameplayEvent.hpp"
 #include "ResourceAssignmentState.hpp"
 #include "ResourceStockpile.hpp"
+#include "ResourceProfileCatalog.hpp"
 #include "WorkerOrderState.hpp"
 #include "WorkerApproach.hpp"
 #include "../Navigation/NavigationGrid.hpp"
@@ -33,6 +34,7 @@ struct WorkerOrderExecutionContext
     GameplayEventBuffer& outEvents;
     const WorkerOrderTransitions& transitions;
     WorkerAcquisitionQueue& acquisitions;
+    const ResourceWorkCatalog& workCatalog;
 
     [[nodiscard]] WorkerApproachContext movement() const
     {

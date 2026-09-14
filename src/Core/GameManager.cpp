@@ -16,7 +16,10 @@ bool GameManager::initialize(const std::filesystem::path& mapPath)
     {
         return false;
     }
-    if (!m_session.initialize(std::move(bootstrap.world)))
+    if (!m_session.initialize(
+            std::move(bootstrap.world),
+            std::move(bootstrap.resourceWork),
+            std::move(bootstrap.levelFlow)))
     {
         return false;
     }
@@ -107,6 +110,12 @@ void GameManager::subscribeDeposited(
     Presentation::GameplayEventPublisher::DepositedHandler handler)
 {
     m_presenter.subscribeDeposited(std::move(handler));
+}
+
+void GameManager::subscribeResourceGranted(
+    Presentation::GameplayEventPublisher::ResourceGrantedHandler handler)
+{
+    m_presenter.subscribeResourceGranted(std::move(handler));
 }
 
 void GameManager::subscribeDialogue(

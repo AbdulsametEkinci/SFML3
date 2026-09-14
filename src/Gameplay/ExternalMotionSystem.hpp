@@ -1,8 +1,8 @@
 #pragma once
 
 #include "../Physics/EntityMovementResolver.hpp"
-#include "../World/ComponentRegistry.hpp"
-#include "../World/EntityRegistry.hpp"
+#include "../World/EntityCommandBuffer.hpp"
+#include "../World/Registry.hpp"
 
 class CollisionWorld;
 
@@ -16,8 +16,8 @@ public:
     explicit ExternalMotionSystem(CollisionWorld& collisionWorld);
 
     void update(
-        EntityRegistry& entities,
-        ComponentRegistry& components,
+        World::Registry& registry,
+        World::EntityCommandBuffer& structuralCommands,
         float dt) const;
 
 private:

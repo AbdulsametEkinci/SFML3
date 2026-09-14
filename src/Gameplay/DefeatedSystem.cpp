@@ -1,6 +1,5 @@
 #include "DefeatedSystem.hpp"
 
-#include "CollisionBodyAdapter.hpp"
 #include "../Entity/ResourceSourceComponent.hpp"
 #include "../Physics/CollisionWorld.hpp"
 
@@ -8,11 +7,11 @@ namespace Gameplay
 {
 DefeatedSystem::DefeatedSystem(
     CollisionWorld& collisionWorld,
-    EntityRegistry& entities,
-    ComponentRegistry& components)
+    World::Registry& registry,
+    World::EntityCommandBuffer& structuralCommands)
     : m_collisionWorld(collisionWorld),
-      m_entities(entities),
-      m_components(components)
+      m_registry(registry),
+      m_structuralCommands(structuralCommands)
 {
 }
 
@@ -31,6 +30,7 @@ void DefeatedSystem::apply(const GameplayEventBuffer& events)
 
 void DefeatedSystem::removeDefeated(EntityId id)
 {
+    ComponentRegistry& components = m_registry.components();
     // Resources that remain in the world when depleted (for example a felled
     // tree that is replaced by a stump) must not be removed here. Their
     // depletion is the harvest system's decision; removal is only valid for
@@ -38,7 +38,7 @@ void DefeatedSystem::removeDefeated(EntityId id)
     // removed this frame by another confirmed fact (for example a resource
     // depletion policy); remove is idempotent.
     if (const ResourceSourceComponent* resource =
-            m_components.getResourceSource(id))
+            components.getResourceSource(id))
     {
         if (resource->depletionPolicy() ==
             ResourceDepletionPolicy::RemainInWorld)
@@ -46,13 +46,10 @@ void DefeatedSystem::removeDefeated(EntityId id)
             return;
         }
     }
-    if (m_entities.contains(id))
+    if (m_registry.valid(id))
     {
-        CollisionBodyAdapter::remove(
-            id,
-            m_entities,
-            m_components,
-            m_collisionWorld);
+        m_collisionWorld.removeBody(id);
+        m_structuralCommands.destroy(id);
     }
 }
 }

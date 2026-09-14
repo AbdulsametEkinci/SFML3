@@ -77,6 +77,18 @@ std::set<int> collectRequiredTilesets(const Rendering::RenderScene& scene)
     {
         result.insert(scene.arrowProjectile->tilesetUid);
     }
+
+    // Animation clips reference their authored (Blue) tilesets. The render
+    // planner resolves those UIDs to faction variants later, so preload every
+    // variant whose base tileset is already required.
+    for (const Rendering::FactionTilesetVariant& variant :
+         scene.factionTilesetVariants)
+    {
+        if (result.find(variant.baseTilesetUid) != result.end())
+        {
+            result.insert(variant.variantTilesetUid);
+        }
+    }
     return result;
 }
 }

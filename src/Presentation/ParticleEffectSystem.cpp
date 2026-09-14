@@ -2,18 +2,16 @@
 
 #include <algorithm>
 
-namespace
-{
-// The whole death animation (both dust puffs + the unit fade) shares one
-// 1.0 s timeline driven by the main dust clip (10 frames * 100 ms).
-constexpr float deathEffectDuration = 1.0f;
-}
-
 namespace Presentation
 {
 void ParticleEffectSystem::reset()
 {
     m_active.clear();
+}
+
+void ParticleEffectSystem::setEffectDuration(float seconds)
+{
+    m_effectDuration = std::max(seconds, 0.01f);
 }
 
 void ParticleEffectSystem::connect(
@@ -46,6 +44,7 @@ void ParticleEffectSystem::handleDefeated(
                 defeated.position,
                 defeated.level,
                 0.0f,
+                defeated.factionColor,
             });
         return;
     }
@@ -58,6 +57,7 @@ void ParticleEffectSystem::handleDefeated(
             defeated.position,
             defeated.level,
             0.0f,
+            defeated.factionColor,
         });
     m_active.push_back(
         {
@@ -67,6 +67,7 @@ void ParticleEffectSystem::handleDefeated(
             defeated.position,
             defeated.level,
             0.0f,
+            defeated.factionColor,
         });
     m_active.push_back(
         {
@@ -76,6 +77,7 @@ void ParticleEffectSystem::handleDefeated(
             defeated.position,
             defeated.level,
             0.0f,
+            defeated.factionColor,
         });
 }
 
@@ -90,9 +92,9 @@ void ParticleEffectSystem::update(float dt)
         std::remove_if(
             m_active.begin(),
             m_active.end(),
-            [](const EffectParticleState& effect)
+            [this](const EffectParticleState& effect)
             {
-                return effect.elapsed >= deathEffectDuration ||
+                return effect.elapsed >= m_effectDuration ||
                        effect.elapsed < 0.0f;
             }),
         m_active.end());

@@ -26,50 +26,63 @@ std::optional<InteractionArea> makeInteractionArea(
 void applyProfile(
     EntityId id,
     const EntityAssemblyProfile& profile,
-    ComponentRegistry& registry)
+    World::Registry& registry)
 {
     if (profile.movementSpeed)
     {
-        registry.setMotion(id, MotionComponent{*profile.movementSpeed});
+        registry.set<MotionComponent>(
+            id, MotionComponent{*profile.movementSpeed});
     }
     if (profile.attack)
     {
         AttackComponent value;
         value.profile = *profile.attack;
-        registry.setAttack(id, value);
+        registry.set<AttackComponent>(id, value);
     }
     if (profile.health)
     {
-        registry.setHealth(id, HealthComponent{profile.health->maximum});
+        registry.set<HealthComponent>(
+            id, HealthComponent{profile.health->maximum});
     }
     if (profile.building)
     {
-        registry.setBuilding(id, BuildingComponent{*profile.building});
+        registry.set<BuildingComponent>(
+            id, BuildingComponent{*profile.building});
     }
     if (profile.pawn)
     {
-        registry.setPawn(id, PawnComponent{});
+        registry.set<PawnComponent>(id, PawnComponent{});
     }
     if (profile.resourceSource)
     {
-        registry.setResourceSource(
+        registry.set<ResourceSourceComponent>(
             id, ResourceSourceComponent{*profile.resourceSource});
     }
     if (profile.worker)
     {
-        registry.setWorker(id, WorkerComponent{});
+        registry.set<WorkerComponent>(id, WorkerComponent{});
     }
-    if (profile.workerInventory)
+    if (profile.workerInventoryCapacity)
     {
-        registry.setWorkerInventory(id, WorkerInventoryComponent{});
+        registry.set<WorkerInventoryComponent>(
+            id,
+            WorkerInventoryComponent{
+                *profile.workerInventoryCapacity});
     }
     if (profile.navigationAgent)
     {
-        registry.setNavigationAgent(id, NavigationAgentComponent{});
+        registry.set<NavigationAgentComponent>(
+            id, NavigationAgentComponent{});
     }
     if (profile.agentOrders)
     {
-        registry.setOrder(id, OrderComponent{});
+        registry.set<OrderComponent>(id, OrderComponent{});
+    }
+    if (profile.garrisonSlot)
+    {
+        registry.set<GarrisonSlotComponent>(
+            id,
+            GarrisonSlotComponent{*profile.garrisonSlot});
     }
 }
 }
@@ -78,7 +91,7 @@ bool EntityFactory::createEntity(
     EntityId id,
     const EntitySpawn& spawn,
     const EntityAssemblyProfile& profile,
-    ComponentRegistry& registry)
+    World::Registry& registry)
 {
     if (spawn.kind != profile.kind)
     {
@@ -87,29 +100,34 @@ bool EntityFactory::createEntity(
 
     TransformComponent transform;
     transform.position = spawn.position;
-    registry.setTransform(id, transform);
+    registry.set<TransformComponent>(id, transform);
 
     LevelComponent level;
     level.current = spawn.currentLevel;
-    registry.setLevel(id, level);
+    registry.set<LevelComponent>(id, level);
 
-    registry.setCollision(id, CollisionComponent{});
-    registry.setAction(id, ActionComponent{});
-    registry.setRampTraversal(id, RampTraversalComponent{});
-    registry.setFacing(id, FacingComponent{});
-    registry.setAnimation(id, Animation::Playback{});
+    registry.set<CollisionComponent>(id, CollisionComponent{});
+    registry.set<ActionComponent>(id, ActionComponent{});
+    registry.set<RampTraversalComponent>(id, RampTraversalComponent{});
+    registry.set<FacingComponent>(id, FacingComponent{});
+    registry.set<Animation::Playback>(id, Animation::Playback{});
+
+    if (spawn.faction)
+    {
+        registry.set<FactionComponent>(id, *spawn.faction);
+    }
 
     applyProfile(id, profile, registry);
 
     if (profile.interactRange)
     {
-        registry.setInteractRange(
+        registry.set<InteractRangeComponent>(
             id, InteractRangeComponent{*profile.interactRange});
     }
 
     if (!spawn.dialogue.empty())
     {
-        registry.setDialogue(
+        registry.set<DialogueComponent>(
             id, DialogueComponent{spawn.dialogue});
     }
 
@@ -123,13 +141,13 @@ bool EntityFactory::createEntity(
         }
         CollisionComponent collision;
         collision.tileMask = std::move(collider);
-        registry.setCollision(id, std::move(collision));
+        registry.set<CollisionComponent>(id, std::move(collision));
     }
     else if (profile.defaultEllipse)
     {
         CollisionComponent collision;
         collision.ellipse = *profile.defaultEllipse;
-        registry.setCollision(id, std::move(collision));
+        registry.set<CollisionComponent>(id, std::move(collision));
     }
 
     std::optional<InteractionArea> interactionArea =
@@ -146,19 +164,20 @@ bool EntityFactory::createEntity(
     // component.
     if (damageArea)
     {
-        registry.setDamageArea(
+        registry.set<DamageAreaComponent>(
             id, DamageAreaComponent{std::move(*damageArea)});
     }
     if (interactionArea)
     {
-        registry.setInteraction(id, std::move(*interactionArea));
+        registry.set<InteractionArea>(id, std::move(*interactionArea));
     }
     if (std::optional<InteractionArea> area =
             makeInteractionArea(
                 spawn.attackRangeCells,
                 profile.attackRangeOrientation))
     {
-        registry.setAttackRange(id, std::move(*area));
+        registry.set<AttackRangeComponent>(
+            id, AttackRangeComponent{std::move(*area)});
     }
     return true;
 }

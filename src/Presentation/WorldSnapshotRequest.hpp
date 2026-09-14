@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Entity/EntityKind.hpp"
+#include "../Entity/FactionComponent.hpp"
 #include "../World/EntityId.hpp"
 
 #include <SFML/Graphics/Rect.hpp>
@@ -20,6 +21,7 @@ struct BuildingPlacementSnapshotInput
     sf::FloatRect placementBoundsFromPivot;
     int gridSize = 0;
     bool canBuild = false;
+    std::optional<PlayerColor> factionColor;
 };
 
 // Crosses the application/presentation boundary once per simulation frame.

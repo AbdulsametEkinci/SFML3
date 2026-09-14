@@ -61,6 +61,12 @@ void GamePresenter::subscribeDeposited(
     m_publisher.subscribeDeposited(std::move(handler));
 }
 
+void GamePresenter::subscribeResourceGranted(
+    Presentation::GameplayEventPublisher::ResourceGrantedHandler handler)
+{
+    m_publisher.subscribeResourceGranted(std::move(handler));
+}
+
 void GamePresenter::subscribeDialogue(
     Presentation::GameplayEventPublisher::DialogueHandler handler)
 {
@@ -86,6 +92,10 @@ void GamePresenter::playUiClick()
 
 bool GamePresenter::initialize(Rendering::RenderScene scene)
 {
+    m_particles.setEffectDuration(scene.deathEffectDuration);
+    m_targetDamageFeedback.setProfiles(scene.hitReactionProfiles);
+    m_worldUiRenderer.setPlacementCursorProfiles(
+        scene.placementCursorProfiles);
     if (!m_renderer.initialize(std::move(scene)))
     {
         return false;
@@ -236,6 +246,8 @@ GamePresenter::snapshotRequest(
     {
         return request;
     }
+    const FactionComponent* builderFaction =
+        session.world().components().getFaction(placement.builder);
     request.buildingPlacement =
         Presentation::BuildingPlacementSnapshotInput{
             kind,
@@ -244,6 +256,10 @@ GamePresenter::snapshotRequest(
             profile->building->placementBounds,
             Gameplay::buildingPlacementGridSize,
             placement.placementValid,
+            builderFaction
+                ? std::optional<PlayerColor>{
+                      builderFaction->color}
+                : std::nullopt,
         };
     return request;
 }

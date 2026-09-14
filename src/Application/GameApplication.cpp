@@ -103,6 +103,16 @@ bool GameApplication::initialize()
                  event.canAdvance,
                  event.canClose});
         });
+    m_game.subscribeResourceGranted(
+        [this](const Gameplay::ResourceGrantedEvent&)
+        {
+            const Gameplay::ResourceStockpile& stockpile =
+                m_game.resourceStockpileDirect();
+            m_screenUi.setResourceModel(
+                {stockpile.amount(ResourceKind::Wood),
+                 stockpile.amount(ResourceKind::Meat),
+                 stockpile.amount(ResourceKind::Gold)});
+        });
     m_game.subscribeDialogueClosed(
         [this](const Gameplay::DialogueClosedEvent& event)
         {

@@ -21,7 +21,8 @@ bool approach(EntityId worker, EntityId target, WorkerOrderExecutionContext& con
         if (auto* agent = context.components.getNavigationAgent(worker))
             agent->reject(target, WorkerInteractionQueries::unreachableTargetRetryDelay);
         context.transitions.end(worker, WorkerOrderEnd::RouteFailed);
-        context.components.getWorker(worker)->scheduleTargetRecheck(PawnWorkPolicy::retryDelay);
+        context.components.getWorker(worker)->scheduleTargetRecheck(
+            context.workCatalog.retryDelay);
         context.outIntents.emplace_back(MoveIntent{worker, {}});
     }
     return result == WorkerApproachResult::Arrived;
@@ -41,7 +42,8 @@ void GatherOrderExecutor::execute(EntityId worker, const GatherResourceOrder& or
     WorkerOrderExecutionContext& context) const
 {
     auto& components = context.components;
-    const auto* profile = resourceWorkStrategy(components.getPawn(worker)->job);
+    const auto* profile = context.workCatalog.find(
+        components.getPawn(worker)->job);
     if (!profile || order.resource != profile->targetResource ||
         !context.entities.contains(order.source) ||
         !ResourceTargetQueries::isEligible(worker, components, order.source,
@@ -70,8 +72,9 @@ void ConstructionOrderExecutor::execute(EntityId worker, const ConstructBuilding
     }
     if (!approach(worker, order.building, context)) return;
     auto& state = *components.getWorker(worker);
-    constexpr WorkCycleProfile hammer{0.3f, 0.0f, 0.0f};
-    if (state.cycle.advance(hammer, context.dt))
+    if (state.cycle.advance(
+            context.workCatalog.constructionCycle,
+            context.dt))
         context.outEvents.emplace_back(WorkImpactCue{
             worker, PawnJob::Builder, components.getTransform(worker)->position});
     auto& building = *components.getBuilding(order.building);

@@ -97,12 +97,12 @@ void ActionSystem::startAttacks(
 void ActionSystem::resolveAttackImpacts(
     GameplayEventBuffer& outEvents)
 {
-    for (const EntityId& id : m_entities.ids())
-    {
-        ActionComponent* action = m_components.getAction(id);
-        if (!action || !action->consumeAttackImpact())
+    m_components.each<ActionComponent>(
+        [&](EntityId id, ActionComponent& action)
         {
-            continue;
+        if (!action.consumeAttackImpact())
+        {
+            return;
         }
         const AttackComponent* attack = m_components.getAttack(id);
         if (attack && attack->profile.projectile)
@@ -111,7 +111,7 @@ void ActionSystem::resolveAttackImpacts(
                 m_components.getTransform(id);
             const LevelComponent* level = m_components.getLevel(id);
             const std::optional<EntityId> targetId =
-                action->attackTarget();
+                action.attackTarget();
             const std::optional<CombatTargetSnapshot> target =
                 targetId
                     ? combatTargetSnapshot(
@@ -133,7 +133,7 @@ void ActionSystem::resolveAttackImpacts(
                     *attack->profile.projectile;
                 const sf::Vector2f launchPosition =
                     transform->position +
-                    (action->facing() == HorizontalFacing::Right
+                    (action.facing() == HorizontalFacing::Right
                          ? projectile.rightLaunchOffset
                          : projectile.leftLaunchOffset);
                 // This aim point is copied once at the release marker. The
@@ -176,23 +176,23 @@ void ActionSystem::resolveAttackImpacts(
                         target->level,
                     });
             }
-            continue;
+            return;
         }
         m_attackResolver.resolve(id, outEvents);
-    }
+        });
 }
 
 void ActionSystem::finishAttacks()
 {
-    for (const EntityId& id : m_entities.ids())
-    {
-        ActionComponent* action = m_components.getAction(id);
-        if (!action || !action->consumeAttackFinished())
+    m_components.each<ActionComponent>(
+        [](EntityId, ActionComponent& action)
         {
-            continue;
+        if (!action.consumeAttackFinished())
+        {
+            return;
         }
         // ActionComponent has ended the action. Its impact already resolved.
-    }
+        });
 }
 
 void ActionSystem::apply(const LevelOverrideIntent& intent) const

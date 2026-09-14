@@ -183,12 +183,20 @@ bool BuildingPlacementValidator::isPlacementValid(
     }
 
     const ComponentRegistry& components = world.components();
-    for (const EntityId id : world.entities().ids())
-    {
-        const LevelComponent* levelComp = components.getLevel(id);
-        if (!levelComp || levelComp->current != level)
+    bool valid = true;
+    components.each<
+        TransformComponent,
+        LevelComponent,
+        CollisionComponent>(
+        [&](
+            EntityId id,
+            const TransformComponent& transform,
+            const LevelComponent& entityLevel,
+            const CollisionComponent& collision)
         {
-            continue;
+        if (!valid || entityLevel.current != level)
+        {
+            return;
         }
         const BuildingComponent* building = components.getBuilding(id);
         if (building &&
@@ -196,23 +204,23 @@ bool BuildingPlacementValidator::isPlacementValid(
                 placementBounds,
                 translated(
                     building->placementBounds(),
-                    components.getTransform(id)->position)))
+                    transform.position)))
         {
-            return false;
+            valid = false;
+            return;
         }
-        const CollisionComponent& collision = *components.getCollision(id);
         if (!collision.ellipse && !collision.tileMask)
         {
-            continue;
+            return;
         }
         if (colliderOverlaps(
                 collision,
-                components.getTransform(id)->position,
+                transform.position,
                 placementBounds))
         {
-            return false;
+            valid = false;
         }
-    }
-    return true;
+        });
+    return valid;
 }
 }

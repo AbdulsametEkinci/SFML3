@@ -15,6 +15,7 @@ class ParticleEffectSystem
 {
 public:
     void reset();
+    void setEffectDuration(float seconds);
     // Subscribes this read-model to the defeat events it reacts to.
     void connect(GameplayEventPublisher& publisher);
     void update(float dt);
@@ -24,5 +25,6 @@ private:
     void handleDefeated(const Gameplay::EntityDefeatedEvent& event);
 
     std::vector<EffectParticleState> m_active;
+    float m_effectDuration = 1.0f;
 };
 }

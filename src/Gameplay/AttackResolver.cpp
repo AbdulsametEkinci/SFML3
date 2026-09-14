@@ -1,4 +1,5 @@
 #include "AttackResolver.hpp"
+#include "CombatTargetQuery.hpp"
 #include "InteractionAreaQueries.hpp"
 
 #include "../Entity/AttackComponent.hpp"
@@ -183,7 +184,6 @@ std::optional<sf::Vector2f> attackSeparation(
 // profile's explicit target kind when one is authored.
 bool isCombatTarget(
     const ComponentRegistry& components,
-    const EntityRegistry& entities,
     EntityId target,
     EntityKind targetKind,
     const AttackProfile& attack)
@@ -272,21 +272,32 @@ void AttackResolver::resolve(
     const int attackerLevel =
         m_collisionWorld.collisionLevel(attackerId);
 
-    const std::vector<EntityId>& order = m_entities.ids();
-    for (const EntityId& targetId : order)
-    {
+    m_components.each<
+        HealthComponent,
+        TransformComponent,
+        FacingComponent>(
+        [&](
+            EntityId targetId,
+            HealthComponent&,
+            TransformComponent& targetTransform,
+            FacingComponent& targetFacing)
+        {
         if (targetId == attackerId ||
             !m_entities.contains(targetId))
         {
-            continue;
+            return;
         }
         const EntityKind targetKind = m_entities.kind(targetId);
-        if (!isCombatTarget(
-                m_components, m_entities, targetId, targetKind, attack) ||
+        if (!Gameplay::areHostile(
+                attackerId,
+                targetId,
+                m_components) ||
+            !isCombatTarget(
+                m_components, targetId, targetKind, attack) ||
             m_collisionWorld.collisionLevel(targetId) !=
                 attackerLevel)
         {
-            continue;
+            return;
         }
 
         // Units expose their ordinary Interaction_Range as the incoming
@@ -304,36 +315,28 @@ void AttackResolver::resolve(
                 : m_components.getInteraction(targetId);
         if (!targetArea)
         {
-            continue;
-        }
-        const TransformComponent* targetTransform =
-            m_components.getTransform(targetId);
-        const FacingComponent* targetFacing =
-            m_components.getFacing(targetId);
-        if (!targetTransform || !targetFacing)
-        {
-            continue;
+            return;
         }
 
         if (!interactionAreaIntersectsAttack(
                 *targetArea,
-                targetTransform->position,
-                targetFacing->horizontal(),
+                targetTransform.position,
+                targetFacing.horizontal(),
                 attackCenter,
                 attack,
                 attackDirection))
         {
-            continue;
+            return;
         }
 
         const std::optional<sf::FloatRect> targetBounds =
             InteractionAreaQueries::boundsAt(
                 *targetArea,
-                targetTransform->position,
-                targetFacing->horizontal());
+                targetTransform.position,
+                targetFacing.horizontal());
         if (!targetBounds)
         {
-            continue;
+            return;
         }
 
         const sf::Vector2f targetCenter =
@@ -376,7 +379,7 @@ void AttackResolver::resolve(
             attack.effect,
             Gameplay::AttackImpactDelivery::Direct,
             outEvents);
-    }
+        });
 }
 
 bool AttackResolver::resolveProjectileHit(
@@ -388,6 +391,7 @@ bool AttackResolver::resolveProjectileHit(
     Gameplay::GameplayEventBuffer& outEvents)
 {
     if (!m_entities.contains(targetId) ||
+        !Gameplay::areHostile(attackerId, targetId, m_components) ||
         m_components.getResourceSource(targetId))
     {
         return false;
@@ -478,12 +482,17 @@ bool AttackResolver::resolveHit(
         const TransformComponent* targetTransform =
             m_components.getTransform(targetId);
         const LevelComponent* targetLevel = m_components.getLevel(targetId);
+        const FactionComponent* targetFaction =
+            m_components.getFaction(targetId);
         outEvents.emplace_back(
             Gameplay::EntityDefeatedEvent{
                 targetId,
                 targetKind,
                 targetTransform ? targetTransform->position : targetCenter,
                 targetLevel ? targetLevel->current : 0,
+                targetFaction
+                    ? std::optional<PlayerColor>{targetFaction->color}
+                    : std::nullopt,
             });
     }
     return true;

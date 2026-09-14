@@ -193,6 +193,60 @@ const Rendering::RenderRampGeometry* findPromotionRamp(
     return best;
 }
 
+std::optional<float> resolveHostedRenderPivot(
+    const Rendering::RenderScene& scene,
+    const Presentation::RenderSnapshot& snapshot,
+    const Presentation::RenderEntityState& actor)
+{
+    if (!actor.renderPivotHost)
+    {
+        return std::nullopt;
+    }
+
+    const auto host = std::find_if(
+        snapshot.entities.begin(),
+        snapshot.entities.end(),
+        [&actor](const Presentation::RenderEntityState& candidate)
+        {
+            return candidate.id == *actor.renderPivotHost;
+        });
+    if (host == snapshot.entities.end())
+    {
+        return std::nullopt;
+    }
+
+    const Rendering::EntityVisual* hostVisual =
+        scene.resolveEntityVisual(
+            host->id,
+            host->kind,
+            host->resourceState);
+    if (!hostVisual)
+    {
+        return std::nullopt;
+    }
+
+    const Rendering::SampledEntityFrame hostFrame =
+        Rendering::EntityAnimationSampler{}.sample(
+            *hostVisual,
+            host->animation);
+    const std::vector<Rendering::SpriteSlice> hostSlices =
+        Rendering::EntitySpriteSlicer{}.slice(
+            *hostVisual,
+            hostFrame.sourceRect,
+            host->position);
+
+    const auto matchingSlice = std::find_if(
+        hostSlices.begin(),
+        hostSlices.end(),
+        [&actor, &host](const Rendering::SpriteSlice& slice)
+        {
+            return host->level + slice.levelDelta == actor.level;
+        });
+    return matchingSlice != hostSlices.end()
+               ? std::optional<float>{matchingSlice->sortY}
+               : std::nullopt;
+}
+
 void appendStandardEntityItems(
     const Rendering::RenderScene& scene,
     const Presentation::RenderSnapshot& snapshot,
@@ -243,6 +297,8 @@ void appendStandardEntityItems(
         const int baseLevel = activeRamp
                                   ? activeRamp->lowerLevel
                                   : actor.level;
+        const std::optional<float> hostedRenderPivot =
+            resolveHostedRenderPivot(scene, snapshot, actor);
 
         const std::vector<Rendering::SpriteSlice> slices =
             Rendering::EntitySpriteSlicer{}.slice(
@@ -263,11 +319,13 @@ void appendStandardEntityItems(
             preparedParts.push_back(
                 {
                     sliceLevel,
-                    slice.sortY,
+                    hostedRenderPivot.value_or(slice.sortY),
                     visual->stableOrder * 2 +
                         slice.stableOrderOffset,
                     makeEntityPart(
-                        frame.tilesetUid,
+                        scene.resolveFactionTileset(
+                            frame.tilesetUid,
+                            actor.factionColor),
                         slice.sourceRect,
                         slice.position,
                         slice.scale,
@@ -392,17 +450,6 @@ void appendRampItems(
 
 namespace
 {
-// The fallen unit fades from full opacity to 0 over the first 0.6 s and is
-// fully transparent for the remaining 0.4 s. The dust puffs stay at full
-// opacity for the whole 1.0 s clip.
-constexpr float dyingUnitFadeTime = 0.6f;
-// The offset puff sits this many world px down and right of the main puff's
-// anchor point.
-const sf::Vector2f dustOverlayOffset{16.0f, 16.0f};
-}
-
-namespace
-{
 // Draws a single dust puff, always at full opacity, for the given visual /
 // definition and the anchor position of that puff. sampleElapsed is the
 // animation clock to sample from.
@@ -485,10 +532,14 @@ void appendEffectItems(
     const Rendering::EntityVisual* mainDust = scene.findDustVisual();
     const Rendering::EntityVisual* overlayDust =
         scene.findDustOverlayVisual();
-    const Rendering::DustEffectDefinition& mainDefinition =
-        Rendering::dustMainDefinition();
-    const Rendering::DustEffectDefinition& overlayDefinition =
-        Rendering::dustOverlayDefinition();
+    const Rendering::DustEffectDefinition* mainDefinition =
+        scene.dustDefinitions.empty()
+            ? nullptr
+            : &scene.dustDefinitions.front();
+    const Rendering::DustEffectDefinition* overlayDefinition =
+        scene.dustDefinitions.size() < 2
+            ? nullptr
+            : &scene.dustDefinitions[1];
 
     for (const Presentation::EffectParticleState& effect :
          snapshot.effects)
@@ -511,14 +562,15 @@ void appendEffectItems(
                 continue;
             }
 
-            if (effect.elapsed >= dyingUnitFadeTime)
+            if (scene.dyingUnitFadeTime <= 0.0f ||
+                effect.elapsed >= scene.dyingUnitFadeTime)
             {
                 // Fully transparent for the last 0.4 s of the timeline.
                 continue;
             }
 
             const float normalize = std::clamp(
-                effect.elapsed / dyingUnitFadeTime,
+                effect.elapsed / scene.dyingUnitFadeTime,
                 0.0f,
                 1.0f);
             const auto alpha = static_cast<std::uint8_t>(std::lround(
@@ -543,7 +595,9 @@ void appendEffectItems(
             };
 
             Rendering::EntityPartCommand part;
-            part.tilesetUid = source->tilesetUid;
+            part.tilesetUid = scene.resolveFactionTileset(
+                source->tilesetUid,
+                effect.factionColor);
             part.sourceRect = source->sourceRect;
             part.position = topLeft;
             part.scale = scale;
@@ -561,7 +615,8 @@ void appendEffectItems(
             continue;
         }
 
-        if (effect.type == Presentation::EffectType::Dust02 && mainDust)
+        if (effect.type == Presentation::EffectType::Dust02 &&
+            mainDust && mainDefinition)
         {
             appendDustPuff(
                 scene,
@@ -569,18 +624,19 @@ void appendEffectItems(
                 effect.position,
                 effect.elapsed,
                 *mainDust,
-                mainDefinition,
+                *mainDefinition,
                 plan);
             continue;
         }
 
-        if (effect.type == Presentation::EffectType::Dust01 && overlayDust)
+        if (effect.type == Presentation::EffectType::Dust01 &&
+            overlayDust && overlayDefinition)
         {
             // Both puffs start together. The overlay (8 frames) ends at 0.8 s;
             // only Dust02 (10 frames) continues to 1.0 s.
             const float overlayDuration =
-                static_cast<float>(overlayDefinition.frameCount) *
-                overlayDefinition.secondsPerFrame;
+                static_cast<float>(overlayDefinition->frameCount) *
+                overlayDefinition->secondsPerFrame;
             if (effect.elapsed >= overlayDuration)
             {
                 continue;
@@ -599,7 +655,7 @@ void appendEffectItems(
                 });
             const sf::Vector2f anchor =
                 hasMainPuff
-                    ? effect.position + dustOverlayOffset
+                    ? effect.position + scene.dustOverlayOffset
                     : effect.position;
             appendDustPuff(
                 scene,
@@ -607,7 +663,7 @@ void appendEffectItems(
                 anchor,
                 effect.elapsed,
                 *overlayDust,
-                overlayDefinition,
+                *overlayDefinition,
                 plan);
         }
     }

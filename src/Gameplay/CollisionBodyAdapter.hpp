@@ -3,6 +3,7 @@
 #include "../Physics/CollisionBody.hpp"
 #include "../World/ComponentRegistry.hpp"
 #include "../World/EntityRegistry.hpp"
+#include "../World/Registry.hpp"
 
 #include <vector>
 
@@ -28,7 +29,6 @@ void applyMovement(
 // in lockstep wherever an entity is destroyed (combat, resource depletion).
 void remove(
     EntityId id,
-    EntityRegistry& entities,
-    ComponentRegistry& components,
+    World::Registry& registry,
     CollisionWorld& collisionWorld);
 }

@@ -6,6 +6,7 @@
 #include "DefeatedSystem.hpp"
 #include "EntityStateSystem.hpp"
 #include "ExternalMotionSystem.hpp"
+#include "GarrisonSystem.hpp"
 #include "MovementSystem.hpp"
 #include "PawnJobSystem.hpp"
 #include "WorkerOrderState.hpp"
@@ -49,18 +50,14 @@ void prewarmNavigationSurfaces(
 {
     const Navigation::Grid& navigationGrid = world.navigationGrid();
     const ComponentRegistry& components = world.components();
-    for (const EntityId& id : world.entities().ids())
-    {
-        if (!components.getNavigationAgent(id))
+    components.each<NavigationAgentComponent>(
+        [&](EntityId id, const NavigationAgentComponent&)
         {
-            continue;
-        }
-
         CollisionBodyView probe =
             CollisionBodyAdapter::fromEntity(id, components);
         if (!probe.collision || !probe.collision->ellipse)
         {
-            continue;
+            return;
         }
 
         for (const TerrainCollisionGrid& terrainLevel :
@@ -77,20 +74,24 @@ void prewarmNavigationSurfaces(
             probe.activeRampId.reset();
             (void)surfaces.obtain(*level, probe, collisionWorld);
         }
-    }
+        });
 }
 }
 
 inline constexpr int defaultPathfindingNodesPerFrame = 128;
 
-void SimulationPipeline::initialize(const World::GameWorld& world)
+void SimulationPipeline::initialize(
+    const World::GameWorld& world,
+    ResourceWorkCatalog resourceWork)
 {
+    m_resourceWork = std::move(resourceWork);
     m_workerAcquisitions.clear();
     m_projectiles.reset();
     m_aiIntents.configure(world);
     m_navigation.clear();
     m_resourceRouteQualification.clear();
     m_navigationSurfaces.clear();
+    m_structuralCommands.clear();
 
     const CollisionWorld collisionWorld(
         world.terrainCollision(),
@@ -120,8 +121,9 @@ void SimulationPipeline::update(
         return;
     }
 
-    EntityRegistry& entities = world.entities();
-    ComponentRegistry& components = world.components();
+    World::Registry& registry = world.registry();
+    EntityRegistry& entities = registry.entities();
+    ComponentRegistry& components = registry.components();
     const bool dialogueWasActive = state.dialogueSession.active();
     IntentBuffer intents = dialogueWasActive
         ? dialogueControlIntents(frame.externalIntents)
@@ -186,15 +188,16 @@ void SimulationPipeline::update(
         state.events,
         transitions,
         m_workerAcquisitions,
+        m_resourceWork,
     };
     PawnWorkSystem{}.collect(workerContext);
     HarvestContext harvestContext{
-        entities,
-        components,
+        registry,
         collisionWorld,
         state.resourceAssignment,
         state.events,
         transitions,
+        m_resourceWork,
     };
     ResourceHarvestSystem{}.apply(intents, harvestContext);
     ActionSystem actions(
@@ -208,7 +211,13 @@ void SimulationPipeline::update(
     MovementSystem{collisionWorld}.apply(
         intents, entities, components, frame.dt);
     ExternalMotionSystem{collisionWorld}.update(
-        entities, components, frame.dt);
+        registry, m_structuralCommands, frame.dt);
+    // Safe structural barrier after all component queries in external motion.
+    m_structuralCommands.flush(registry);
+    // Construction-driven occupants are spawned and attached after movement,
+    // so a completed tower is visible at its authored climbed point in the
+    // snapshot produced for this frame.
+    GarrisonSystem{}.update(world, collisionWorld);
     // Existing projectiles advance after unit movement, so arrival validates
     // the target's current hurtbox. Projectiles launched by this frame's
     // action marker remain at elapsed zero until the next simulation tick.
@@ -227,6 +236,15 @@ void SimulationPipeline::update(
     // Event-driven removal: consume the confirmed defeat facts emitted during
     // combat resolution and drop the defeated entities from the world this
     // same frame (before the snapshot is rebuilt).
-    DefeatedSystem{collisionWorld, entities, components}.apply(state.events);
+    GarrisonSystem{}.handleDefeated(
+        state.events,
+        registry,
+        collisionWorld,
+        m_structuralCommands);
+    DefeatedSystem{
+        collisionWorld,
+        registry,
+        m_structuralCommands}.apply(state.events);
+    m_structuralCommands.flush(registry);
 }
 }

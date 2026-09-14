@@ -14,7 +14,9 @@ void WorkerOrderExecutor::execute(EntityId worker,
     auto& orders = *components.getOrder(worker);
     // An automatic end has already released its target. Finish the action alone.
     const bool deliveringNext = PawnWorkPolicy::shouldDeliver(
-        components.getPawn(worker)->job, *components.getWorkerInventory(worker));
+        components.getPawn(worker)->job,
+        *components.getWorkerInventory(worker),
+        context.workCatalog);
     if (state.cycle.swinging() && (orders.empty() || deliveringNext))
     {
         state.cycle.finish(context.dt);

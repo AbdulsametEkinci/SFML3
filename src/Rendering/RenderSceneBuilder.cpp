@@ -1,10 +1,11 @@
 #include "RenderSceneBuilder.hpp"
 
 #include "DustEffectCatalog.hpp"
-#include "ArrowProjectileCatalog.hpp"
 #include "EntityAnimationCatalog.hpp"
+#include "FactionVisualCatalog.hpp"
 #include "ResourceVisualCatalog.hpp"
 #include "ShorelineFoamBuilder.hpp"
+#include "../Content/GameCatalog.hpp"
 #include "../UI/EntityUiProfile.hpp"
 #include "../UI/HealthBarChild.hpp"
 #include "../UI/ToolPaletteChild.hpp"
@@ -95,32 +96,50 @@ void ensureAnimationAsset(
 }
 
 void ensureEntityAnimationAssets(
-    EntityKind kind,
+    const Rendering::EntityAnimationDefinition& definition,
     Rendering::RenderScene& scene,
     const AuthoredRenderData& authored)
 {
-    const Rendering::EntityAnimationDefinition& definition =
-        Rendering::entityAnimationDefinition(kind);
-    ensureAnimationAsset(scene, authored, definition.idleAsset);
-    ensureAnimationAsset(scene, authored, definition.moving);
-    ensureAnimationAsset(scene, authored, definition.attacking);
-    ensureAnimationAsset(scene, authored, definition.attackingSecondary);
+    ensureAnimationAsset(
+        scene, authored,
+        definition.idleAsset ? &*definition.idleAsset : nullptr);
+    ensureAnimationAsset(
+        scene, authored,
+        definition.moving ? &*definition.moving : nullptr);
+    ensureAnimationAsset(
+        scene, authored,
+        definition.attacking ? &*definition.attacking : nullptr);
+    ensureAnimationAsset(
+        scene, authored,
+        definition.attackingSecondary
+            ? &*definition.attackingSecondary
+            : nullptr);
     for (const Rendering::DirectionalAnimationAsset& directional :
          definition.directionalAttacks)
     {
-        ensureAnimationAsset(scene, authored, directional.animation);
+        ensureAnimationAsset(
+            scene, authored,
+            directional.animation ? &*directional.animation : nullptr);
     }
     for (const Rendering::PawnJobAnimationSetAsset& variant :
          definition.pawnJobVariants)
     {
-        ensureAnimationAsset(scene, authored, variant.idle);
-        ensureAnimationAsset(scene, authored, variant.moving);
-        ensureAnimationAsset(scene, authored, variant.interacting);
+        ensureAnimationAsset(
+            scene, authored,
+            variant.idle ? &*variant.idle : nullptr);
+        ensureAnimationAsset(
+            scene, authored,
+            variant.moving ? &*variant.moving : nullptr);
+        ensureAnimationAsset(
+            scene, authored,
+            variant.interacting ? &*variant.interacting : nullptr);
     }
     for (const Rendering::PawnCargoAnimationAsset& variant :
          definition.pawnCargoVariants)
     {
-        ensureAnimationAsset(scene, authored, variant.moving);
+        ensureAnimationAsset(
+            scene, authored,
+            variant.moving ? &*variant.moving : nullptr);
     }
 }
 
@@ -149,12 +168,16 @@ Rendering::EntityVisual buildEntityVisual(
     sf::Vector2f authoredPivot,
     std::size_t stableOrder,
     Rendering::RenderScene& scene,
-    const AuthoredRenderData& authored)
+    const AuthoredRenderData& authored,
+    const Content::EntityDefinition& definition)
 {
-    ensureEntityAnimationAssets(kind, scene, authored);
+    ensureEntityAnimationAssets(
+        definition.visual.animation,
+        scene,
+        authored);
     const Rendering::EntityVisualLayout layout =
         Rendering::buildEntityVisualLayout(
-            kind,
+            definition.visual.animation,
             authoredSourceRect,
             authoredDisplaySize,
             authoredPivot,
@@ -170,14 +193,14 @@ Rendering::EntityVisual buildEntityVisual(
         layout.partitionRect,
         stableOrder,
         Rendering::buildEntityAnimationVisual(
-            kind,
+            definition.visual.animation,
             tilesetUid,
             scene.tilesets),
+        definition.visual.spritePartition,
     };
 
     // Populate UI children from the entity's UI profile.
-    const UI::EntityUiProfile& profile =
-        UI::entityUiProfile(kind);
+    const UI::EntityUiProfile& profile = definition.ui;
     for (const UI::WorldProgressBarElementProfile& bar :
          profile.progressBarElements)
     {
@@ -227,13 +250,17 @@ Rendering::EntityVisual buildEntityVisual(
     return visual;
 }
 
-void appendDepletedResourceVisuals(Rendering::RenderScene& scene)
+void appendDepletedResourceVisuals(
+    Rendering::RenderScene& scene,
+    const Content::GameCatalog& catalog)
 {
     for (const Rendering::EntityVisual& prototype :
          scene.entityPrototypes)
     {
+        const auto& configured =
+            catalog.entity(prototype.kind).depletedVisual;
         const Rendering::DepletedResourceVisualDefinition* definition =
-            Rendering::depletedResourceVisualDefinition(prototype.kind);
+            configured ? &*configured : nullptr;
         if (!definition || definition->frameSize.x <= 0 ||
             definition->frameSize.y <= 0)
         {
@@ -275,11 +302,70 @@ void appendDepletedResourceVisuals(Rendering::RenderScene& scene)
         visual.partitionRect = visual.sourceRect;
         visual.stableOrder = prototype.stableOrder;
         visual.animation.idle.tilesetUid = definition->tilesetUid;
+        visual.spritePartition = prototype.spritePartition;
         scene.resourceVisuals.push_back(
             {
                 prototype.kind,
                 ResourceSourceState::Depleted,
                 std::move(visual),
+            });
+    }
+}
+
+void appendFactionTilesetVariants(
+    Rendering::RenderScene& scene,
+    const std::vector<Rendering::FactionTexturePathRule>& rules)
+{
+    const std::vector<Rendering::TilesetAsset> authoredTilesets =
+        scene.tilesets;
+    int nextUid = 0;
+    for (const Rendering::TilesetAsset& asset : scene.tilesets)
+    {
+        nextUid = std::max(nextUid, asset.uid + 1);
+    }
+
+    for (const Rendering::TilesetAsset& base : authoredTilesets)
+    {
+        const std::string genericPath =
+            std::filesystem::path(base.path).generic_string();
+        const std::optional<std::string> variantPath =
+            Rendering::factionTextureVariantPath(
+                genericPath,
+                PlayerColor::Red,
+                rules);
+        if (!variantPath ||
+            !std::filesystem::exists(
+                std::filesystem::path(*variantPath)))
+        {
+            continue;
+        }
+
+        const auto existing = std::find_if(
+            scene.tilesets.begin(),
+            scene.tilesets.end(),
+            [&variantPath](const Rendering::TilesetAsset& candidate)
+            {
+                return std::filesystem::path(candidate.path)
+                           .generic_string() == *variantPath;
+            });
+        const int variantUid = existing != scene.tilesets.end()
+                                   ? existing->uid
+                                   : nextUid++;
+        if (existing == scene.tilesets.end())
+        {
+            scene.tilesets.push_back(
+                {
+                    variantUid,
+                    base.identifier + "_Red",
+                    *variantPath,
+                    base.pixelSize,
+                });
+        }
+        scene.factionTilesetVariants.push_back(
+            {
+                base.uid,
+                PlayerColor::Red,
+                variantUid,
             });
     }
 }
@@ -356,11 +442,31 @@ namespace Rendering
 {
 bool RenderSceneBuilder::build(
     const AuthoredWorldDto& authored,
+    const Content::GameCatalog& catalog,
     RenderScene& outScene) const
 {
     outScene = {};
     const AuthoredRenderData& render = authored.render;
     const MapRuntime& map = authored.world;
+    for (int index = 0;
+         index < static_cast<int>(EntityKind::Count);
+         ++index)
+    {
+        const EntityKind kind = static_cast<EntityKind>(index);
+        const auto& reaction = catalog.entity(kind).hitReaction;
+        if (reaction)
+        {
+            outScene.hitReactionProfiles.push_back(
+                {kind, *reaction});
+        }
+        const auto& cursor =
+            catalog.entity(kind).ui.placementCursor;
+        if (cursor)
+        {
+            outScene.placementCursorProfiles.push_back(
+                {kind, cursor->skin});
+        }
+    }
     outScene.ramps.reserve(authored.ramps.size());
     for (const AuthoredRampDto& ramp : authored.ramps)
     {
@@ -453,10 +559,11 @@ bool RenderSceneBuilder::build(
                 prototype.pivot,
                 prototypeOrder++,
                 outScene,
-                render));
+                render,
+                catalog.entity(prototype.kind)));
     }
 
-    appendDepletedResourceVisuals(outScene);
+    appendDepletedResourceVisuals(outScene, catalog);
 
     std::size_t entityOrder = 0;
     for (const AuthoredEntityVisualDto& instance :
@@ -482,17 +589,39 @@ bool RenderSceneBuilder::build(
                 instance.pivot,
                 entityOrder++,
                 outScene,
-                render));
+                render,
+                catalog.entity(instance.kind)));
     }
+
+    // All entity and alternate animation textures now exist in the scene.
+    // Build faction variants once; per-frame rendering only performs a UID
+    // lookup and never rewrites paths or reloads textures.
+    appendFactionTilesetVariants(
+        outScene,
+        catalog.factionTextureRules);
 
     // Dust effects draw in front of every world entity, so their stableOrder
     // must exceed both the instance and prototype orders assigned above.
     const std::size_t dustStableOrder =
         outScene.entities.size() + outScene.entityPrototypes.size();
-    appendDustEffectVisual(outScene, dustStableOrder);
+    outScene.dustDefinitions = {
+        catalog.effects.mainDust,
+        catalog.effects.overlayDust,
+    };
+    outScene.deathEffectDuration =
+        catalog.effects.deathEffectDuration;
+    outScene.dyingUnitFadeTime =
+        catalog.effects.dyingUnitFadeTime;
+    outScene.dustOverlayOffset =
+        catalog.effects.dustOverlayOffset;
+    appendDustEffectVisual(
+        outScene,
+        catalog.effects.mainDust,
+        catalog.effects.overlayDust,
+        dustStableOrder);
 
     const Rendering::AlternateAnimationAsset& arrow =
-        Rendering::arrowProjectileAsset();
+        catalog.effects.arrow;
     ensureAnimationAsset(outScene, render, &arrow);
     if (const Rendering::AsepriteAnimationMetadata* metadata =
             Rendering::asepriteAnimationMetadata(arrow.animationId))

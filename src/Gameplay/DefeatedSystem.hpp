@@ -1,8 +1,8 @@
 #pragma once
 
 #include "GameplayEvent.hpp"
-#include "../World/ComponentRegistry.hpp"
-#include "../World/EntityRegistry.hpp"
+#include "../World/EntityCommandBuffer.hpp"
+#include "../World/Registry.hpp"
 
 class CollisionWorld;
 
@@ -18,8 +18,8 @@ class DefeatedSystem
 public:
     DefeatedSystem(
         CollisionWorld& collisionWorld,
-        EntityRegistry& entities,
-        ComponentRegistry& components);
+        World::Registry& registry,
+        World::EntityCommandBuffer& structuralCommands);
 
     // Removes every defeated entity referenced by the event buffer.
     void apply(const GameplayEventBuffer& events);
@@ -28,7 +28,7 @@ private:
     void removeDefeated(EntityId id);
 
     CollisionWorld& m_collisionWorld;
-    EntityRegistry& m_entities;
-    ComponentRegistry& m_components;
+    World::Registry& m_registry;
+    World::EntityCommandBuffer& m_structuralCommands;
 };
 }

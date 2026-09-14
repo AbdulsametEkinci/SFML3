@@ -5,6 +5,7 @@
 #include "../Entity/AttackComponent.hpp"
 #include "../Entity/BuildingComponent.hpp"
 #include "../Entity/CollisionComponent.hpp"
+#include "../Entity/FactionComponent.hpp"
 #include "../Entity/InteractionArea.hpp"
 #include "../Entity/PawnComponent.hpp"
 #include "../Entity/ResourceSourceComponent.hpp"
@@ -62,6 +63,9 @@ struct RenderEntityState
     float constructionGhostOpacity = 0.3f;
     sf::Color tint = sf::Color::White;
     VisualTransform visualTransform;
+    // Optional presentation relation: draw-order uses the host slice on the
+    // entity's render level without changing this entity's world position.
+    std::optional<EntityId> renderPivotHost;
 
     // Entity UI child context (health, selection, menu visibility). Populated
     // by the snapshot builder so the render planner can build UiChildContext.
@@ -70,6 +74,7 @@ struct RenderEntityState
     bool showPawnTools = false;
     bool showBuildingMenu = false;
     bool selected = false;
+    std::optional<PlayerColor> factionColor;
 };
 
 // A presentation-only, id-less effect (for example a dust puff on defeat or
@@ -94,6 +99,7 @@ struct EffectParticleState
     sf::Vector2f position;
     int level = 0;
     float elapsed = 0.0f;
+    std::optional<PlayerColor> factionColor;
 };
 
 // World-space input for a textureless trail ribbon. Producers decide the

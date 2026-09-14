@@ -7,6 +7,8 @@
 #include "SimulationPipeline.hpp"
 #include "SelectionState.hpp"
 #include "ResourceStockpile.hpp"
+#include "LevelFlowDefinition.hpp"
+#include "LevelFlowSystem.hpp"
 #include "../Input/InputSnapshot.hpp"
 #include "../World/GameWorld.hpp"
 
@@ -17,7 +19,10 @@ namespace Gameplay
 class GameSession
 {
 public:
-    [[nodiscard]] bool initialize(World::GameWorld world);
+    [[nodiscard]] bool initialize(
+        World::GameWorld world,
+        ResourceWorkCatalog resourceWork,
+        LevelFlowDefinition levelFlow);
 
     void update(float dt, const Input::InputSnapshot& input);
     void enqueue(Intent intent);
@@ -43,6 +48,9 @@ private:
     IntentBuffer m_pendingIntents;
     ResourceAssignmentState m_resourceAssignment;
     DialogueSessionState m_dialogueSession;
+    LevelFlowDefinition m_levelFlow;
+    LevelProgressState m_levelProgress;
+    LevelFlowSystem m_levelFlowSystem;
     bool m_loaded = false;
 };
 }

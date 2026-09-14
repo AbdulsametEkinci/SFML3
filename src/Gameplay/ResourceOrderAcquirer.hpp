@@ -1,5 +1,6 @@
 #pragma once
 #include "ResourceAssignmentState.hpp"
+#include "ResourceProfileCatalog.hpp"
 #include "../Navigation/NavigationGrid.hpp"
 #include "../Physics/CollisionWorld.hpp"
 #include "../World/ComponentRegistry.hpp"
@@ -23,6 +24,7 @@ public:
         const Navigation::Grid& navigationGrid, const CollisionWorld& collisionWorld,
         Navigation::System& navigation, Navigation::System& routeQualification,
         float dt, ResourceAssignmentState& assignment,
+        const ResourceWorkCatalog& workCatalog,
         const WorkerOrderTransitions& transitions) const;
 };
 }

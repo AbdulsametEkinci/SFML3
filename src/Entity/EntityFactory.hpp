@@ -2,18 +2,16 @@
 
 #include "EntityAssemblyProfile.hpp"
 #include "../Map/MapRuntime.hpp"
-#include "../World/ComponentRegistry.hpp"
-#include "../World/EntityId.hpp"
+#include "../World/Registry.hpp"
 
 class EntityFactory
 {
 public:
-    // Materializes all components for `id` into `registry` from the spawn and
-    // profile. Entity identity/kind is owned by EntityRegistry and set by the
-    // caller before this call; this factory does not write it.
+    // Materializes components for an already-created entity. Registry guards
+    // the lifetime boundary, while this factory owns prefab composition only.
     [[nodiscard]] static bool createEntity(
         EntityId id,
         const EntitySpawn& spawn,
         const EntityAssemblyProfile& profile,
-        ComponentRegistry& registry);
+        World::Registry& registry);
 };

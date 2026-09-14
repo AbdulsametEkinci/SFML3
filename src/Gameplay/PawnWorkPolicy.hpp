@@ -9,17 +9,20 @@ namespace Gameplay
 // Stateless decisions. Inventory does not know jobs and workers cache no cargo policy.
 struct PawnWorkPolicy
 {
-    static constexpr float retryDelay = 0.5f;
     [[nodiscard]] static bool shouldDeliver(
-        PawnJob job, const WorkerInventoryComponent& inventory)
+        PawnJob job,
+        const WorkerInventoryComponent& inventory,
+        const ResourceWorkCatalog& catalog)
     {
-        const auto* work = resourceWorkStrategy(job);
+        const auto* work = catalog.find(job);
         return work && inventory.full() && inventory.kind() == work->targetResource;
     }
     [[nodiscard]] static bool shouldDeliverPartialLoad(
-        PawnJob job, const WorkerInventoryComponent& inventory)
+        PawnJob job,
+        const WorkerInventoryComponent& inventory,
+        const ResourceWorkCatalog& catalog)
     {
-        const auto* work = resourceWorkStrategy(job);
+        const auto* work = catalog.find(job);
         return work && !inventory.empty() &&
             inventory.kind() == work->targetResource;
     }

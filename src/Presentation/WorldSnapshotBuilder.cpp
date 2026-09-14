@@ -2,6 +2,7 @@
 
 #include "../Entity/AttackComponent.hpp"
 #include "../Entity/BuildingComponent.hpp"
+#include "../Entity/GarrisonComponent.hpp"
 #include "../Entity/PawnComponent.hpp"
 #include "../Entity/ResourceSourceComponent.hpp"
 #include "../Entity/WorkerComponent.hpp"
@@ -20,30 +21,31 @@ WorldSnapshot WorldSnapshotBuilder::build(
     WorldSnapshot result;
     const EntityRegistry& registry = world.entities();
     const ComponentRegistry& components = world.components();
-    const std::vector<EntityId>& order = registry.ids();
-    result.render.entities.reserve(order.size());
-    result.debug.entities.reserve(order.size());
+    result.render.entities.reserve(registry.size());
+    result.debug.entities.reserve(registry.size());
 
-    for (const EntityId& id : order)
-    {
-        const TransformComponent* transform =
-            components.getTransform(id);
-        const LevelComponent* level = components.getLevel(id);
-        const RampTraversalComponent* ramp =
-            components.getRampTraversal(id);
-        const Animation::Playback* animation =
-            components.getAnimation(id);
-        const FacingComponent* facing = components.getFacing(id);
-        const ActionComponent* action = components.getAction(id);
-        const CollisionComponent* collision =
-            components.getCollision(id);
+    components.each<
+        TransformComponent,
+        LevelComponent,
+        RampTraversalComponent,
+        Animation::Playback,
+        FacingComponent,
+        ActionComponent,
+        CollisionComponent>(
+        [&](
+            EntityId id,
+            const TransformComponent& transform,
+            const LevelComponent& level,
+            const RampTraversalComponent& ramp,
+            const Animation::Playback& animation,
+            const FacingComponent& facing,
+            const ActionComponent& action,
+            const CollisionComponent& collision)
+        {
         const BuildingComponent* building =
             components.getBuilding(id);
-        if (!transform || !level || !ramp || !animation ||
-            !facing || !action || !collision)
-        {
-            continue;
-        }
+        const FactionComponent* faction =
+            components.getFaction(id);
 
         const std::optional<float> constructionProgress =
             building && !building->isConstructed()
@@ -71,18 +73,18 @@ WorldSnapshot WorldSnapshotBuilder::build(
             {
                 id,
                 registry.kind(id),
-                transform->position,
-                level->current,
-                ramp->activeRampId,
+                transform.position,
+                level.current,
+                ramp.activeRampId,
                 {
-                    animation->motionState(),
-                    animation->stateElapsed(),
-                    facing->horizontal(),
-                    facing->direction(),
-                    action->state(),
-                    action->elapsed(),
-                    action->facing(),
-                    action->direction(),
+                    animation.motionState(),
+                    animation.stateElapsed(),
+                    facing.horizontal(),
+                    facing.direction(),
+                    action.state(),
+                    action.elapsed(),
+                    action.facing(),
+                    action.direction(),
                     components.getPawn(id)
                         ? std::optional<PawnJob>{
                               components.getPawn(id)->job}
@@ -100,7 +102,7 @@ WorldSnapshot WorldSnapshotBuilder::build(
                     components.getWorker(id)
                         ? components.getWorker(id)->cycle.elapsed()
                         : 0.0f,
-                    action->attackVariant(),
+                    action.attackVariant(),
                 },
                 components.getResourceSource(id)
                     ? std::optional<ResourceSourceState>{
@@ -111,18 +113,26 @@ WorldSnapshot WorldSnapshotBuilder::build(
                 building ? building->previewOpacity() : 0.3f,
                 sf::Color::White,
                 Presentation::VisualTransform{},
+                components.getGarrisoned(id)
+                    ? std::optional<EntityId>{
+                          components.getGarrisoned(id)->host}
+                    : std::nullopt,
                 normalizedHealth,
                 isUnconstructedBuilding,
                 showPawnTools,
                 showBuildingMenu,
                 selected,
+                faction
+                    ? std::optional<PlayerColor>{
+                          faction->color}
+                    : std::nullopt,
             });
 
         DebugEntityState debugState;
         debugState.id = id;
-        debugState.position = transform->position;
-        debugState.horizontalFacing = facing->horizontal();
-        debugState.collision = *collision;
+        debugState.position = transform.position;
+        debugState.horizontalFacing = facing.horizontal();
+        debugState.collision = collision;
         debugState.interaction = components.getInteraction(id)
                                      ? std::optional<InteractionArea>{
                                            *components.getInteraction(id)}
@@ -136,19 +146,19 @@ WorldSnapshot WorldSnapshotBuilder::build(
                                      ? std::optional<InteractionArea>{
                                            *components.getAttackRange(id)}
                                      : std::nullopt;
-        debugState.activeRampId = ramp->activeRampId;
-        if (action->state() == ActionState::Attacking &&
+        debugState.activeRampId = ramp.activeRampId;
+        if (action.state() == ActionState::Attacking &&
             components.getAttack(id))
         {
             debugState.attack = DebugAttackState{
                 components.getAttack(id)->profile,
                 attackDirectionVector(
                     components.getAttack(id)->profile,
-                    *action),
+                    action),
             };
         }
         result.debug.entities.push_back(std::move(debugState));
-    }
+        });
 
     if (request.buildingPlacement)
     {
@@ -159,6 +169,7 @@ WorldSnapshot WorldSnapshotBuilder::build(
         preview.position = placement.position;
         preview.level = placement.level;
         preview.opacity = 0.3f;
+        preview.factionColor = placement.factionColor;
         result.render.entities.push_back(std::move(preview));
         result.buildingPlacement =
             BuildingPlacementPreviewState{

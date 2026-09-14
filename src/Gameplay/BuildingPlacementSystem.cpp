@@ -129,10 +129,15 @@ void BuildingPlacementSystem::apply(
                 state.level);
             if (canBuild(world, state))
             {
+                const FactionComponent* builderFaction =
+                    world.components().getFaction(state.builder);
                 const EntityId building = world.spawn(
                     buildingEntityKind(*state.archetype),
                     state.worldPosition,
-                    state.level);
+                    state.level,
+                    builderFaction
+                        ? std::optional<FactionComponent>{*builderFaction}
+                        : std::nullopt);
                 if (building)
                 {
                     if (BuildingComponent* component =

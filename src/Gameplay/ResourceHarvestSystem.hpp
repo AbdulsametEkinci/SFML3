@@ -4,9 +4,9 @@
 #include "GameplayIntent.hpp"
 #include "ResourceAssignmentState.hpp"
 #include "WorkerOrderState.hpp"
+#include "ResourceProfileCatalog.hpp"
 #include "../Physics/CollisionWorld.hpp"
-#include "../World/ComponentRegistry.hpp"
-#include "../World/EntityRegistry.hpp"
+#include "../World/Registry.hpp"
 
 #include <vector>
 
@@ -14,12 +14,12 @@ namespace Gameplay
 {
 struct HarvestContext
 {
-    EntityRegistry& entities;
-    ComponentRegistry& components;
+    World::Registry& registry;
     CollisionWorld& collisionWorld;
     ResourceAssignmentState& assignment;
     GameplayEventBuffer& outEvents;
     const WorkerOrderTransitions& transitions;
+    const ResourceWorkCatalog& workCatalog;
 };
 
 class ResourceHarvestSystem

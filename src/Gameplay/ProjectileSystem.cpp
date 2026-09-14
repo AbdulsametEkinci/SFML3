@@ -91,11 +91,19 @@ std::optional<ProjectileSweepHit> firstProjectileHit(
 {
     std::optional<ProjectileSweepHit> nearest;
     float nearestFraction = std::numeric_limits<float>::max();
-    for (const EntityId candidate : entities.ids())
-    {
+    components.each<HealthComponent>(
+        [&](EntityId candidate, const HealthComponent&)
+        {
         if (candidate == launch.source)
         {
-            continue;
+            return;
+        }
+        if (!Gameplay::areHostile(
+                launch.source,
+                candidate,
+                components))
+        {
+            return;
         }
 
         const std::optional<Gameplay::CombatTargetSnapshot> target =
@@ -112,7 +120,7 @@ std::optional<ProjectileSweepHit> firstProjectileHit(
                 launch.targetProfile) ||
             !target->area)
         {
-            continue;
+            return;
         }
 
         for (const RectangleCollider& cell : target->area->cells)
@@ -140,7 +148,7 @@ std::optional<ProjectileSweepHit> firstProjectileHit(
                 *fraction,
             };
         }
-    }
+        });
     return nearest;
 }
 }

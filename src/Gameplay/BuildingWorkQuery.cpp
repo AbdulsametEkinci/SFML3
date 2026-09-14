@@ -23,13 +23,24 @@ EntityId nearest(EntityId worker, const EntityRegistry& entities,
     const auto* agent = components.getNavigationAgent(worker);
     EntityId best;
     float bestDistance = std::numeric_limits<float>::max();
-    for (const auto id : entities.ids())
-    {
-        if (!eligible(id, entities, components) || (agent && agent->rejects(id))) continue;
-        const auto delta = components.getTransform(id)->position - transform->position;
+    components.each<
+        BuildingComponent,
+        TransformComponent,
+        LevelComponent,
+        InteractionArea>(
+        [&](
+            EntityId id,
+            const BuildingComponent&,
+            const TransformComponent& candidateTransform,
+            const LevelComponent&,
+            const InteractionArea&)
+        {
+        if (!eligible(id, entities, components) ||
+            (agent && agent->rejects(id))) return;
+        const auto delta = candidateTransform.position - transform->position;
         const float distance = delta.x * delta.x + delta.y * delta.y;
         if (distance < bestDistance) { best = id; bestDistance = distance; }
-    }
+        });
     return best;
 }
 }

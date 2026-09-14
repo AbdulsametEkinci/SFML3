@@ -42,6 +42,8 @@ public:
     // instead of polling the stockpile each frame.
     void subscribeDeposited(
         Presentation::GameplayEventPublisher::DepositedHandler handler);
+    void subscribeResourceGranted(
+        Presentation::GameplayEventPublisher::ResourceGrantedHandler handler);
     void subscribeDialogue(
         Presentation::GameplayEventPublisher::DialogueHandler handler);
     void subscribeDialogueCompleted(

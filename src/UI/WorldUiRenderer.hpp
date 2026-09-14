@@ -8,11 +8,14 @@
 #include "UiAssets.hpp"
 #include "EntityUiChild.hpp"
 #include "../Presentation/WorldSnapshot.hpp"
+#include "../Rendering/RenderScene.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/Graphics/Font.hpp>
 
 #include <vector>
+#include <array>
+#include <optional>
 
 namespace UI
 {
@@ -20,6 +23,8 @@ class WorldUiRenderer
 {
 public:
     [[nodiscard]] bool initialize();
+    void setPlacementCursorProfiles(
+        const std::vector<Rendering::EntityPlacementCursorProfile>& profiles);
 
     void draw(
         sf::RenderTarget& target,
@@ -34,5 +39,9 @@ private:
     UiRenderers m_renderers;
     PlacementCursorRenderer m_placementCursorRenderer;
     sf::Font m_font;
+    std::array<
+        std::optional<SkinId>,
+        static_cast<std::size_t>(EntityKind::Count)>
+        m_placementCursorSkins;
 };
 }

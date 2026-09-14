@@ -27,6 +27,13 @@ struct CombatTargetSnapshot
     HorizontalFacing facing = HorizontalFacing::Right;
 };
 
+// Missing faction data is treated as neutral/legacy and remains targetable;
+// two authored player factions are hostile only when their colors differ.
+[[nodiscard]] bool areHostile(
+    EntityId first,
+    EntityId second,
+    const ComponentRegistry& components);
+
 [[nodiscard]] bool attackDepthMatches(
     int attackerDepth,
     int targetDepth,

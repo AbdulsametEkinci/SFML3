@@ -16,22 +16,29 @@ void PawnWorkSystem::collect(WorkerOrderExecutionContext& execution) const
     std::vector<EntityId> workers;
     workers.reserve(entities.size());
 
-    for (const EntityId id : entities.ids())
-    {
-        if (!components.getPawn(id) || !components.getWorker(id) ||
-            !components.getWorkerInventory(id) || !components.getOrder(id)) continue;
+    components.each<
+        PawnComponent,
+        WorkerComponent,
+        WorkerInventoryComponent,
+        OrderComponent>(
+        [&](
+            EntityId id,
+            PawnComponent& pawn,
+            WorkerComponent& worker,
+            WorkerInventoryComponent& inventory,
+            OrderComponent& orders)
+        {
         workers.push_back(id);
-        auto& worker = *components.getWorker(id);
         if (auto* agent = components.getNavigationAgent(id)) agent->update(execution.dt);
         if (auto* validation = assignment.targetValidation(id))
             validation->probeAgent.update(execution.dt);
         worker.updateTargetRecheck(execution.dt);
-        if (worker.cycle.swinging()) continue;
+        if (worker.cycle.swinging()) return;
 
-        auto& orders = *components.getOrder(id);
-        const auto job = components.getPawn(id)->job;
+        const auto job = pawn.job;
         const bool deliver = PawnWorkPolicy::shouldDeliver(job,
-            *components.getWorkerInventory(id));
+            inventory,
+            execution.workCatalog);
         if (deliver && !orders.empty() && !orders.get<DeliverInventoryOrder>())
             execution.transitions.end(id, WorkerOrderEnd::Completed);
 
@@ -41,24 +48,29 @@ void PawnWorkSystem::collect(WorkerOrderExecutionContext& execution) const
             components.getRampTraversal(id) &&
             !components.getRampTraversal(id)->activeRampId &&
             (!agent || !agent->isRampTransitioning());
-        const bool hasJob = job == PawnJob::Builder || resourceWorkStrategy(job);
+        const bool hasJob = job == PawnJob::Builder ||
+            execution.workCatalog.find(job);
         if (assignment.isValidatingTarget(id) || mayRetarget ||
             (hasJob && orders.empty() && worker.targetRecheckRemaining <= 0.0f))
             execution.acquisitions.enqueue(id);
-    }
+        });
 
     // One discovery per frame, shared fairly by resource/build/delivery jobs.
     if (const auto next = execution.acquisitions.take())
     {
         const EntityId id = *next;
-        if (entities.contains(id) && components.getWorker(id) &&
-            components.getPawn(id) && components.getOrder(id) &&
-            components.getWorkerInventory(id) && !components.getWorker(id)->cycle.swinging())
+        if (entities.contains(id) && components.allOf<
+                PawnComponent,
+                WorkerComponent,
+                WorkerInventoryComponent,
+                OrderComponent>(id) &&
+            !components.getWorker(id)->cycle.swinging())
         {
             auto& worker = *components.getWorker(id);
             const auto job = components.getPawn(id)->job;
             const bool deliver = PawnWorkPolicy::shouldDeliver(job,
-                *components.getWorkerInventory(id));
+                *components.getWorkerInventory(id),
+                execution.workCatalog);
             if (job == PawnJob::Builder || deliver)
             {
                 if (components.getOrder(id)->empty())
@@ -73,18 +85,21 @@ void PawnWorkSystem::collect(WorkerOrderExecutionContext& execution) const
                             : AgentOrder{ConstructBuildingOrder{target}};
                         execution.transitions.replace(id, std::move(order), WorkerOrderEnd::Completed);
                     }
-                    else worker.scheduleTargetRecheck(PawnWorkPolicy::retryDelay);
+                    else worker.scheduleTargetRecheck(
+                        execution.workCatalog.retryDelay);
                 }
             }
-            else if (resourceWorkStrategy(job))
+            else if (execution.workCatalog.find(job))
             {
                 const auto result = ResourceOrderAcquirer{}.acquire(id,
                     entities, components, execution.navigationGrid, execution.collisionWorld,
                     execution.navigation, execution.routeQualification, execution.dt,
-                    assignment, execution.transitions);
+                    assignment, execution.workCatalog,
+                    execution.transitions);
                 if (result == ResourceOrderAcquisitionResult::NoWorkAvailable &&
                     PawnWorkPolicy::shouldDeliverPartialLoad(
-                        job, *components.getWorkerInventory(id)))
+                        job, *components.getWorkerInventory(id),
+                        execution.workCatalog))
                 {
                     const EntityId castle = BuildingWorkQueries::nearestCastle(
                         id, entities, components);
@@ -96,7 +111,8 @@ void PawnWorkSystem::collect(WorkerOrderExecutionContext& execution) const
                     }
                     else
                     {
-                        worker.scheduleTargetRecheck(PawnWorkPolicy::retryDelay);
+                        worker.scheduleTargetRecheck(
+                            execution.workCatalog.retryDelay);
                     }
                 }
                 else if (result == ResourceOrderAcquisitionResult::PendingSearch &&

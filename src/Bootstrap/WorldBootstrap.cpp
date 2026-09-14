@@ -1,19 +1,24 @@
 #include "WorldBootstrap.hpp"
 
-#include "EntityAssemblyCatalog.hpp"
 #include "TerrainCollisionBuilder.hpp"
+#include "../Content/GameCatalog.hpp"
+#include "../Content/LevelCatalog.hpp"
 #include "../Rendering/RenderSceneBuilder.hpp"
 
 #include <cstdint>
+#include <iostream>
 #include <utility>
 
 namespace Bootstrap
 {
 bool WorldBootstrap::build(
     AuthoredWorldDto authored,
+    const Content::GameCatalog& catalog,
+    const Content::AuthoredLevelFlowDefinition& levelFlow,
     WorldBootstrapResult& outResult) const
 {
     outResult = {};
+    outResult.resourceWork = catalog.resourceWork;
     std::uint32_t nextEntityId = 1;
     for (AuthoredEntityDto& entity : authored.entities)
     {
@@ -39,8 +44,20 @@ bool WorldBootstrap::build(
             });
     }
 
+    std::string levelFlowError;
+    if (!Content::resolveLevelFlow(
+            levelFlow,
+            authored,
+            outResult.levelFlow,
+            levelFlowError))
+    {
+        std::cerr << levelFlowError << "\n";
+        return false;
+    }
+
     if (!Rendering::RenderSceneBuilder{}.build(
             authored,
+            catalog,
             outResult.renderScene))
     {
         return false;
@@ -49,7 +66,7 @@ bool WorldBootstrap::build(
     TerrainCollisionMap terrainCollision =
         TerrainCollisionBuilder{}.build(authored.world);
     std::vector<EntityAssemblyProfile> entityProfiles =
-        EntityAssemblyCatalog{}.build();
+        catalog.assemblyProfiles();
     return outResult.world.initialize(
         std::move(authored.world),
         std::move(terrainCollision),

@@ -29,15 +29,21 @@ std::vector<CollisionBodyView> fromRegistry(
     const ComponentRegistry& components)
 {
     std::vector<CollisionBodyView> bodies;
-    const std::vector<EntityId>& order = entities.ids();
-    bodies.reserve(order.size());
-    for (const EntityId& id : order)
-    {
-        if (components.getCollision(id))
+    bodies.reserve(entities.size());
+    components.each<
+        TransformComponent,
+        LevelComponent,
+        CollisionComponent,
+        RampTraversalComponent>(
+        [&](
+            EntityId id,
+            const TransformComponent&,
+            const LevelComponent&,
+            const CollisionComponent&,
+            const RampTraversalComponent&)
         {
             bodies.push_back(fromEntity(id, components));
-        }
-    }
+        });
     return bodies;
 }
 
@@ -62,12 +68,10 @@ void applyMovement(
 
 void remove(
     EntityId id,
-    EntityRegistry& entities,
-    ComponentRegistry& components,
+    World::Registry& registry,
     CollisionWorld& collisionWorld)
 {
     collisionWorld.removeBody(id);
-    components.remove(id);
-    (void)entities.remove(id);
+    (void)registry.destroy(id);
 }
 }

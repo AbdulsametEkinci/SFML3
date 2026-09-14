@@ -60,6 +60,21 @@ UI::SkinId resourceSkin(ResourceKind kind)
 
 namespace UI
 {
+void WorldUiRenderer::setPlacementCursorProfiles(
+    const std::vector<Rendering::EntityPlacementCursorProfile>& profiles)
+{
+    m_placementCursorSkins.fill(std::nullopt);
+    for (const Rendering::EntityPlacementCursorProfile& profile : profiles)
+    {
+        const std::size_t index =
+            static_cast<std::size_t>(profile.kind);
+        if (index < m_placementCursorSkins.size())
+        {
+            m_placementCursorSkins[index] = profile.skin;
+        }
+    }
+}
+
 bool WorldUiRenderer::initialize()
 {
     if (!m_assets.loadThreeSlice(SkinId::BigBarBase) ||
@@ -138,14 +153,15 @@ void WorldUiRenderer::draw(
 
     drawPlacementGrid(target, placement->gridSize);
 
-    const EntityUiProfile& previewProfile =
-        entityUiProfile(placement->kind);
-    if (!previewProfile.placementCursor)
+    const std::size_t kindIndex =
+        static_cast<std::size_t>(placement->kind);
+    if (kindIndex >= m_placementCursorSkins.size() ||
+        !m_placementCursorSkins[kindIndex])
     {
         return;
     }
     const PlacementCursorAssetView cursor =
-        m_assets.placementCursor(previewProfile.placementCursor->skin);
+        m_assets.placementCursor(*m_placementCursorSkins[kindIndex]);
     if (!cursor)
     {
         return;

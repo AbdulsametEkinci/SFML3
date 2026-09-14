@@ -17,6 +17,8 @@ class GameplayEventPublisher
 public:
     using DepositedHandler =
         Events::Signal<Gameplay::ResourceDepositedEvent>::Handler;
+    using ResourceGrantedHandler =
+        Events::Signal<Gameplay::ResourceGrantedEvent>::Handler;
     using DialogueHandler =
         Events::Signal<Gameplay::DialoguePresentedEvent>::Handler;
     using DialogueOpenedHandler =
@@ -46,6 +48,10 @@ public:
     void subscribeDeposited(Events::Signal<Gameplay::ResourceDepositedEvent>::Handler h)
     {
         m_deposited.subscribe(std::move(h));
+    }
+    void subscribeResourceGranted(ResourceGrantedHandler h)
+    {
+        m_resourceGranted.subscribe(std::move(h));
     }
     void subscribeDialogue(DialogueHandler h)
     {
@@ -120,6 +126,7 @@ private:
     void route(const Gameplay::AttackResolvedEvent& event) const { m_resolved.publish(event); }
     void route(const Gameplay::EntityDefeatedEvent& event) const { m_defeated.publish(event); }
     void route(const Gameplay::ResourceDepositedEvent& event) const { m_deposited.publish(event); }
+    void route(const Gameplay::ResourceGrantedEvent& event) const { m_resourceGranted.publish(event); }
     void route(const Gameplay::DialogueOpenedEvent& event) const { m_dialogueOpened.publish(event); }
     void route(const Gameplay::DialoguePresentedEvent& event) const { m_dialogue.publish(event); }
     void route(const Gameplay::DialogueCompletedEvent& event) const { m_dialogueCompleted.publish(event); }
@@ -137,6 +144,7 @@ private:
     Events::Signal<Gameplay::AttackResolvedEvent> m_resolved;
     Events::Signal<Gameplay::EntityDefeatedEvent> m_defeated;
     Events::Signal<Gameplay::ResourceDepositedEvent> m_deposited;
+    Events::Signal<Gameplay::ResourceGrantedEvent> m_resourceGranted;
     Events::Signal<Gameplay::DialogueOpenedEvent> m_dialogueOpened;
     Events::Signal<Gameplay::DialoguePresentedEvent> m_dialogue;
     Events::Signal<Gameplay::DialogueCompletedEvent> m_dialogueCompleted;

@@ -1,11 +1,13 @@
 ﻿#include "GameplayValidation.hpp"
 
+#include "../Content/GameCatalogLoader.hpp"
 #include "../Gameplay/ResourceAssignmentState.hpp"
 #include "../Gameplay/ResourceProfileCatalog.hpp"
 #include "../Gameplay/PawnJobSystem.hpp"
 #include "../Gameplay/WorkerOrderState.hpp"
 #include "../Gameplay/PawnWorkPolicy.hpp"
 #include "../Gameplay/GameplayIntent.hpp"
+#include "../Gameplay/LevelFlowSystem.hpp"
 #include "../Entity/WorkerInventoryComponent.hpp"
 #include "../Entity/ResourceKind.hpp"
 #include "../Navigation/NavigationSystem.hpp"
@@ -245,12 +247,13 @@ bool validateResourceAssignmentState()
                "releaseWorker retained a resource reservation");
 }
 
-bool validateResourceWorkCadence()
+bool validateResourceWorkCadence(
+    const Gameplay::ResourceWorkCatalog& resourceWork)
 {
     const Gameplay::ResourceWorkStrategy* lumberjack =
-        Gameplay::resourceWorkStrategy(PawnJob::Lumberjack);
+        resourceWork.find(PawnJob::Lumberjack);
     const Gameplay::ResourceWorkStrategy* butcher =
-        Gameplay::resourceWorkStrategy(PawnJob::Butcher);
+        resourceWork.find(PawnJob::Butcher);
     if (!require(
             lumberjack && butcher,
             "resource work strategies are missing"))
@@ -346,7 +349,8 @@ bool validateWorkerInventory()
         "worker inventory did not clear after delivery");
 }
 
-bool validateFullInventoryJobInterruption()
+bool validateFullInventoryJobInterruption(
+    const Gameplay::ResourceWorkCatalog& resourceWork)
 {
     EntityRegistry entities;
     ComponentRegistry components;
@@ -384,7 +388,8 @@ bool validateFullInventoryJobInterruption()
         components.getOrder(worker)->empty() &&
         !Gameplay::PawnWorkPolicy::shouldDeliver(
             components.getPawn(worker)->job,
-            *components.getWorkerInventory(worker)) &&
+            *components.getWorkerInventory(worker),
+            resourceWork) &&
         components.getWorkerInventory(worker)->kind() ==
             ResourceKind::Wood &&
         components.getWorkerInventory(worker)->amount() == 30;
@@ -407,7 +412,8 @@ bool validateFullInventoryJobInterruption()
                components.getOrder(worker)->empty() &&
                    Gameplay::PawnWorkPolicy::shouldDeliver(
                        components.getPawn(worker)->job,
-                       *components.getWorkerInventory(worker)),
+                       *components.getWorkerInventory(worker),
+                       resourceWork),
                "matching cargo job did not restore delivery eligibility") &&
            require(
                components.getWorkerInventory(worker)->kind() ==
@@ -416,7 +422,8 @@ bool validateFullInventoryJobInterruption()
                "job interruptions mutated cargo before collection");
 }
 
-bool validateRenderSceneWithoutAuthoredInstances()
+bool validateRenderSceneWithoutAuthoredInstances(
+    const Content::GameCatalog& catalog)
 {
     AuthoredWorldDto authored;
     authored.render.pixelWidth = 8;
@@ -435,7 +442,10 @@ bool validateRenderSceneWithoutAuthoredInstances()
 
     Rendering::RenderScene scene;
     return require(
-               Rendering::RenderSceneBuilder{}.build(authored, scene),
+               Rendering::RenderSceneBuilder{}.build(
+                   authored,
+                   catalog,
+                   scene),
                "typed render scene rejected a map without authored entities") &&
            require(
                scene.entities.empty(),
@@ -444,31 +454,110 @@ bool validateRenderSceneWithoutAuthoredInstances()
                scene.tiles.size() == 1,
                "zero-instance render fixture lost its static tile");
 }
+
+bool validateLevelFlowEffects()
+{
+    constexpr EntityId actor{1};
+    constexpr EntityId speaker{2};
+    Gameplay::LevelFlowDefinition definition;
+    definition.levelId = "fixture";
+    definition.dialogueCompleted.push_back({
+        "intro_complete",
+        speaker,
+        true,
+        {
+            {Gameplay::LevelEffectKind::GrantResource,
+             ResourceKind::Gold, 25, {}},
+            {Gameplay::LevelEffectKind::SetFlag,
+             ResourceKind::Wood, 0, "intro_complete"},
+            {Gameplay::LevelEffectKind::UnlockRegion,
+             ResourceKind::Wood, 0, "north_gate"},
+        },
+    });
+
+    Gameplay::LevelProgressState progress;
+    Gameplay::ResourceStockpile stockpile;
+    Gameplay::GameplayEventBuffer events{
+        Gameplay::DialogueCompletedEvent{actor, speaker},
+    };
+    Gameplay::LevelFlowSystem{}.apply(
+        definition,
+        progress,
+        stockpile,
+        events);
+
+    const auto* granted = events.size() == 2
+                              ? std::get_if<Gameplay::ResourceGrantedEvent>(
+                                    &events[1])
+                              : nullptr;
+    if (!require(
+            stockpile.amount(ResourceKind::Gold) == 25,
+            "dialogue completion did not grant configured resources") ||
+        !require(
+            progress.hasFlag("intro_complete") &&
+                progress.unlockedRegions.count("north_gate") == 1,
+            "dialogue completion did not apply level progress effects") ||
+        !require(
+            granted && granted->amount == 25 &&
+                granted->sourceRuleId == "intro_complete",
+            "resource grant did not emit a typed presentation fact"))
+    {
+        return false;
+    }
+
+    events = {Gameplay::DialogueCompletedEvent{actor, speaker}};
+    Gameplay::LevelFlowSystem{}.apply(
+        definition,
+        progress,
+        stockpile,
+        events);
+    return require(
+               stockpile.amount(ResourceKind::Gold) == 25,
+               "a once-only level rule granted its reward twice") &&
+           require(
+               events.size() == 1,
+               "a once-only level rule emitted duplicate reward feedback");
+}
 }
 
 namespace Validation
 {
 bool validateGameplayCore()
 {
+    Content::GameCatalog catalog;
+    std::string catalogError;
+    if (!Content::GameCatalogLoader{}.load(
+            ".",
+            catalog,
+            catalogError))
+    {
+        std::cerr << "[validate-gameplay] FAILED: "
+                  << catalogError << '\n';
+        return false;
+    }
+
     const bool budgetedPath = validateBudgetedPathSearch();
     const bool boundedFailure = validateBoundedUnreachableSearch();
     const bool resourceAssignments = validateResourceAssignmentState();
-    const bool resourceCadence = validateResourceWorkCadence();
+    const bool resourceCadence =
+        validateResourceWorkCadence(catalog.resourceWork);
     const bool workerInventory = validateWorkerInventory();
     const bool fullInventoryJobInterruption =
-        validateFullInventoryJobInterruption();
+        validateFullInventoryJobInterruption(catalog.resourceWork);
     const bool emptyAuthoredScene =
-        validateRenderSceneWithoutAuthoredInstances();
+        validateRenderSceneWithoutAuthoredInstances(catalog);
+    const bool levelFlow = validateLevelFlowEffects();
     if (!budgetedPath || !boundedFailure || !resourceAssignments ||
         !resourceCadence || !workerInventory ||
-        !fullInventoryJobInterruption || !emptyAuthoredScene)
+        !fullInventoryJobInterruption || !emptyAuthoredScene ||
+        !levelFlow)
     {
         return false;
     }
 
     std::cout <<
-        "[validate-gameplay] A*, resource work, and typed render boundary "
-        "checks passed.\n";
+        "[validate-gameplay] A*, resource work, typed render boundary, and "
+        "level-flow checks passed.\n";
     return true;
 }
 } // namespace Validation

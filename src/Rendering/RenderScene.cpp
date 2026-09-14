@@ -63,6 +63,27 @@ const EntityVisual* RenderScene::resolveEntityVisual(
     return prototype != entityPrototypes.end() ? &*prototype : nullptr;
 }
 
+int RenderScene::resolveFactionTileset(
+    int baseTilesetUid,
+    std::optional<PlayerColor> color) const
+{
+    if (!color || *color == PlayerColor::Blue)
+    {
+        return baseTilesetUid;
+    }
+    const auto found = std::find_if(
+        factionTilesetVariants.begin(),
+        factionTilesetVariants.end(),
+        [baseTilesetUid, color](const FactionTilesetVariant& candidate)
+        {
+            return candidate.baseTilesetUid == baseTilesetUid &&
+                   candidate.color == *color;
+        });
+    return found != factionTilesetVariants.end()
+               ? found->variantTilesetUid
+               : baseTilesetUid;
+}
+
 const RenderRampGeometry* RenderScene::findRamp(RampId rampId) const
 {
     const auto found = std::find_if(

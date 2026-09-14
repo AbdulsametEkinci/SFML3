@@ -12,8 +12,8 @@ ExternalMotionSystem::ExternalMotionSystem(
 }
 
 void ExternalMotionSystem::update(
-    EntityRegistry& entities,
-    ComponentRegistry& components,
+    World::Registry& registry,
+    World::EntityCommandBuffer& structuralCommands,
     float dt) const
 {
     if (dt <= 0.0f)
@@ -21,15 +21,17 @@ void ExternalMotionSystem::update(
         return;
     }
 
-    for (const EntityId& id : entities.ids())
-    {
-        KnockbackComponent* knockback = components.getKnockback(id);
-        if (!knockback || !knockback->active())
+    ComponentRegistry& components = registry.components();
+    components.each<KnockbackComponent>(
+        [&](EntityId id, KnockbackComponent& knockback)
         {
-            continue;
+        if (!knockback.active())
+        {
+            structuralCommands.erase<KnockbackComponent>(id);
+            return;
         }
 
-        const sf::Vector2f displacement = knockback->nextDisplacement(dt);
+        const sf::Vector2f displacement = knockback.nextDisplacement(dt);
         if (displacement.x != 0.0f || displacement.y != 0.0f)
         {
             const MovementResolution resolution =
@@ -41,11 +43,11 @@ void ExternalMotionSystem::update(
             m_collisionWorld.updateBody(
                 CollisionBodyAdapter::fromEntity(id, components));
         }
-        knockback->advance(dt);
-        if (!knockback->active())
+        knockback.advance(dt);
+        if (!knockback.active())
         {
-            components.eraseKnockback(id);
+            structuralCommands.erase<KnockbackComponent>(id);
         }
-    }
+        });
 }
 }

@@ -1,13 +1,18 @@
 #pragma once
 
 #include "../Entity/EntityKind.hpp"
+#include "../Entity/FactionComponent.hpp"
 #include "../Entity/FacingComponent.hpp"
 #include "../Entity/PawnComponent.hpp"
 #include "../Entity/ResourceSourceComponent.hpp"
+#include "../Presentation/HitReactionCatalog.hpp"
 #include "../UI/EntityUiChild.hpp"
+#include "../UI/UiSkinRegistry.hpp"
 #include "../UI/WorldUiControl.hpp"
 #include "../World/EntityId.hpp"
 #include "../World/WorldGeometry.hpp"
+#include "SpritePartitionProfile.hpp"
+#include "RenderEffectProfile.hpp"
 
 #include <SFML/Graphics/Font.hpp>
 #include <SFML/Graphics/Rect.hpp>
@@ -98,6 +103,7 @@ struct EntityVisual
     sf::IntRect partitionRect;
     std::size_t stableOrder = 0;
     EntityAnimationVisual animation;
+    SpritePartitionProfile spritePartition;
     // UI children anchored to this entity (health bar, tool palette, etc.).
     // Drawn immediately after the entity sprite in the same depth layer.
     std::vector<std::unique_ptr<UI::EntityUiChild>> uiChildren;
@@ -120,6 +126,26 @@ struct ProjectileVisual
     sf::IntRect sourceRect;
     sf::Vector2f displaySize;
     std::size_t stableOrder = 0;
+};
+
+struct FactionTilesetVariant
+{
+    int baseTilesetUid = -1;
+    PlayerColor color = PlayerColor::Blue;
+    int variantTilesetUid = -1;
+};
+
+struct EntityHitReactionProfile
+{
+    EntityKind kind = EntityKind::Unknown;
+    Presentation::HitReactionStyle style =
+        Presentation::HitReactionStyle::None;
+};
+
+struct EntityPlacementCursorProfile
+{
+    EntityKind kind = EntityKind::Unknown;
+    UI::SkinId skin = UI::SkinId::Cursor04;
 };
 
 // Presentation-only ramp data. Collision and traversal consume
@@ -152,10 +178,17 @@ struct RenderScene
     std::vector<EntityVisual> entityPrototypes;
     std::vector<EntityVisual> entities;
     std::vector<ResourceEntityVisual> resourceVisuals;
+    std::vector<FactionTilesetVariant> factionTilesetVariants;
+    std::vector<EntityHitReactionProfile> hitReactionProfiles;
+    std::vector<EntityPlacementCursorProfile> placementCursorProfiles;
     // Presentation-only runtime effect prefabs (for example the dust on unit
     // defeat). They have no gameplay entity and are drawn from
     // Presentation::RenderSnapshot::effects.
     std::vector<EntityVisual> dustEffects;
+    std::vector<DustEffectDefinition> dustDefinitions;
+    float deathEffectDuration = 1.0f;
+    float dyingUnitFadeTime = 0.6f;
+    sf::Vector2f dustOverlayOffset{16.0f, 16.0f};
     std::optional<ProjectileVisual> arrowProjectile;
     std::vector<RenderRampGeometry> ramps;
 
@@ -174,6 +207,9 @@ struct RenderScene
         EntityKind fallbackKind,
         std::optional<ResourceSourceState> resourceState =
             std::nullopt) const;
+    [[nodiscard]] int resolveFactionTileset(
+        int baseTilesetUid,
+        std::optional<PlayerColor> color) const;
     [[nodiscard]] const RenderRampGeometry* findRamp(
         RampId rampId) const;
 };
