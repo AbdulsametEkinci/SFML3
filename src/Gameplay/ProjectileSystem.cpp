@@ -262,7 +262,6 @@ void ProjectileSystem::update(
                 projectile.launch.source,
                 hit->target,
                 hit->position,
-                impactDirection,
                 projectile.launch.effect,
                 outEvents);
             outEvents.emplace_back(

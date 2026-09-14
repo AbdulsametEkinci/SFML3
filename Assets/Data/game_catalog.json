@@ -4,12 +4,18 @@
     "warrior_run": { "uid": 110002, "identifier": "Warrior_Run", "animation": "WarriorRun" },
     "warrior_attack_1": { "uid": 110003, "identifier": "Warrior_Attack1", "animation": "WarriorAttack1" },
     "warrior_attack_2": { "uid": 110020, "identifier": "Warrior_Attack2", "animation": "WarriorAttack2" },
+    "warrior_guard": { "uid": 110030, "identifier": "Warrior_Guard", "texturePath": "Assets/Units/Blue_Units/Warrior/Warrior_Guard.png", "frameSize": [192, 192], "frameCount": 6, "secondsPerFrame": 0.1 },
     "lancer_run": { "uid": 110004, "identifier": "Lancer_Run", "animation": "LancerRun" },
     "lancer_down_attack": { "uid": 110005, "identifier": "Lancer_Down_Attack", "animation": "LancerDownAttack" },
     "lancer_down_right_attack": { "uid": 110006, "identifier": "Lancer_DownRight_Attack", "animation": "LancerDownRightAttack" },
     "lancer_right_attack": { "uid": 110007, "identifier": "Lancer_Right_Attack", "animation": "LancerRightAttack" },
     "lancer_up_right_attack": { "uid": 110008, "identifier": "Lancer_UpRight_Attack", "animation": "LancerUpRightAttack" },
     "lancer_up_attack": { "uid": 110009, "identifier": "Lancer_Up_Attack", "animation": "LancerUpAttack" },
+    "lancer_down_defence": { "uid": 110031, "identifier": "Lancer_Down_Defence", "texturePath": "Assets/Units/Blue_Units/Lancer/Lancer_Down_Defence.png", "frameSize": [320, 320], "frameCount": 6, "secondsPerFrame": 0.1 },
+    "lancer_down_right_defence": { "uid": 110032, "identifier": "Lancer_DownRight_Defence", "texturePath": "Assets/Units/Blue_Units/Lancer/Lancer_DownRight_Defence.png", "frameSize": [320, 320], "frameCount": 6, "secondsPerFrame": 0.1 },
+    "lancer_right_defence": { "uid": 110033, "identifier": "Lancer_Right_Defence", "texturePath": "Assets/Units/Blue_Units/Lancer/Lancer_Right_Defence.png", "frameSize": [320, 320], "frameCount": 6, "secondsPerFrame": 0.1 },
+    "lancer_up_right_defence": { "uid": 110034, "identifier": "Lancer_UpRight_Defence", "texturePath": "Assets/Units/Blue_Units/Lancer/Lancer_UpRight_Defence.png", "frameSize": [320, 320], "frameCount": 6, "secondsPerFrame": 0.1 },
+    "lancer_up_defence": { "uid": 110035, "identifier": "Lancer_Up_Defence", "texturePath": "Assets/Units/Blue_Units/Lancer/Lancer_Up_Defence.png", "frameSize": [320, 320], "frameCount": 6, "secondsPerFrame": 0.1 },
     "pawn_idle_axe": { "uid": 110010, "identifier": "Pawn_Idle_Axe", "animation": "PawnIdleAxe" },
     "pawn_idle_knife": { "uid": 110011, "identifier": "Pawn_Idle_Knife", "animation": "PawnIdleKnife" },
     "pawn_idle_hammer": { "uid": 110012, "identifier": "Pawn_Idle_Hammer", "animation": "PawnIdleHammer" },
@@ -94,11 +100,27 @@
         "orientations": { "interaction": "MirrorHorizontal", "attackRange": "MirrorHorizontal", "damageArea": "MirrorHorizontal" },
         "attack": {
           "duration": 0.4,
+          "minimumInterval": 0.55,
           "impactFraction": 0.5,
           "variantCount": 2,
           "area": { "shape": "DirectionalSector", "center": [0.0, -32.0], "radii": [64.0, 64.0], "orientation": "HorizontalTwoWay", "sweepDegrees": 180.0 },
           "target": {},
-          "effect": { "kind": "None", "duration": 0.0, "damage": 25.0 }
+          "effect": { "kind": "None", "duration": 0.0, "damage": 10.0 }
+        },
+        "damageReceiver": {
+          "byAttacker": [
+            { "attackerKind": "Hero", "damage": 10.0 },
+            { "attackerKind": "Warrior", "damage": 10.0 },
+            { "attackerKind": "Lancer", "damage": 10.0 },
+            { "attackerKind": "Archer", "damage": 10.0 }
+          ]
+        },
+        "defence": {
+          "guardArcDegrees": 180.0,
+          "orientation": "HorizontalTwoWay",
+          "damageReduction": 3.0,
+          "direct": { "blocks": false, "knockbackMultiplier": 1.0 },
+          "projectile": { "blocks": false, "knockbackMultiplier": 1.0 }
         }
       },
       "visual": {
@@ -106,6 +128,7 @@
         "moving": "warrior_run",
         "attacking": "warrior_attack_1",
         "attackingSecondary": "warrior_attack_2",
+        "defending": "warrior_guard",
         "partition": [
           { "edge": "Remaining", "levelDelta": 0, "sortAnchor": "EntityPivot", "stableOrderOffset": 0 }
         ]
@@ -126,12 +149,28 @@
         "interactRange": { "size": [128.0, 128.0], "offset": [0.0, -32.0] },
         "orientations": { "interaction": "MirrorHorizontal", "attackRange": "MirrorHorizontal", "damageArea": "MirrorHorizontal" },
         "attack": {
-          "duration": 0.45,
+          "duration": 0.4,
+          "minimumInterval": 0.75,
           "impactFraction": 0.5,
           "variantCount": 2,
           "area": { "shape": "DirectionalSector", "center": [0.0, -16.0], "radii": [72.0, 72.0], "orientation": "HorizontalTwoWay", "sweepDegrees": 180.0 },
-          "target": { "entityKind": "Hero" },
-          "effect": { "kind": "None", "duration": 0.0, "damage": 18.0 }
+          "target": {},
+          "effect": { "kind": "None", "duration": 0.0, "damage": 10.0 }
+        },
+        "damageReceiver": {
+          "byAttacker": [
+            { "attackerKind": "Hero", "damage": 10.0 },
+            { "attackerKind": "Warrior", "damage": 8.0 },
+            { "attackerKind": "Lancer", "damage": 12.0 },
+            { "attackerKind": "Archer", "damage": 6.0 }
+          ]
+        },
+        "defence": {
+          "guardArcDegrees": 180.0,
+          "orientation": "HorizontalTwoWay",
+          "damageReduction": 3.0,
+          "direct": { "blocks": false, "knockbackMultiplier": 1.0 },
+          "projectile": { "blocks": false, "knockbackMultiplier": 1.0 }
         }
       },
       "visual": {
@@ -139,6 +178,7 @@
         "moving": "warrior_run",
         "attacking": "warrior_attack_1",
         "attackingSecondary": "warrior_attack_2",
+        "defending": "warrior_guard",
         "partition": [
           { "edge": "Remaining", "levelDelta": 0, "sortAnchor": "EntityPivot", "stableOrderOffset": 0 }
         ]
@@ -155,11 +195,32 @@
         "orientations": { "interaction": "MirrorHorizontal", "attackRange": "MirrorHorizontal", "damageArea": "MirrorHorizontal" },
         "attack": {
           "duration": 0.3,
+          "minimumInterval": 0.9,
           "impactFraction": 0.5,
           "variantCount": 1,
           "area": { "shape": "DirectionalSector", "center": [0.0, -16.0], "radii": [128.0, 128.0], "orientation": "EightWay", "sweepDegrees": 30.0 },
-          "target": { "entityKind": "Hero" },
-          "effect": { "kind": "Knockback", "duration": 0.24, "damage": 20.0 }
+          "target": {},
+          "effect": { "kind": "Knockback", "duration": 0.24, "damage": 10.0 }
+        },
+        "damageReceiver": {
+          "byAttacker": [
+            { "attackerKind": "Hero", "damage": 10.0 },
+            { "attackerKind": "Warrior", "damage": 6.0 },
+            { "attackerKind": "Lancer", "damage": 8.0 },
+            { "attackerKind": "Archer", "damage": 12.0 }
+          ]
+        },
+        "defence": {
+          "guardArcDegrees": 180.0,
+          "orientation": "EightWay",
+          "damageReduction": 3.0,
+          "direct": { "blocks": true, "knockbackMultiplier": 0.0 },
+          "projectile": { "blocks": false, "knockbackMultiplier": 1.0 },
+          "matchups": [
+            { "attackerKind": "Lancer", "direct": { "blocks": false, "knockbackMultiplier": 1.0 } },
+            { "attackerKind": "Archer", "projectile": { "blocks": false, "knockbackMultiplier": 1.0 } }
+          ],
+          "collision": { "size": [96.0, 64.0], "offset": [0.0, -16.0], "forwardOffset": 48.0 }
         }
       },
       "visual": {
@@ -174,6 +235,16 @@
           { "direction": "UpLeft", "asset": "lancer_up_right_attack", "flipHorizontally": true },
           { "direction": "Up", "asset": "lancer_up_attack" },
           { "direction": "UpRight", "asset": "lancer_up_right_attack" }
+        ],
+        "directionalDefences": [
+          { "direction": "Right", "asset": "lancer_right_defence" },
+          { "direction": "DownRight", "asset": "lancer_down_right_defence" },
+          { "direction": "Down", "asset": "lancer_down_defence" },
+          { "direction": "DownLeft", "asset": "lancer_down_right_defence", "flipHorizontally": true },
+          { "direction": "Left", "asset": "lancer_right_defence", "flipHorizontally": true },
+          { "direction": "UpLeft", "asset": "lancer_up_right_defence", "flipHorizontally": true },
+          { "direction": "Up", "asset": "lancer_up_defence" },
+          { "direction": "UpRight", "asset": "lancer_up_right_defence" }
         ],
         "partition": [
           { "edge": "Bottom", "height": 96, "levelDelta": 0, "sortAnchor": "EntityPivot", "stableOrderOffset": 0 },
@@ -192,13 +263,22 @@
         "orientations": { "interaction": "MirrorHorizontal", "attackRange": "MirrorHorizontal", "damageArea": "MirrorHorizontal" },
         "attack": {
           "duration": 0.8,
+          "minimumInterval": 1.25,
           "impactFraction": 0.6,
           "variantCount": 1,
           "emitsSwingCue": true,
           "area": { "shape": "Ellipse", "center": [0.0, -32.0], "radii": [512.0, 512.0], "orientation": "Fixed", "sweepDegrees": 360.0 },
-          "target": { "entityKind": "Lancer", "maximumDepthDelta": 1 },
-          "effect": { "kind": "None", "duration": 0.0, "damage": 25.0 },
+          "target": { "maximumDepthDelta": 1 },
+          "effect": { "kind": "None", "duration": 0.0, "damage": 10.0 },
           "projectile": { "kind": "Arrow", "speed": 800.0, "minimumFlightDuration": 0.28, "maximumFlightDuration": 0.8, "rightLaunchOffset": [6.0, -32.0], "leftLaunchOffset": [-18.0, -46.0], "collisionRadius": 2.0, "arcHeightScale": 0.3, "minimumArcHeight": 40.0, "maximumArcHeight": 96.0 }
+        },
+        "damageReceiver": {
+          "byAttacker": [
+            { "attackerKind": "Hero", "damage": 10.0 },
+            { "attackerKind": "Warrior", "damage": 12.0 },
+            { "attackerKind": "Lancer", "damage": 6.0 },
+            { "attackerKind": "Archer", "damage": 8.0 }
+          ]
         }
       },
       "visual": {

@@ -7,6 +7,8 @@
 #include "EntityStateSystem.hpp"
 #include "ExternalMotionSystem.hpp"
 #include "GarrisonSystem.hpp"
+#include "DefenceSystem.hpp"
+#include "DefenceCollisionSystem.hpp"
 #include "MovementSystem.hpp"
 #include "PawnJobSystem.hpp"
 #include "WorkerOrderState.hpp"
@@ -207,6 +209,11 @@ void SimulationPipeline::update(
         world.map(),
         m_projectiles);
     actions.applyLevelOverrides(intents);
+    DefenceTransitionBuffer defenceTransitions;
+    DefenceSystem{}.apply(
+        intents, entities, components, defenceTransitions);
+    DefenceCollisionSystem{}.apply(
+        defenceTransitions, registry, collisionWorld);
     actions.startAttacks(intents, state.events);
     MovementSystem{collisionWorld}.apply(
         intents, entities, components, frame.dt);

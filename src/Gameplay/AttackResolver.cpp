@@ -1,5 +1,6 @@
 #include "AttackResolver.hpp"
 #include "CombatTargetQuery.hpp"
+#include "DamageResolver.hpp"
 #include "InteractionAreaQueries.hpp"
 
 #include "../Entity/AttackComponent.hpp"
@@ -386,7 +387,6 @@ bool AttackResolver::resolveProjectileHit(
     EntityId attackerId,
     EntityId targetId,
     sf::Vector2f hitPosition,
-    sf::Vector2f direction,
     const AttackEffectProfile& effect,
     Gameplay::GameplayEventBuffer& outEvents)
 {
@@ -407,7 +407,8 @@ bool AttackResolver::resolveProjectileHit(
         m_entities.kind(targetId),
         hitPosition,
         hitPosition,
-        direction,
+        Gameplay::damageDirection(
+            m_components, attackerId, targetId),
         {},
         effect,
         Gameplay::AttackImpactDelivery::Projectile,
@@ -426,6 +427,29 @@ bool AttackResolver::resolveHit(
     Gameplay::AttackImpactDelivery delivery,
     Gameplay::GameplayEventBuffer& outEvents)
 {
+    const Gameplay::DamageResolution damage =
+        Gameplay::DamageResolver{}.resolve(
+            m_entities.kind(attackerId),
+            targetId,
+            direction,
+            delivery,
+            effect.damage,
+            m_components);
+    if (damage.defence.blocked)
+    {
+        outEvents.emplace_back(
+            Gameplay::AttackBlockedEvent{
+                attackerId,
+                targetId,
+                targetKind,
+                impactPosition,
+                direction,
+                delivery,
+            });
+        return false;
+    }
+
+    knockback *= damage.defence.knockbackMultiplier;
     if (knockback.x * knockback.x + knockback.y * knockback.y > 0.0f)
     {
         m_components.setKnockback(
@@ -449,7 +473,8 @@ bool AttackResolver::resolveHit(
     {
         return false;
     }
-    const float appliedDamage = targetHealth->applyDamage(effect.damage);
+    const float appliedDamage =
+        targetHealth->applyDamage(damage.resolvedDamage);
     if (appliedDamage <= 0.0f)
     {
         return false;

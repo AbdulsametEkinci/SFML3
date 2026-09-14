@@ -3,6 +3,8 @@
 #include "AttackComponent.hpp"
 #include "AreaOrientationPolicy.hpp"
 #include "BuildingComponent.hpp"
+#include "DamageReceiverComponent.hpp"
+#include "DefenceComponent.hpp"
 #include "Collider.hpp"
 #include "EntityKind.hpp"
 #include "GarrisonComponent.hpp"
@@ -19,6 +21,8 @@ struct EntityAssemblyProfile
     EntityKind kind = EntityKind::Unknown;
     std::optional<float> movementSpeed;
     std::optional<AttackProfile> attack;
+    std::optional<DamageReceiverProfile> damageReceiver;
+    std::optional<DefenceProfile> defence;
     std::optional<HealthComponentDefinition> health;
     std::optional<BuildingComponentDefinition> building;
     std::optional<ResourceSourceDefinition> resourceSource;

@@ -299,24 +299,45 @@ bool readAnimationAsset(
 {
     if (!value.isObject() ||
         !value.get("uid").isNumber() ||
-        !value.get("identifier").isString() ||
-        !value.get("animation").isString())
+        !value.get("identifier").isString())
     {
         return fail(error, context + " has an invalid animation asset");
     }
-    const auto id = animationId(value.get("animation").asString());
-    if (!id)
+    result = {};
+    result.tilesetUid = value.get("uid").asInt();
+    result.identifier = value.get("identifier").asString();
+    if (value.get("animation").isString())
     {
-        return fail(
-            error,
-            context + " uses unknown animation " +
-                value.get("animation").asString());
+        const auto id = animationId(value.get("animation").asString());
+        if (!id)
+        {
+            return fail(
+                error,
+                context + " uses unknown animation " +
+                    value.get("animation").asString());
+        }
+        result.animationId = *id;
+        return true;
     }
-    result = {
-        value.get("uid").asInt(),
-        value.get("identifier").asString(),
-        *id,
-    };
+
+    Rendering::ExportedSpriteStripAsset strip;
+    if (!value.get("texturePath").isString() ||
+        !readVector2i(
+            value.get("frameSize"), strip.frameSize,
+            error, context + ".frameSize"))
+    {
+        return fail(error, context + " has no animation or sprite strip");
+    }
+    strip.texturePath = value.get("texturePath").asString();
+    strip.frameCount = value.get("frameCount").asInt();
+    strip.secondsPerFrame = static_cast<float>(
+        value.get("secondsPerFrame").asDouble());
+    if (strip.frameSize.x <= 0 || strip.frameSize.y <= 0 ||
+        strip.frameCount <= 0 || strip.secondsPerFrame <= 0.0f)
+    {
+        return fail(error, context + " has invalid sprite strip metadata");
+    }
+    result.exportedStrip = std::move(strip);
     return true;
 }
 
@@ -340,6 +361,26 @@ bool readAssetReference(
     return true;
 }
 
+bool readDefenceImpactResponse(
+    const Json& value,
+    DefenceImpactResponseProfile& result,
+    std::string& error,
+    const std::string& context)
+{
+    if (!value.isObject())
+    {
+        return fail(error, context + " must be an object");
+    }
+    result.blocks = value.get("blocks").asBool(false);
+    result.knockbackMultiplier = static_cast<float>(
+        value.get("knockbackMultiplier").asDouble(1.0));
+    if (result.knockbackMultiplier < 0.0f)
+    {
+        return fail(error, context + " contains a negative multiplier");
+    }
+    return true;
+}
+
 bool readAttack(
     const Json& value,
     AttackProfile& result,
@@ -351,6 +392,8 @@ bool readAttack(
         return fail(error, context + " must be an object");
     }
     result.duration = static_cast<float>(value.get("duration").asDouble());
+    result.minimumInterval = static_cast<float>(
+        value.get("minimumInterval").asDouble(result.duration));
     result.impactFraction = static_cast<float>(
         value.get("impactFraction").asDouble(0.5));
     result.variantCount = value.get("variantCount").asInt(1);
@@ -629,6 +672,155 @@ bool readAssembly(
         }
         result.attack = profile;
     }
+    const Json& damageReceiver = value.get("damageReceiver");
+    if (damageReceiver.isObject())
+    {
+        DamageReceiverProfile profile;
+        for (const Json& item : damageReceiver.get("byAttacker").asArray())
+        {
+            const auto attacker = entityKind(
+                item.get("attackerKind").asStringOr(""));
+            const float damage = static_cast<float>(
+                item.get("damage").asDouble(-1.0));
+            if (!attacker || *attacker == EntityKind::Unknown ||
+                damage < 0.0f)
+            {
+                return fail(
+                    error,
+                    context + ".damageReceiver.byAttacker is invalid");
+            }
+            const bool duplicate = std::any_of(
+                profile.byAttacker.begin(),
+                profile.byAttacker.end(),
+                [attacker](const IncomingDamageRule& rule)
+                {
+                    return rule.attackerKind == *attacker;
+                });
+            if (duplicate)
+            {
+                return fail(
+                    error,
+                    context + ".damageReceiver has duplicate attackerKind");
+            }
+            profile.byAttacker.push_back({*attacker, damage});
+        }
+        if (profile.byAttacker.empty())
+        {
+            return fail(
+                error,
+                context + ".damageReceiver.byAttacker cannot be empty");
+        }
+        result.damageReceiver = std::move(profile);
+    }
+    const Json& defence = value.get("defence");
+    if (defence.isObject())
+    {
+        DefenceProfile profile;
+        profile.guardArcDegrees = static_cast<float>(
+            defence.get("guardArcDegrees").asDouble(180.0));
+        profile.damageReduction = static_cast<float>(
+            defence.get("damageReduction").asDouble());
+        const auto parsedOrientation = orientation(
+            defence.get("orientation").asStringOr(
+                "HorizontalTwoWay"));
+        if (!parsedOrientation || profile.guardArcDegrees < 0.0f ||
+            profile.guardArcDegrees > 360.0f ||
+            profile.damageReduction < 0.0f)
+        {
+            return fail(error, context + ".defence is invalid");
+        }
+        profile.orientation = *parsedOrientation;
+
+        if (defence.get("direct").isObject() &&
+            !readDefenceImpactResponse(
+                defence.get("direct"),
+                profile.direct,
+                error,
+                context + ".defence.direct"))
+        {
+            return false;
+        }
+        if (defence.get("projectile").isObject() &&
+            !readDefenceImpactResponse(
+                defence.get("projectile"),
+                profile.projectile,
+                error,
+                context + ".defence.projectile"))
+        {
+            return false;
+        }
+
+        for (const Json& item : defence.get("matchups").asArray())
+        {
+            const auto attacker = entityKind(
+                item.get("attackerKind").asStringOr(""));
+            if (!attacker || *attacker == EntityKind::Unknown)
+            {
+                return fail(
+                    error,
+                    context + ".defence.matchups has invalid attackerKind");
+            }
+            DefenceMatchupProfile matchup;
+            matchup.attackerKind = *attacker;
+            if (item.get("direct").isObject())
+            {
+                DefenceImpactResponseProfile response;
+                if (!readDefenceImpactResponse(
+                        item.get("direct"),
+                        response,
+                        error,
+                        context + ".defence.matchups.direct"))
+                {
+                    return false;
+                }
+                matchup.direct = response;
+            }
+            if (item.get("projectile").isObject())
+            {
+                DefenceImpactResponseProfile response;
+                if (!readDefenceImpactResponse(
+                        item.get("projectile"),
+                        response,
+                        error,
+                        context + ".defence.matchups.projectile"))
+                {
+                    return false;
+                }
+                matchup.projectile = response;
+            }
+            if (!matchup.direct && !matchup.projectile)
+            {
+                return fail(
+                    error,
+                    context + ".defence.matchups needs direct or projectile");
+            }
+            profile.matchups.push_back(std::move(matchup));
+        }
+
+        const Json& collision = defence.get("collision");
+        if (collision.isObject())
+        {
+            DefenceCollisionProfile collisionProfile;
+            if (!readEllipse(
+                    collision,
+                    collisionProfile.shape,
+                    error,
+                    context + ".defence.collision"))
+            {
+                return false;
+            }
+            collisionProfile.forwardOffset = static_cast<float>(
+                collision.get("forwardOffset").asDouble());
+            if (collisionProfile.forwardOffset < 0.0f)
+            {
+                return fail(
+                    error,
+                    context + ".defence.collision is invalid");
+            }
+            profile.collision = collisionProfile;
+        }
+        result.defence = profile;
+    }
     const Json& garrison = value.get("garrisonSlot");
     if (garrison.isObject())
     {
@@ -734,6 +926,7 @@ bool readVisual(
         AssetTarget{"moving", &animation.moving},
         AssetTarget{"attacking", &animation.attacking},
         AssetTarget{"attackingSecondary", &animation.attackingSecondary},
+        AssetTarget{"defending", &animation.defending},
     };
     for (const AssetTarget& target : assetTargets)
     {
@@ -759,6 +952,22 @@ bool readVisual(
             return false;
         }
         animation.directionalAttacks.push_back(
+            {*direction, std::move(asset),
+             item.get("flipHorizontally").asBool(false)});
+    }
+    for (const Json& item : value.get("directionalDefences").asArray())
+    {
+        const auto direction = facingDirection(
+            item.get("direction").asStringOr(""));
+        std::optional<Rendering::AlternateAnimationAsset> asset;
+        if (!direction ||
+            !readAssetReference(
+                item.get("asset"), assets, asset, error,
+                context + ".directionalDefences.asset"))
+        {
+            return false;
+        }
+        animation.directionalDefences.push_back(
             {*direction, std::move(asset),
              item.get("flipHorizontally").asBool(false)});
     }

@@ -159,6 +159,10 @@
     <ClCompile Include="src\Gameplay\AttackResolver.cpp" />
     <ClCompile Include="src\Gameplay\CombatTargetQuery.cpp" />
     <ClCompile Include="src\Gameplay\DefeatedSystem.cpp" />
+    <ClCompile Include="src\Gameplay\DamageResolver.cpp" />
+    <ClCompile Include="src\Gameplay\DefenceResolver.cpp" />
+    <ClCompile Include="src\Gameplay\DefenceCollisionSystem.cpp" />
+    <ClCompile Include="src\Gameplay\DefenceSystem.cpp" />
     <ClCompile Include="src\Gameplay\GarrisonSystem.cpp" />
     <ClCompile Include="src\Gameplay\BuildingPlacementSystem.cpp" />
     <ClCompile Include="src\Gameplay\BuildingPlacementValidator.cpp" />
@@ -301,7 +305,11 @@
     <ClInclude Include="src\Input\SfmlInputAdapter.hpp" />
     <ClInclude Include="src\Gameplay\AttackResolver.hpp" />
     <ClInclude Include="src\Gameplay\CombatTargetQuery.hpp" />
-<ClInclude Include="src\Gameplay\DefeatedSystem.hpp" />
+    <ClInclude Include="src\Gameplay\DefeatedSystem.hpp" />
+    <ClInclude Include="src\Gameplay\DamageResolver.hpp" />
+    <ClInclude Include="src\Gameplay\DefenceResolver.hpp" />
+    <ClInclude Include="src\Gameplay\DefenceCollisionSystem.hpp" />
+    <ClInclude Include="src\Gameplay\DefenceSystem.hpp" />
     <ClInclude Include="src\Gameplay\GarrisonSystem.hpp" />
 <ClInclude Include="src\Gameplay\DialogueSessionState.hpp" />
     <ClInclude Include="src\Gameplay\BuildingPlacementState.hpp" />
@@ -353,6 +361,7 @@
     <ClInclude Include="src\Entity\AreaOrientationPolicy.hpp" />
     <ClInclude Include="src\Entity\BuildingArchetype.hpp" />
     <ClInclude Include="src\Entity\BuildingComponent.hpp" />
+    <ClInclude Include="src\Entity\DamageReceiverComponent.hpp" />
     <ClInclude Include="src\Entity\CollisionComponent.hpp" />
     <ClInclude Include="src\Entity\Collider.hpp" />
     <ClInclude Include="src\Entity\EntityFactory.hpp" />
@@ -360,6 +369,7 @@
     <ClInclude Include="src\Entity\EntityKind.hpp" />
     <ClInclude Include="src\Entity\FactionComponent.hpp" />
     <ClInclude Include="src\Entity\GarrisonComponent.hpp" />
+    <ClInclude Include="src\Entity\DefenceComponent.hpp" />
     <ClInclude Include="src\Entity\FacingComponent.hpp" />
     <ClInclude Include="src\Entity\HealthComponent.hpp" />
     <ClInclude Include="src\Entity\InteractionArea.hpp" />

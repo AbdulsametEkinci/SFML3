@@ -39,6 +39,16 @@ void applyProfile(
         value.profile = *profile.attack;
         registry.set<AttackComponent>(id, value);
     }
+    if (profile.damageReceiver)
+    {
+        registry.set<DamageReceiverComponent>(
+            id, DamageReceiverComponent{*profile.damageReceiver});
+    }
+    if (profile.defence)
+    {
+        registry.set<DefenceComponent>(
+            id, DefenceComponent{*profile.defence});
+    }
     if (profile.health)
     {
         registry.set<HealthComponent>(

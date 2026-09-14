@@ -16,6 +16,12 @@ struct CollisionBodyView
     sf::Vector2f position;
     int level = 0;
     const CollisionComponent* collision = nullptr;
+    // Optional world-facing barrier derived from an active defence stance.
+    // It is copied into the immutable physics view; the component registry is
+    // never queried by collision policy.
+    std::optional<EllipseCollider> hostileGuard;
+    // Generic collision team used only to keep a guard from blocking allies.
+    std::optional<int> team;
     // Explicit collision response capability. Dynamic actors sharing the
     // same active ramp remain mutually collidable while ramp-area obstacles
     // are overridden.

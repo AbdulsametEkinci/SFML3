@@ -132,6 +132,10 @@
     <ClCompile Include="src\Gameplay\AttackResolver.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\CombatTargetQuery.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\DefeatedSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\DamageResolver.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\DefenceResolver.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\DefenceCollisionSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
+    <ClCompile Include="src\Gameplay\DefenceSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\GarrisonSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\BuildingPlacementSystem.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
     <ClCompile Include="src\Gameplay\BuildingPlacementValidator.cpp"><Filter>Source Files\Gameplay</Filter></ClCompile>
@@ -267,7 +271,11 @@
     <ClInclude Include="src\Input\SfmlInputAdapter.hpp"><Filter>Header Files\Input</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\AttackResolver.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\CombatTargetQuery.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
-<ClInclude Include="src\Gameplay\DefeatedSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\DefeatedSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\DamageResolver.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\DefenceResolver.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\DefenceCollisionSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
+    <ClInclude Include="src\Gameplay\DefenceSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\GarrisonSystem.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
 <ClInclude Include="src\Gameplay\DialogueSessionState.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
     <ClInclude Include="src\Gameplay\BuildingPlacementState.hpp"><Filter>Header Files\Gameplay</Filter></ClInclude>
@@ -319,6 +327,7 @@
     <ClInclude Include="src\Entity\AreaOrientationPolicy.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BuildingArchetype.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\BuildingComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\DamageReceiverComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\CollisionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\Collider.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\EntityFactory.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
@@ -326,6 +335,7 @@
     <ClInclude Include="src\Entity\EntityKind.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\FactionComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\GarrisonComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
+    <ClInclude Include="src\Entity\DefenceComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\FacingComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\HealthComponent.hpp"><Filter>Header Files\Entity</Filter></ClInclude>
     <ClInclude Include="src\Entity\InteractionArea.hpp"><Filter>Header Files\Entity</Filter></ClInclude>

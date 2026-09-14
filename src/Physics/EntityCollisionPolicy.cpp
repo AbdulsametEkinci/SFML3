@@ -43,9 +43,12 @@ bool EntityCollisionPolicy::pushOutAtLevel(
     const sf::Vector2f radii = collider.size * 0.5f;
     for (const CollisionBodyView& candidate : m_bodies)
     {
-        if (candidate.id == body.id || !candidate.collision ||
-            (!candidate.collision->ellipse &&
-             !candidate.collision->tileMask))
+        if (candidate.id == body.id ||
+            (!candidate.collision && !candidate.hostileGuard) ||
+            (candidate.collision &&
+             !candidate.collision->ellipse &&
+             !candidate.collision->tileMask &&
+             !candidate.hostileGuard))
         {
             continue;
         }
@@ -88,7 +91,7 @@ bool EntityCollisionPolicy::pushOutAtLevel(
             continue;
         }
 
-        if (candidate.collision->ellipse)
+        if (candidate.collision && candidate.collision->ellipse)
         {
             const EllipseCollider& other =
                 *candidate.collision->ellipse;
@@ -105,7 +108,7 @@ bool EntityCollisionPolicy::pushOutAtLevel(
             }
         }
 
-        if (candidate.collision->tileMask)
+        if (candidate.collision && candidate.collision->tileMask)
         {
             for (const RectangleCollider& cell :
                  candidate.collision->tileMask->cells)
@@ -122,6 +125,27 @@ bool EntityCollisionPolicy::pushOutAtLevel(
                     center += *correction;
                     corrected = true;
                 }
+            }
+        }
+
+        const bool hostileGuardApplies =
+            candidate.hostileGuard &&
+            body.team &&
+            candidate.team &&
+            *body.team != *candidate.team;
+        if (hostileGuardApplies)
+        {
+            const EllipseCollider& guard = *candidate.hostileGuard;
+            if (const std::optional<sf::Vector2f> correction =
+                    CollisionGeometryQueries::pushEllipseOutOfEllipse(
+                        center,
+                        radii,
+                        guard.centerAt(candidate.position),
+                        guard.size * 0.5f))
+            {
+                position += *correction;
+                center += *correction;
+                corrected = true;
             }
         }
     }

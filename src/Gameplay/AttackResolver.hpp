@@ -45,7 +45,6 @@ public:
         EntityId attackerId,
         EntityId targetId,
         sf::Vector2f hitPosition,
-        sf::Vector2f direction,
         const AttackEffectProfile& effect,
         Gameplay::GameplayEventBuffer& outEvents);
 

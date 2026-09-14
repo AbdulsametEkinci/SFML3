@@ -8,6 +8,8 @@
 #include "../Entity/BuildingComponent.hpp"
 #include "../Entity/CollisionComponent.hpp"
 #include "../Entity/DialogueComponent.hpp"
+#include "../Entity/DamageReceiverComponent.hpp"
+#include "../Entity/DefenceComponent.hpp"
 #include "../Entity/FacingComponent.hpp"
 #include "../Entity/FactionComponent.hpp"
 #include "../Entity/GarrisonComponent.hpp"
@@ -208,6 +210,8 @@ public:
     SFML3_COMPONENT_ACCESSORS(DamageArea, DamageAreaComponent)
     SFML3_COMPONENT_ACCESSORS(Health, HealthComponent)
     SFML3_COMPONENT_ACCESSORS(Building, BuildingComponent)
+    SFML3_COMPONENT_ACCESSORS(DamageReceiver, DamageReceiverComponent)
+    SFML3_COMPONENT_ACCESSORS(Defence, DefenceComponent)
     SFML3_COMPONENT_ACCESSORS(Faction, FactionComponent)
     SFML3_COMPONENT_ACCESSORS(GarrisonSlot, GarrisonSlotComponent)
     SFML3_COMPONENT_ACCESSORS(Garrisoned, GarrisonedComponent)
@@ -266,6 +270,8 @@ private:
         SparseComponentPool<DamageAreaComponent>,
         SparseComponentPool<HealthComponent>,
         SparseComponentPool<BuildingComponent>,
+        SparseComponentPool<DamageReceiverComponent>,
+        SparseComponentPool<DefenceComponent>,
         SparseComponentPool<FactionComponent>,
         SparseComponentPool<GarrisonSlotComponent>,
         SparseComponentPool<GarrisonedComponent>,
