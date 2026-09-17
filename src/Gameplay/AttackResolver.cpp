@@ -1,142 +1,19 @@
 #include "AttackResolver.hpp"
 #include "CombatTargetQuery.hpp"
 #include "DamageResolver.hpp"
-#include "InteractionAreaQueries.hpp"
 
 #include "../Entity/AttackComponent.hpp"
 #include "../Physics/CollisionGeometryQueries.hpp"
 #include "../Physics/CollisionWorld.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <optional>
 #include <utility>
 
 namespace
 {
-constexpr float pi = 3.14159265358979323846f;
 constexpr float lengthEpsilonSquared = 0.000001f;
-
-bool centerIsInsideAttackSector(
-    sf::Vector2f targetCenter,
-    sf::Vector2f attackCenter,
-    sf::Vector2f attackDirection,
-    float sweepDegrees)
-{
-    if (sweepDegrees >= 360.0f)
-    {
-        return true;
-    }
-
-    const sf::Vector2f delta = targetCenter - attackCenter;
-    const float lengthSquared =
-        delta.x * delta.x + delta.y * delta.y;
-    if (lengthSquared <= lengthEpsilonSquared)
-    {
-        return true;
-    }
-
-    const float inverseLength = 1.0f / std::sqrt(lengthSquared);
-    const float directionDot =
-        delta.x * inverseLength * attackDirection.x +
-        delta.y * inverseLength * attackDirection.y;
-    const float halfSectorAngle =
-        std::max(sweepDegrees, 0.0f) * pi / 360.0f;
-    return directionDot >= std::cos(halfSectorAngle);
-}
-
-bool pointIsInsideAttackEllipse(
-    sf::Vector2f point,
-    sf::Vector2f attackCenter,
-    sf::Vector2f attackRadii)
-{
-    if (attackRadii.x <= 0.0f || attackRadii.y <= 0.0f)
-    {
-        return false;
-    }
-    const sf::Vector2f delta = point - attackCenter;
-    const float normalizedX = delta.x / attackRadii.x;
-    const float normalizedY = delta.y / attackRadii.y;
-    return normalizedX * normalizedX + normalizedY * normalizedY <= 1.0f;
-}
-
-bool cellIntersectsAttack(
-    const sf::FloatRect& cell,
-    sf::Vector2f attackCenter,
-    const AttackProfile& attack,
-    sf::Vector2f attackDirection)
-{
-    if (!CollisionGeometryQueries::ellipseIntersectsRectangle(
-            attackCenter,
-            attack.area.radii,
-            cell))
-    {
-        return false;
-    }
-
-    const float left = cell.position.x;
-    const float top = cell.position.y;
-    const float right = left + cell.size.x;
-    const float bottom = top + cell.size.y;
-    const sf::Vector2f center = cell.position + cell.size * 0.5f;
-    const sf::Vector2f closest{
-        std::clamp(attackCenter.x, left, right),
-        std::clamp(attackCenter.y, top, bottom),
-    };
-    const std::array<sf::Vector2f, 10> samples{
-        center,
-        closest,
-        sf::Vector2f{left, top},
-        sf::Vector2f{right, top},
-        sf::Vector2f{right, bottom},
-        sf::Vector2f{left, bottom},
-        sf::Vector2f{center.x, top},
-        sf::Vector2f{right, center.y},
-        sf::Vector2f{center.x, bottom},
-        sf::Vector2f{left, center.y},
-    };
-    return std::any_of(
-        samples.begin(),
-        samples.end(),
-        [&](sf::Vector2f point)
-        {
-            return pointIsInsideAttackEllipse(
-                       point,
-                       attackCenter,
-                       attack.area.radii) &&
-                   centerIsInsideAttackSector(
-                       point,
-                       attackCenter,
-                       attackDirection,
-                       attack.area.sweepDegrees);
-        });
-}
-
-bool interactionAreaIntersectsAttack(
-    const InteractionArea& area,
-    sf::Vector2f entityPosition,
-    HorizontalFacing entityFacing,
-    sf::Vector2f attackCenter,
-    const AttackProfile& attack,
-    sf::Vector2f attackDirection)
-{
-    return std::any_of(
-        area.cells.begin(),
-        area.cells.end(),
-        [&](const RectangleCollider& cell)
-        {
-            return cellIntersectsAttack(
-                InteractionAreaQueries::cellBoundsAt(
-                    area,
-                    cell,
-                    entityPosition,
-                    entityFacing),
-                attackCenter,
-                attack,
-                attackDirection);
-        });
-}
 
 std::optional<sf::Vector2f> attackSeparation(
     sf::Vector2f targetCenter,
@@ -180,26 +57,6 @@ std::optional<sf::Vector2f> attackSeparation(
         attack.area.radii);
 }
 
-// A combat target is a unit that can take damage, is not a harvestable source
-// (trees/sheep/gold are chopped by workers, never attacked), and matches the
-// profile's explicit target kind when one is authored.
-bool isCombatTarget(
-    const ComponentRegistry& components,
-    EntityId target,
-    EntityKind targetKind,
-    const AttackProfile& attack)
-{
-    if (!components.getHealth(target) || components.getHealth(target)->depleted())
-    {
-        return false;
-    }
-    if (components.getResourceSource(target))
-    {
-        return false;
-    }
-    return !attack.target.entityKind ||
-           *attack.target.entityKind == targetKind;
-}
 }
 
 namespace Gameplay
@@ -273,75 +130,39 @@ void AttackResolver::resolve(
     const int attackerLevel =
         m_collisionWorld.collisionLevel(attackerId);
 
-    m_components.each<
-        HealthComponent,
-        TransformComponent,
-        FacingComponent>(
-        [&](
-            EntityId targetId,
-            HealthComponent&,
-            TransformComponent& targetTransform,
-            FacingComponent& targetFacing)
+    m_components.each<HealthComponent>(
+        [&](EntityId targetId, HealthComponent&)
         {
         if (targetId == attackerId ||
             !m_entities.contains(targetId))
         {
             return;
         }
-        const EntityKind targetKind = m_entities.kind(targetId);
         if (!Gameplay::areHostile(
                 attackerId,
                 targetId,
-                m_components) ||
-            !isCombatTarget(
-                m_components, targetId, targetKind, attack) ||
-            m_collisionWorld.collisionLevel(targetId) !=
-                attackerLevel)
+                m_components))
         {
             return;
         }
-
-        // Units expose their ordinary Interaction_Range as the incoming
-        // combat body. Buildings keep the explicit Attackable_Range so a
-        // large work/deposit interaction mask cannot enlarge their hurtbox.
-        const DamageAreaComponent* buildingDamageArea =
-            isBuildingKind(targetKind)
-                ? m_components.getDamageArea(targetId)
-                : nullptr;
-        const InteractionArea* targetArea =
-            isBuildingKind(targetKind)
-                ? (buildingDamageArea
-                       ? &buildingDamageArea->area
-                       : nullptr)
-                : m_components.getInteraction(targetId);
-        if (!targetArea)
-        {
-            return;
-        }
-
-        if (!interactionAreaIntersectsAttack(
-                *targetArea,
-                targetTransform.position,
-                targetFacing.horizontal(),
-                attackCenter,
+        const std::optional<Gameplay::CombatTargetSnapshot> target =
+            Gameplay::combatTargetSnapshot(
+                targetId,
+                attack.target,
+                m_entities,
+                m_components,
+                m_collisionWorld);
+        if (!target || target->level != attackerLevel ||
+            !Gameplay::attackAreaOverlapsTargetAt(
                 attack,
-                attackDirection))
+                attackerTransform->position,
+                attackDirection,
+                *target))
         {
             return;
         }
-
-        const std::optional<sf::FloatRect> targetBounds =
-            InteractionAreaQueries::boundsAt(
-                *targetArea,
-                targetTransform.position,
-                targetFacing.horizontal());
-        if (!targetBounds)
-        {
-            return;
-        }
-
-        const sf::Vector2f targetCenter =
-            targetBounds->position + targetBounds->size * 0.5f;
+        const EntityKind targetKind = target->kind;
+        const sf::Vector2f targetCenter = target->hitPosition;
         const sf::Vector2f direction =
             Gameplay::damageDirection(m_components, attackerId, targetId);
         sf::Vector2f knockback{};
@@ -352,7 +173,7 @@ void AttackResolver::resolve(
         {
             const std::optional<sf::Vector2f> correction = attackSeparation(
                 targetCenter,
-                targetBounds->size * 0.5f,
+                target->bounds.size * 0.5f,
                 attackCenter,
                 attack,
                 attackDirection);

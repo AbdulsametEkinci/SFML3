@@ -77,7 +77,7 @@ CollisionProjection CollisionWorld::projectPosition(
     const CollisionBodyView& body = query.body;
     CollisionProjection result{
         query.desiredPosition,
-        {body.level, body.activeRampId},
+        {body.level, body.activeRampId, body.rampDirection},
         false,
         true,
     };
@@ -183,6 +183,7 @@ bool CollisionWorld::allowsNavigationTransition(
     CollisionBodyView probe = body;
     probe.level = level;
     probe.activeRampId.reset();
+    probe.rampDirection.reset();
     if (m_rampTraversal.hitsGroundBarrier(probe, position))
     {
         return false;

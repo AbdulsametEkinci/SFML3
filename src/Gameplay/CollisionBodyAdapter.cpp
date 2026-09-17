@@ -6,6 +6,8 @@ namespace Gameplay::CollisionBodyAdapter
 {
 namespace
 {
+constexpr sf::Vector2f combatPeerCollisionSize{10.0f, 10.0f};
+
 std::optional<EllipseCollider> activeGuardCollider(
     EntityId id,
     const ComponentRegistry& components)
@@ -41,6 +43,8 @@ CollisionBodyView fromEntity(
     const LevelComponent* level = components.getLevel(id);
     const CollisionComponent* collision = components.getCollision(id);
     const MotionComponent* motion = components.getMotion(id);
+    const NavigationAgentComponent* navigation =
+        components.getNavigationAgent(id);
     const RampTraversalComponent* ramp = components.getRampTraversal(id);
     const FactionComponent* faction = components.getFaction(id);
 
@@ -53,8 +57,16 @@ CollisionBodyView fromEntity(
         faction
             ? std::optional<int>{static_cast<int>(faction->color)}
             : std::nullopt,
+        components.getCombatAi(id)
+            ? combatPeerCollisionSize
+            : sf::Vector2f{},
         motion && motion->speed > 0.0f,
+        navigation
+            ? navigation->rampTraffic
+            : RampTrafficPolicy::Exclusive,
         ramp ? ramp->activeRampId : std::optional<RampId>{},
+        ramp ? ramp->direction
+             : std::optional<RampTraversalDirection>{},
     };
 }
 
@@ -97,6 +109,7 @@ void applyMovement(
     if (RampTraversalComponent* ramp = components.getRampTraversal(id))
     {
         ramp->activeRampId = resolution.ramp.activeRampId;
+        ramp->direction = resolution.ramp.direction;
     }
 }
 

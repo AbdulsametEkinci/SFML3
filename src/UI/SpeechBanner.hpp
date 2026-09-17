@@ -54,6 +54,7 @@ public:
     [[nodiscard]] bool pointerPressed(sf::Vector2f point);
     [[nodiscard]] DialogueBannerAction pointerReleased(sf::Vector2f point);
     [[nodiscard]] bool isPointerInteractive() const;
+    [[nodiscard]] bool blocksUnderlyingInput() const;
     void draw(sf::RenderTarget& target, const UiAssets& assets) const;
 
 private:

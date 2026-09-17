@@ -25,7 +25,7 @@ MovementResolution EntityMovementResolver::move(
         return {
             body.position,
             {},
-            {body.level, body.activeRampId},
+            {body.level, body.activeRampId, body.rampDirection},
         };
     }
 
@@ -52,6 +52,7 @@ MovementResolution EntityMovementResolver::move(
         body.position = projection.position;
         body.level = projection.ramp.level;
         body.activeRampId = projection.ramp.activeRampId;
+        body.rampDirection = projection.ramp.direction;
         return true;
     };
 
@@ -71,6 +72,6 @@ MovementResolution EntityMovementResolver::move(
     return {
         body.position,
         body.position - initialPosition,
-        {body.level, body.activeRampId},
+        {body.level, body.activeRampId, body.rampDirection},
     };
 }

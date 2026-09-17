@@ -320,7 +320,8 @@ ResourceOrderAcquisitionResult acquireOrder(
             *agent,
             body.position,
             start->level,
-            body.activeRampId);
+            body.activeRampId,
+            body.rampDirection);
     }
 
     const bool targetAlive = entities.contains(selectedTarget);
@@ -360,6 +361,7 @@ ResourceOrderAcquisitionResult acquireOrder(
     probeBody.position = validation->startPosition;
     probeBody.level = validation->startLevel;
     probeBody.activeRampId = validation->startRamp;
+    probeBody.rampDirection = validation->startRampDirection;
     const Navigation::RouteRequest request{
         selectedTarget,
         components.getTransform(selectedTarget)->position,

@@ -223,6 +223,7 @@ GamePresenter::snapshotRequest(
     request.cameraTarget =
         session.controlledEntity(Gameplay::ControlSlot::Primary);
     request.selectedEntity = session.selection().selectedEntity;
+    request.selectedEntities = session.selection().selectedEntities;
     request.pawnToolPaletteOpen =
         session.selection().pawnToolPaletteOpen;
 

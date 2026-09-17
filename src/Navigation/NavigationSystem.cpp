@@ -19,6 +19,10 @@ constexpr float successfulPathReplanDelay = 0.35f;
 // A blocked ramp is demoted until it has reported free for a full recheck
 // window; then it competes by geometry again.
 constexpr float rampRecheckDelay = 0.5f;
+// Live convoy spacing changes every frame. Recheck it quickly so a follower
+// starts as soon as the leader opens a safe gap instead of pulsing in 0.5 s
+// increments.
+constexpr float rampTrafficRecheckDelay = 0.08f;
 constexpr float rampStallTimeout = 0.75f;
 constexpr float rampRouteSwitchCooldown = 0.5f;
 constexpr float rampRouteSwitchBenefit = 24.0f;
@@ -805,6 +809,7 @@ RouteSearchStatus System::planRampApproach(
     }
 
     if (agent.hasRemainingPath() &&
+        agentBody.rampTraffic != RampTrafficPolicy::Convoy &&
         !nextWaypointIsTraversable(
             collisionWorld,
             agentBody,
@@ -866,6 +871,7 @@ RouteSearchStatus System::planRampApproach(
         entranceLevel
             ? rampApproachCells(*entranceLevel, entrance, agentBody)
             : std::vector<GridCell>{},
+        ramp->id,
     };
     const RouteSearchStatus status = planLocal(
         grid,
@@ -1147,7 +1153,9 @@ void System::refreshRampOverrides(
             agent.blockRamp(
                 link.id,
                 blockage.zone,
-                rampRecheckDelay);
+                agentBody.rampTraffic == RampTrafficPolicy::Convoy
+                    ? rampTrafficRecheckDelay
+                    : rampRecheckDelay);
         }
     }
 }

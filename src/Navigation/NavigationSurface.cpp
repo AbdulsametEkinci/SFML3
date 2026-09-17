@@ -19,6 +19,7 @@ void NavigationSurface::build(
     CollisionBodyView probe = agent;
     probe.level = grid.level;
     probe.activeRampId.reset();
+    probe.rampDirection.reset();
     for (int y = 0; y < grid.height; ++y)
     {
         for (int x = 0; x < grid.width; ++x)

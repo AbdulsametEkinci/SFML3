@@ -10,6 +10,8 @@
 #include <SFML/System/Vector2.hpp>
 
 #include <filesystem>
+#include <optional>
+#include <vector>
 
 class GameManager
 {
@@ -56,6 +58,14 @@ public:
         EntityId speaker,
         std::size_t choiceIndex);
     void closeDialogue(EntityId actor, EntityId speaker);
+    void selectArmyUnits(
+        EntityId exemplar,
+        bool additive,
+        bool allOfKind);
+    [[nodiscard]] const std::vector<Presentation::ArmyRosterEntryState>&
+    armyRoster() const;
+    [[nodiscard]] std::optional<UnitOrderKind> contextualUnitOrderAt(
+        sf::Vector2f position) const;
     void playUiClick();
 
 private:

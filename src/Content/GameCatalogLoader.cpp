@@ -590,8 +590,25 @@ bool readAssembly(
     {
         result.pawn = capabilities.get("pawn").asBool(false);
         result.worker = capabilities.get("worker").asBool(false);
+        result.combatAi = capabilities.get("combatAi").asBool(false);
         result.navigationAgent =
             capabilities.get("navigationAgent").asBool(false);
+        const std::string rampTraffic =
+            capabilities.get("rampTraffic").asStringOr("Exclusive");
+        if (rampTraffic == "Exclusive")
+        {
+            result.rampTraffic = RampTrafficPolicy::Exclusive;
+        }
+        else if (rampTraffic == "Convoy")
+        {
+            result.rampTraffic = RampTrafficPolicy::Convoy;
+        }
+        else
+        {
+            return fail(
+                error,
+                context + ".capabilities has invalid rampTraffic");
+        }
         result.agentOrders =
             capabilities.get("agentOrders").asBool(false);
         if (capabilities.contains("inventoryCapacity"))

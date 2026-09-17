@@ -40,7 +40,14 @@ void DefenceSystem::apply(
 
         if (requested->direction)
         {
-            facing->face(*requested->direction);
+            if (components.getCombatAi(requested->actor))
+            {
+                facing->faceStable(*requested->direction);
+            }
+            else
+            {
+                facing->face(*requested->direction);
+            }
         }
         if (action->state() == ActionState::None)
         {

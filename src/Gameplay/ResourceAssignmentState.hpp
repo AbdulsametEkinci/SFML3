@@ -22,6 +22,7 @@ struct PendingResourceRouteValidation
     sf::Vector2f startPosition;
     int startLevel = 0;
     std::optional<RampId> startRamp;
+    std::optional<RampTraversalDirection> startRampDirection;
 
     [[nodiscard]] bool attempted(EntityId candidate) const
     {
@@ -100,7 +101,8 @@ struct ResourceAssignmentState
         const NavigationAgentComponent& sourceAgent,
         sf::Vector2f startPosition,
         int startLevel,
-        std::optional<RampId> startRamp)
+        std::optional<RampId> startRamp,
+        std::optional<RampTraversalDirection> startRampDirection)
     {
         PendingResourceRouteValidation& validation =
             pendingTargetValidations[worker.value];
@@ -110,6 +112,7 @@ struct ResourceAssignmentState
         validation.startPosition = startPosition;
         validation.startLevel = startLevel;
         validation.startRamp = startRamp;
+        validation.startRampDirection = startRampDirection;
         return validation;
     }
 

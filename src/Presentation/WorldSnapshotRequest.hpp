@@ -8,6 +8,7 @@
 #include <SFML/System/Vector2.hpp>
 
 #include <optional>
+#include <vector>
 
 namespace Presentation
 {
@@ -31,6 +32,7 @@ struct WorldSnapshotRequest
 {
     EntityId cameraTarget;
     EntityId selectedEntity;
+    std::vector<EntityId> selectedEntities;
     bool pawnToolPaletteOpen = false;
     EntityId buildingMenuOwner;
     std::optional<BuildingPlacementSnapshotInput> buildingPlacement;

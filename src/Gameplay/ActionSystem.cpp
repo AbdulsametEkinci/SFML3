@@ -208,6 +208,7 @@ void ActionSystem::apply(const LevelOverrideIntent& intent) const
     if (ramp)
     {
         ramp->activeRampId = std::nullopt;
+        ramp->direction = std::nullopt;
     }
     LevelComponent* level = m_components.getLevel(intent.actor);
     if (level)
@@ -243,6 +244,10 @@ void ActionSystem::apply(
     }
 
     const AttackProfile& profile = attackComponent->profile;
+    if (!actorAction->canStartAttack(profile.duration))
+    {
+        return;
+    }
     std::optional<EntityId> attackTarget;
     if (profile.projectile)
     {
@@ -261,6 +266,17 @@ void ActionSystem::apply(
         attackTarget = target->id;
         actorFacing->face(target->hitPosition - actorTransform->position);
     }
+    else if (intent.target && m_entities.contains(*intent.target))
+    {
+        // Direct attacks still resolve through the authored area sweep, but
+        // retaining the requested target exposes an incoming-swing fact to
+        // tactical defence without coupling the defender to AttackSystem.
+        attackTarget = intent.target;
+        if (hasDirection(intent.direction))
+        {
+            actorFacing->face(*intent.direction);
+        }
+    }
     else if (hasDirection(intent.direction))
     {
         actorFacing->face(*intent.direction);
@@ -271,11 +287,6 @@ void ActionSystem::apply(
                                           : (horizontal == HorizontalFacing::Left
                                                  ? FacingDirection::Left
                                                  : FacingDirection::Right);
-    if (!actorAction->canStartAttack(profile.duration))
-    {
-        return;
-    }
-
     // The swing sound is a presentation cue, but it is emitted here the
     // moment the attack genuinely starts (state flips to Attacking) so audio
     // follows the gameplay decision instead of sampling the drawn animation.

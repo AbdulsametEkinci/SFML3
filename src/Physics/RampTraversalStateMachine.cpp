@@ -127,7 +127,11 @@ RampTransition RampTraversalStateMachine::transitionAfterAccepted(
     const CollisionBodyView& body,
     sf::Vector2f acceptedPosition) const
 {
-    RampTransition result{body.level, body.activeRampId};
+    RampTransition result{
+        body.level,
+        body.activeRampId,
+        body.rampDirection,
+    };
     const RampTraversalGeometry* ramp = activeRampForBody(body);
     if (!ramp)
     {
@@ -135,6 +139,10 @@ RampTransition RampTraversalStateMachine::transitionAfterAccepted(
         if (ramp)
         {
             result.activeRampId = ramp->id;
+            result.direction =
+                body.level == ramp->lowerLevel
+                    ? RampTraversalDirection::LowerToUpper
+                    : RampTraversalDirection::UpperToLower;
             result.level = ramp->lowerLevel + 1;
         }
         return result;
@@ -175,6 +183,7 @@ RampTransition RampTraversalStateMachine::transitionAfterAccepted(
     {
         result.level = ramp->lowerLevel;
         result.activeRampId.reset();
+        result.direction.reset();
     }
     else if (RampGeometryQueries::isOutsideThrough(
                  ramp->upperPortal,
@@ -183,6 +192,7 @@ RampTransition RampTraversalStateMachine::transitionAfterAccepted(
     {
         result.level = ramp->lowerLevel + 1;
         result.activeRampId.reset();
+        result.direction.reset();
     }
     return result;
 }

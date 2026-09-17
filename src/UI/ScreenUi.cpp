@@ -13,6 +13,8 @@ bool ScreenUi::initialize(sf::RenderWindow& window)
 
     if (!m_assets.loadMouseCursor(SkinId::Cursor01) ||
         !m_assets.loadMouseCursor(SkinId::Cursor02) ||
+        !m_assets.loadMouseCursor(SkinId::AttackOrderIcon) ||
+        !m_assets.loadMouseCursor(SkinId::DefenceOrderIcon) ||
         !m_assets.loadSprite(SkinId::Icon09))
     {
         std::cerr << "[ScreenUi] Required asset is missing\n";
@@ -37,6 +39,10 @@ bool ScreenUi::initialize(sf::RenderWindow& window)
         return false;
     }
     if (!m_resourceHud.initialize(m_assets))
+    {
+        return false;
+    }
+    if (!m_armyRosterHud.initialize(m_assets))
     {
         return false;
     }
@@ -71,6 +77,16 @@ void ScreenUi::setResourceModel(ResourceHudModel model)
     m_resourceHud.setModel(model);
 }
 
+void ScreenUi::setArmyRoster(std::vector<ArmyRosterItemModel> model)
+{
+    m_armyRosterHud.setModel(std::move(model));
+}
+
+void ScreenUi::setCommandCursor(CommandCursorMode mode)
+{
+    m_commandCursorMode = mode;
+}
+
 void ScreenUi::showDialogue(DialogueBannerModel model)
 {
     if (m_scene == ScreenUiScene::Gameplay)
@@ -86,7 +102,8 @@ void ScreenUi::hideDialogue()
 
 ScreenUiEventResult ScreenUi::handleEvent(
     const sf::Event& event,
-    const sf::RenderWindow& window)
+    const sf::RenderWindow& window,
+    bool additiveSelection)
 {
     if (!m_initialized)
     {
@@ -103,10 +120,23 @@ ScreenUiEventResult ScreenUi::handleEvent(
 
         const sf::Vector2f point =
             uiPosition(window, pressed->position);
-        const bool consumed = m_scene == ScreenUiScene::MainMenu
-                                  ? m_mainMenu.pointerPressed(point)
-                                  : m_speechBanner.pointerPressed(point) ||
-                                        m_gameplayCloseButton.pointerPressed(point);
+        const bool dialogueModal =
+            m_speechBanner.blocksUnderlyingInput();
+        bool consumed = false;
+        if (m_scene == ScreenUiScene::MainMenu)
+        {
+            consumed = m_mainMenu.pointerPressed(point);
+        }
+        else if (dialogueModal)
+        {
+            (void)m_speechBanner.pointerPressed(point);
+            consumed = true;
+        }
+        else
+        {
+            consumed = m_armyRosterHud.pointerPressed(point) ||
+                       m_gameplayCloseButton.pointerPressed(point);
+        }
         return consumed
                    ? ScreenUiEventResult{ScreenUiEventAction::Consumed}
                    : ScreenUiEventResult{ScreenUiEventAction::Ignored};
@@ -160,6 +190,23 @@ ScreenUiEventResult ScreenUi::handleEvent(
             }
             return {ScreenUiEventAction::Consumed};
         }
+        if (m_speechBanner.blocksUnderlyingInput())
+        {
+            return {ScreenUiEventAction::Consumed};
+        }
+
+        const ArmyRosterHudAction armyAction =
+            m_armyRosterHud.pointerReleased(point, additiveSelection);
+        if (armyAction.consumed)
+        {
+            return armyAction.selection.entity
+                       ? ScreenUiEventResult{
+                             ScreenUiEventAction::ArmySelectionRequested,
+                             std::nullopt,
+                             armyAction.selection}
+                       : ScreenUiEventResult{
+                             ScreenUiEventAction::Consumed};
+        }
 
         const ButtonReleaseResult result =
             m_gameplayCloseButton.pointerReleased(point);
@@ -187,6 +234,7 @@ void ScreenUi::update(const sf::RenderWindow& window, float dt)
     const sf::Vector2f viewTopLeft =
         m_view.getCenter() - m_view.getSize() * 0.5f;
     m_resourceHud.setViewTopLeft(viewTopLeft);
+    m_armyRosterHud.place(viewTopLeft, m_view.getSize());
     m_speechBanner.place(viewTopLeft, m_view.getSize());
     constexpr float padding = 8.0f;
     m_gameplayCloseVisual.layout.anchor = {
@@ -214,19 +262,41 @@ void ScreenUi::update(const sf::RenderWindow& window, float dt)
     else
     {
         m_speechBanner.updatePointer(pointer);
-        m_gameplayCloseButton.updatePointer(pointer);
+        if (!m_speechBanner.blocksUnderlyingInput())
+        {
+            m_armyRosterHud.updatePointer(pointer);
+            m_gameplayCloseButton.updatePointer(pointer);
+        }
     }
 
-    const bool interactive =
+    const bool screenControlInteractive =
         m_scene == ScreenUiScene::MainMenu
             ? m_mainMenu.isPointerInteractive()
-            : m_gameplayCloseButton.isHovered() ||
-                  m_gameplayCloseButton.isPressed() ||
-                  m_speechBanner.isPointerInteractive() ||
-                  m_worldPointerInteractive;
-    const SkinId cursorSkin = interactive
-                                  ? SkinId::Cursor02
-                                  : SkinId::Cursor01;
+            : m_speechBanner.blocksUnderlyingInput()
+                  ? m_speechBanner.isPointerInteractive()
+                  : m_gameplayCloseButton.isHovered() ||
+                        m_gameplayCloseButton.isPressed() ||
+                        m_armyRosterHud.isPointerInteractive();
+    const bool interactive =
+        screenControlInteractive || m_worldPointerInteractive;
+    SkinId cursorSkin = interactive
+                            ? SkinId::Cursor02
+                            : SkinId::Cursor01;
+    // A contextual order cursor owns a valid world target, but ordinary UI
+    // buttons keep their regular hover cursor.
+    if (!screenControlInteractive &&
+        m_scene == ScreenUiScene::Gameplay &&
+        !m_speechBanner.blocksUnderlyingInput())
+    {
+        if (m_commandCursorMode == CommandCursorMode::Attack)
+        {
+            cursorSkin = SkinId::AttackOrderIcon;
+        }
+        else if (m_commandCursorMode == CommandCursorMode::Defence)
+        {
+            cursorSkin = SkinId::DefenceOrderIcon;
+        }
+    }
     if (cursorSkin != m_activeCursorSkin)
     {
         const MouseCursorAssetView cursor =
@@ -254,6 +324,7 @@ void ScreenUi::draw(sf::RenderTarget& target) const
     else
     {
         m_resourceHud.draw(target, m_assets);
+        m_armyRosterHud.draw(target, m_assets);
         m_speechBanner.draw(target, m_assets);
 
         const SpriteAssetView close =

@@ -18,7 +18,6 @@ struct InputSnapshot
     bool primaryDefenceHeld = false;
     bool primaryInteractPressed = false;
     bool debugUnitAttackPressed = false;
-    bool debugUnitDefenceHeld = false;
     bool archerAttackPressed = false;
     bool toggleDebugPressed = false;
     std::optional<int> primaryLevelOverride;

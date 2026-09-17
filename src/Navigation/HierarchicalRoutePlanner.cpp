@@ -234,6 +234,7 @@ RouteSearchStatus HierarchicalRoutePlanner::validateNextLeg(
         projectedBody.position = leg.start.position;
         projectedBody.level = leg.level;
         projectedBody.activeRampId.reset();
+        projectedBody.rampDirection.reset();
         const RouteRequest legRequest{
             destinationRequest.destination,
             destinationRequest.destinationPosition,

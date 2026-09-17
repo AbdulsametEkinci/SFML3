@@ -9,6 +9,7 @@
 #include "EntityKind.hpp"
 #include "GarrisonComponent.hpp"
 #include "HealthComponent.hpp"
+#include "RampTrafficPolicy.hpp"
 #include "ResourceSourceComponent.hpp"
 
 #include <optional>
@@ -37,7 +38,9 @@ struct EntityAssemblyProfile
         AreaOrientationPolicy::Fixed;
     bool pawn = false;
     bool worker = false;
+    bool combatAi = false;
     std::optional<int> workerInventoryCapacity;
     bool navigationAgent = false;
+    RampTrafficPolicy rampTraffic = RampTrafficPolicy::Exclusive;
     bool agentOrders = false;
 };

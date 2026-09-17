@@ -23,7 +23,13 @@ bool approach(EntityId worker, EntityId target, WorkerOrderExecutionContext& con
         context.transitions.end(worker, WorkerOrderEnd::RouteFailed);
         context.components.getWorker(worker)->scheduleTargetRecheck(
             context.workCatalog.retryDelay);
-        context.outIntents.emplace_back(MoveIntent{worker, {}});
+        context.outIntents.emplace_back(
+            MoveIntent{
+                worker,
+                {},
+                1.0f,
+                MoveIntentAuthority::WorkerOrder,
+            });
     }
     return result == WorkerApproachResult::Arrived;
 }
@@ -33,7 +39,13 @@ void targetLost(EntityId worker, WorkerOrderExecutionContext& context)
     context.transitions.end(worker, WorkerOrderEnd::TargetLost);
     auto& state = *context.components.getWorker(worker);
     state.cycle.finish(context.dt);
-    context.outIntents.emplace_back(MoveIntent{worker, {}});
+    context.outIntents.emplace_back(
+        MoveIntent{
+            worker,
+            {},
+            1.0f,
+            MoveIntentAuthority::WorkerOrder,
+        });
 }
 
 }

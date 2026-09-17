@@ -12,6 +12,11 @@ float length(sf::Vector2f value)
     return std::sqrt(value.x * value.x + value.y * value.y);
 }
 
+float dot(sf::Vector2f left, sf::Vector2f right)
+{
+    return left.x * right.x + left.y * right.y;
+}
+
 sf::Vector2f normalized(sf::Vector2f value)
 {
     const float magnitude = length(value);
@@ -19,13 +24,19 @@ sf::Vector2f normalized(sf::Vector2f value)
 }
 
 float ellipseSupportDistance(
-    const EllipseCollider& collider,
+    sf::Vector2f radii,
     sf::Vector2f direction)
 {
-    const sf::Vector2f radii = collider.size * 0.5f;
     return std::sqrt(
         radii.x * radii.x * direction.x * direction.x +
         radii.y * radii.y * direction.y * direction.y);
+}
+
+float ellipseSupportDistance(
+    const EllipseCollider& collider,
+    sf::Vector2f direction)
+{
+    return ellipseSupportDistance(collider.size * 0.5f, direction);
 }
 
 // Distance from a point to a finite segment.
@@ -57,15 +68,18 @@ float distanceToSegment(
 // pawns that a single point probe would miss.
 bool anyOccupantInCapsule(
     const CollisionWorld& world,
-    EntityId self,
+    const CollisionBodyView& agent,
     EntityId ignoredOccupant,
     sf::Vector2f segmentStart,
     sf::Vector2f segmentEnd,
-    int zoneLevel)
+    int zoneLevel,
+    bool allowFriendlyQueue = false,
+    std::optional<RampId> flowingRamp = std::nullopt,
+    std::optional<RampTraversalDirection> flowingDirection = std::nullopt)
 {
     for (const CollisionBodyView& candidate : world.bodies())
     {
-        if (candidate.id == self ||
+        if (candidate.id == agent.id ||
             candidate.id == ignoredOccupant ||
             !candidate.collision ||
             !candidate.collision->ellipse ||
@@ -75,8 +89,37 @@ bool anyOccupantInCapsule(
         }
         const EllipseCollider& other = *candidate.collision->ellipse;
         const sf::Vector2f center = other.centerAt(candidate.position);
+
+        // Same-team combat units are ordered by physical separation at the
+        // portal. Treating every queue member as a navigation obstacle makes
+        // the front and rear units reject one another and can deadlock the
+        // whole lane.
+        if (allowFriendlyQueue &&
+            canShareRampConvoy(agent, candidate))
+        {
+            continue;
+        }
+
+        // Only an actor whose traversal state still owns this ramp and
+        // direction is part of the same active flow. A unit parked beyond the
+        // exit must remain a blockage; otherwise navigation says "clear"
+        // while physical collision keeps the follower trapped at the portal.
+        if (flowingRamp && flowingDirection &&
+            canShareRampConvoy(agent, candidate))
+        {
+            const bool sameActiveFlow =
+                candidate.activeRampId == flowingRamp &&
+                candidate.rampDirection == flowingDirection;
+            if (sameActiveFlow)
+            {
+                continue;
+            }
+        }
+
+        const sf::Vector2f candidateRadii =
+            ellipseRadiiAgainst(candidate, agent);
         const float capsuleRadius =
-            std::max(other.size.x, other.size.y) * 0.5f;
+            std::max(candidateRadii.x, candidateRadii.y);
         if (distanceToSegment(center, segmentStart, segmentEnd) <=
             capsuleRadius)
         {
@@ -86,17 +129,23 @@ bool anyOccupantInCapsule(
     return false;
 }
 
-// Any rider physically on the corridor makes the ramp "dolu". Ramp capacity is
-// one by design (canShareRampCorridor is never enabled), so a rider on either
-// half of the slope blocks the traverse and followers must wait.
-bool anyRiderOnCorridor(
+// Ramps are directional single-lane corridors. Same-direction dynamic actors
+// may form a convoy once the leading collider has opened a safe center-to-
+// center gap. Opposing traffic and non-shareable actors keep exclusive access.
+RampBlockedZone riderBlockage(
     const CollisionWorld& world,
-    EntityId self,
-    const RampTraversalGeometry& ramp)
+    const CollisionBodyView& agent,
+    const RampTraversalGeometry& ramp,
+    RampTraversalDirection requestedDirection,
+    sf::Vector2f entrancePortal,
+    sf::Vector2f travelDirection)
 {
+    constexpr float convoySpacing = 10.0f;
+    const bool agentAlreadyOnRamp =
+        agent.activeRampId && *agent.activeRampId == ramp.id;
     for (const CollisionBodyView& candidate : world.bodies())
     {
-        if (candidate.id == self ||
+        if (candidate.id == agent.id ||
             !candidate.collision ||
             !candidate.collision->ellipse)
         {
@@ -124,9 +173,39 @@ bool anyRiderOnCorridor(
         {
             continue;
         }
-        return true;
+        const bool sharesDirection =
+            candidate.rampDirection &&
+            *candidate.rampDirection == requestedDirection;
+        if (!canShareRampConvoy(agent, candidate) ||
+            !sharesDirection)
+        {
+            return RampBlockedZone::Corridor;
+        }
+
+        if (agentAlreadyOnRamp)
+        {
+            continue;
+        }
+
+        const sf::Vector2f candidateCenter =
+            other.centerAt(candidate.position);
+        const float leaderProgress = dot(
+            candidateCenter - entrancePortal,
+            travelDirection);
+        const sf::Vector2f agentRadii =
+            ellipseRadiiAgainst(agent, candidate);
+        const sf::Vector2f candidateRadii =
+            ellipseRadiiAgainst(candidate, agent);
+        const float requiredHeadway =
+            ellipseSupportDistance(agentRadii, travelDirection) +
+            ellipseSupportDistance(candidateRadii, travelDirection) +
+            convoySpacing;
+        if (leaderProgress < requiredHeadway)
+        {
+            return RampBlockedZone::Entrance;
+        }
     }
-    return false;
+    return RampBlockedZone::None;
 }
 
 } // end anonymous namespace
@@ -161,28 +240,39 @@ RampBlockage RampCorridorEvaluator::evaluate(
     const float outwardClearance =
         ellipseSupportDistance(collider, direction) + 8.0f;
 
-    // Entrance: an entity queued just before the portal in the approach direction
-    // blocks the approach. Static terrain is deliberately not queried here;
-    // the navigation grid already validated the authored approach cells.
     const sf::Vector2f entrancePortal =
         isDescending ? upper : lower;
     const int entranceLevel =
         isDescending ? ramp.lowerLevel + 1 : ramp.lowerLevel;
+
+    // Corridor ownership is checked before the portal queues. This allows a
+    // same-direction convoy while preserving exclusive access against traffic
+    // entering from the opposite side.
+    const RampBlockedZone riderZone = riderBlockage(
+        world,
+        agent,
+        ramp,
+        traversalDirection,
+        entrancePortal,
+        direction);
+    if (riderZone != RampBlockedZone::None)
+    {
+        return {riderZone, 0.0f};
+    }
+
+    // Entrance: an entity queued just before the portal in the approach direction
+    // blocks the approach. Static terrain is deliberately not queried here;
+    // the navigation grid already validated the authored approach cells.
     if (anyOccupantInCapsule(
             world,
-            agent.id,
+            agent,
             ignoredOccupant,
             entrancePortal,
             entrancePortal - direction * outwardClearance,
-            entranceLevel))
+            entranceLevel,
+            true))
     {
         return {RampBlockedZone::Entrance, 0.0f};
-    }
-
-    // Corridor: any rider on the ramp blocks it.
-    if (anyRiderOnCorridor(world, agent.id, ramp))
-    {
-        return {RampBlockedZone::Corridor, 0.5f};
     }
 
     // Exit: an entity parked just beyond the portal in the exit direction
@@ -193,11 +283,14 @@ RampBlockage RampCorridorEvaluator::evaluate(
         isDescending ? ramp.lowerLevel : ramp.lowerLevel + 1;
     if (anyOccupantInCapsule(
             world,
-            agent.id,
+            agent,
             ignoredOccupant,
             exitPortal,
             exitPortal + direction * outwardClearance,
-            exitLevel))
+            exitLevel,
+            false,
+            ramp.id,
+            traversalDirection))
     {
         return {RampBlockedZone::Exit, 1.0f};
     }

@@ -62,6 +62,13 @@ enum class EntityKind
            kind == EntityKind::Pawn;
 }
 
+[[nodiscard]] inline bool isArmyUnitKind(EntityKind kind)
+{
+    return kind == EntityKind::Warrior ||
+           kind == EntityKind::Lancer ||
+           kind == EntityKind::Archer;
+}
+
 // Player-owned actors participate in faction rules. Sheep remains a neutral
 // harvestable resource even though it is animated like a unit.
 [[nodiscard]] inline bool isFactionEntityKind(EntityKind kind)

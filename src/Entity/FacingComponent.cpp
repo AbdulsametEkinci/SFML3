@@ -1,12 +1,14 @@
 #include "FacingComponent.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace
 {
 constexpr float directionEpsilon = 0.001f;
+}
 
-FacingDirection directionFromVector(sf::Vector2f direction)
+FacingDirection facingDirectionFromVector(sf::Vector2f direction)
 {
     constexpr float pi = 3.14159265358979323846f;
     constexpr float sectorSize = pi / 4.0f;
@@ -14,7 +16,6 @@ FacingDirection directionFromVector(sf::Vector2f direction)
         std::lround(std::atan2(direction.y, direction.x) / sectorSize));
     sector = (sector % 8 + 8) % 8;
     return static_cast<FacingDirection>(sector);
-}
 }
 
 sf::Vector2f facingDirectionVector(FacingDirection direction)
@@ -61,7 +62,42 @@ void FacingComponent::face(sf::Vector2f direction)
     {
         m_horizontal = HorizontalFacing::Right;
     }
-    m_direction = directionFromVector(direction);
+    m_direction = facingDirectionFromVector(direction);
+}
+
+void FacingComponent::faceStable(
+    sf::Vector2f direction,
+    float hysteresisRadians)
+{
+    const float directionLength = std::sqrt(
+        direction.x * direction.x + direction.y * direction.y);
+    if (directionLength <= directionEpsilon)
+    {
+        return;
+    }
+
+    const FacingDirection requested = facingDirectionFromVector(direction);
+    if (requested == m_direction)
+    {
+        return;
+    }
+
+    constexpr float pi = 3.14159265358979323846f;
+    constexpr float halfSector = pi / 8.0f;
+    const sf::Vector2f normalizedDirection = direction / directionLength;
+    const sf::Vector2f currentDirection = facingDirectionVector(m_direction);
+    const float alignment = std::clamp(
+        normalizedDirection.x * currentDirection.x +
+            normalizedDirection.y * currentDirection.y,
+        -1.0f,
+        1.0f);
+    const float switchThreshold = halfSector +
+        std::max(hysteresisRadians, 0.0f);
+    if (std::acos(alignment) <= switchThreshold)
+    {
+        return;
+    }
+    face(direction);
 }
 
 HorizontalFacing FacingComponent::horizontal() const

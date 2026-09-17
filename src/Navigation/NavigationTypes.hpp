@@ -72,6 +72,9 @@ struct RouteRequest
     sf::Vector2f destinationPosition;
     int level = 0;
     std::vector<GridCell> goals;
+    // While approaching this ramp, same-team Convoy bodies touching the
+    // portal are a physical queue, not static A* obstacles.
+    std::optional<RampId> convoyRamp;
 };
 
 struct RoutePlan

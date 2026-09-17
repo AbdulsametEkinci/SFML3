@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RampTrafficPolicy.hpp"
 #include "../Navigation/NavigationTypes.hpp"
 
 #include <SFML/System/Vector2.hpp>
@@ -22,6 +23,7 @@ enum class NavigationPathState
 
 struct NavigationAgentComponent
 {
+    RampTrafficPolicy rampTraffic = RampTrafficPolicy::Exclusive;
     EntityId destination;
     sf::Vector2f destinationPosition;
     int destinationLevel = 0;

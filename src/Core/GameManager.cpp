@@ -158,6 +158,38 @@ void GameManager::closeDialogue(EntityId actor, EntityId speaker)
     m_session.enqueue(Gameplay::CloseDialogueIntent{actor, speaker});
 }
 
+void GameManager::selectArmyUnits(
+    EntityId exemplar,
+    bool additive,
+    bool allOfKind)
+{
+    const Gameplay::ArmySelectionOperation operation = allOfKind
+        ? (additive
+               ? Gameplay::ArmySelectionOperation::AddKind
+               : Gameplay::ArmySelectionOperation::ReplaceKind)
+        : (additive
+               ? Gameplay::ArmySelectionOperation::Toggle
+               : Gameplay::ArmySelectionOperation::Replace);
+    m_session.enqueue(
+        Gameplay::SelectArmyUnitsIntent{exemplar, operation});
+}
+
+const std::vector<Presentation::ArmyRosterEntryState>&
+GameManager::armyRoster() const
+{
+    return m_presenter.snapshot().armyRoster;
+}
+
+std::optional<UnitOrderKind> GameManager::contextualUnitOrderAt(
+    sf::Vector2f position) const
+{
+    if (!m_loaded || m_session.isDialogueActive())
+    {
+        return std::nullopt;
+    }
+    return m_worldInteraction.contextualUnitOrderAt(position, m_session);
+}
+
 void GameManager::playUiClick()
 {
     m_presenter.playUiClick();

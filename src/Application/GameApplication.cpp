@@ -9,6 +9,7 @@
 #include <SFML/Window/WindowEnums.hpp>
 
 #include <algorithm>
+#include <array>
 #include <iostream>
 #include <optional>
 #include <utility>
@@ -150,7 +151,10 @@ void GameApplication::processEvents()
         }
 
         const UI::ScreenUiEventResult uiResult =
-            m_screenUi.handleEvent(*event, m_window);
+            m_screenUi.handleEvent(
+                *event,
+                m_window,
+                m_input.additiveSelectionHeld());
         if (event->is<sf::Event::MouseButtonPressed>() &&
             uiResult.action == UI::ScreenUiEventAction::Consumed)
         {
@@ -240,6 +244,15 @@ bool GameApplication::handleUiResult(UI::ScreenUiEventResult result)
             m_game.closeDialogue(m_dialogueActor, m_dialogueSpeaker);
         }
         return true;
+    case UI::ScreenUiEventAction::ArmySelectionRequested:
+        if (result.armySelection)
+        {
+            m_game.selectArmyUnits(
+                result.armySelection->entity,
+                result.armySelection->additive,
+                result.armySelection->allOfKind);
+        }
+        return result.armySelection.has_value();
     case UI::ScreenUiEventAction::Consumed:
         return true;
     case UI::ScreenUiEventAction::Ignored:
@@ -297,15 +310,33 @@ void GameApplication::update(float dt)
     if (m_controller.state() == ApplicationState::Gameplay)
     {
         m_presentationTime += dt;
-        m_game.worldPointerMoved(
-            worldPosition(sf::Mouse::getPosition(m_window)));
+        const sf::Vector2f mouseWorld =
+            worldPosition(sf::Mouse::getPosition(m_window));
+        m_game.worldPointerMoved(mouseWorld);
         m_game.update(dt, m_input.captureSnapshot());
+
+        std::vector<UI::ArmyRosterItemModel> roster;
+        roster.reserve(m_game.armyRoster().size());
+        for (const Presentation::ArmyRosterEntryState& unit :
+             m_game.armyRoster())
+        {
+            roster.push_back({unit.entity, unit.kind, unit.selected});
+        }
+        m_screenUi.setArmyRoster(std::move(roster));
+        const std::optional<UnitOrderKind> contextualOrder =
+            m_game.contextualUnitOrderAt(mouseWorld);
+        m_screenUi.setCommandCursor(
+            !contextualOrder
+                ? UI::CommandCursorMode::None
+                : *contextualOrder == UnitOrderKind::AttackTarget
+                      ? UI::CommandCursorMode::Attack
+                      : UI::CommandCursorMode::Defence);
 
         // Presentation follows gameplay, matching a Unity LateUpdate camera.
         m_camera.update(m_game.cameraTarget().position, dt);
         m_camera.fitToWindow(m_window.getSize());
-        worldPointerInteractive = m_game.isWorldUiInteractive(
-            worldPosition(sf::Mouse::getPosition(m_window)));
+        worldPointerInteractive =
+            m_game.isWorldUiInteractive(mouseWorld);
     }
     m_screenUi.setWorldPointerInteractive(worldPointerInteractive);
     m_screenUi.update(m_window, dt);

@@ -169,6 +169,39 @@ std::uint32_t ProjectileSystem::launch(
     return id;
 }
 
+void ProjectileSystem::collectThreats(
+    std::vector<ProjectileThreatSnapshot>& outThreats) const
+{
+    outThreats.clear();
+    outThreats.reserve(m_active.size());
+    for (const ActiveProjectile& projectile : m_active)
+    {
+        if (projectile.completed || !projectile.launch.target)
+        {
+            continue;
+        }
+        const float duration = std::max(
+            projectile.launch.flightDuration,
+            0.01f);
+        const float progress = std::clamp(
+            projectile.elapsed / duration,
+            0.0f,
+            1.0f);
+        outThreats.push_back(
+            {
+                projectile.id,
+                projectile.launch.source,
+                projectile.launch.target,
+                ProjectileTrajectory::positionAt(
+                    projectile.launch.sourcePosition,
+                    projectile.launch.targetPosition,
+                    projectile.launch.arcHeight,
+                    progress),
+                std::max(duration - projectile.elapsed, 0.0f),
+            });
+    }
+}
+
 void ProjectileSystem::update(
     float dt,
     CollisionWorld& collisionWorld,

@@ -74,6 +74,7 @@ void prewarmNavigationSurfaces(
 
             probe.level = level->level;
             probe.activeRampId.reset();
+            probe.rampDirection.reset();
             (void)surfaces.obtain(*level, probe, collisionWorld);
         }
         });
@@ -90,6 +91,9 @@ void SimulationPipeline::initialize(
     m_workerAcquisitions.clear();
     m_projectiles.reset();
     m_aiIntents.configure(world);
+    m_combatAiIntents.clear();
+    m_combatNavigation.clear();
+    m_unitOrders.clear();
     m_navigation.clear();
     m_resourceRouteQualification.clear();
     m_navigationSurfaces.clear();
@@ -132,7 +136,7 @@ void SimulationPipeline::update(
         : frame.externalIntents;
     if (!dialogueWasActive)
     {
-        intents.reserve(intents.size() + entities.size() + 6);
+        intents.reserve(intents.size() + entities.size() * 4 + 6);
         m_playerIntents.collect(frame.input, frame.controls, intents);
     }
 
@@ -167,6 +171,10 @@ void SimulationPipeline::update(
         intents,
         world,
         state.buildingPlacement, transitions);
+    // Strategic commands become persistent data before tactical AI runs.
+    // Selection/UI never controls movement or combat actions directly.
+    m_unitOrders.apply(intents, world);
+    m_unitOrders.maintainAutonomousDefaults(world);
 
     // Placement may spawn a fully collidable entity. Build the immutable
     // physics view afterwards so the new building blocks this same frame.
@@ -176,6 +184,21 @@ void SimulationPipeline::update(
         CollisionBodyAdapter::fromRegistry(entities, components));
     m_navigation.beginFrame(collisionWorld);
     m_resourceRouteQualification.beginFrame(collisionWorld);
+    m_combatAiIntents.collect(
+        world,
+        m_projectiles,
+        collisionWorld,
+        frame.dt,
+        intents);
+    m_combatNavigation.resolve(
+        world,
+        m_navigation,
+        collisionWorld,
+        frame.dt);
+    m_combatSteering.resolve(
+        world,
+        frame.dt,
+        intents);
     WorkerOrderExecutionContext workerContext{
         entities,
         components,

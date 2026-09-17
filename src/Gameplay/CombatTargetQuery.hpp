@@ -46,6 +46,23 @@ struct CombatTargetSnapshot
     const ComponentRegistry& components,
     const CollisionWorld& collisionWorld);
 
+// Predicts the authored attack orientation that ActionSystem will commit when
+// aiming from actorPosition toward targetPosition.
+[[nodiscard]] sf::Vector2f attackDirectionToward(
+    const AttackProfile& attack,
+    sf::Vector2f actorPosition,
+    sf::Vector2f targetPosition);
+
+// Authoritative direct-attack geometry query shared by tactical range checks,
+// engagement-slot validation and AttackResolver. radiusScale below one is a
+// deliberate safety margin for navigation destinations.
+[[nodiscard]] bool attackAreaOverlapsTargetAt(
+    const AttackProfile& attack,
+    sf::Vector2f actorPosition,
+    sf::Vector2f attackDirection,
+    const CombatTargetSnapshot& target,
+    float radiusScale = 1.0f);
+
 // Explicit target wins when supplied. A targetless command acquires the
 // nearest legal body intersecting the attack's circular/elliptical range.
 [[nodiscard]] std::optional<CombatTargetSnapshot> acquireAttackTarget(

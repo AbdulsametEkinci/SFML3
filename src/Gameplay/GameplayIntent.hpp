@@ -3,6 +3,7 @@
 #include "../World/EntityId.hpp"
 #include "../Entity/BuildingArchetype.hpp"
 #include "../Entity/PawnComponent.hpp"
+#include "../Entity/UnitOrderKind.hpp"
 
 #include <SFML/System/Vector2.hpp>
 
@@ -12,6 +13,15 @@
 
 namespace Gameplay
 {
+enum class MoveIntentAuthority
+{
+    Unspecified = 0,
+    ScriptedRoute = 10,
+    PlayerControl = 20,
+    WorkerOrder = 30,
+    CombatOrder = 40,
+};
+
 // Intents describe requested gameplay outcomes. They contain no execution
 // behavior and no entity pointers; systems decide whether each request is
 // currently legal.
@@ -19,6 +29,12 @@ struct MoveIntent
 {
     EntityId actor;
     sf::Vector2f direction;
+    // Tactical catch-up/kite policy may temporarily scale authored movement
+    // speed. Movement remains the sole place that turns it into velocity.
+    float speedMultiplier = 1.0f;
+    // Movement arbitration is explicit. Producer call order must not silently
+    // decide which subsystem owns an actor this frame.
+    MoveIntentAuthority authority = MoveIntentAuthority::Unspecified;
 };
 
 // A directed combat command: the actor initiates an attack toward a target, in
@@ -44,6 +60,34 @@ struct SetDefenceIntent
     EntityId actor;
     bool active = false;
     std::optional<sf::Vector2f> direction;
+};
+
+enum class ArmySelectionOperation
+{
+    Replace,
+    Toggle,
+    ReplaceKind,
+    AddKind,
+};
+
+struct SelectArmyUnitsIntent
+{
+    EntityId exemplar;
+    ArmySelectionOperation operation = ArmySelectionOperation::Replace;
+};
+
+// One immutable command packet captures the selected ids at click time. The
+// UnitOrderSystem validates every actor and expands the command into persistent
+// data components; UI never starts movement, defence, or attacks directly.
+struct IssueUnitOrderIntent
+{
+    std::vector<EntityId> actors;
+    UnitOrderKind order = UnitOrderKind::AttackTarget;
+    EntityId target;
+    // Authored/AI orders may limit autonomous engagement. Player-issued
+    // direct orders leave this empty and therefore pursue their chosen target.
+    std::optional<float> engagementRadius;
+    UnitOrderTargetPolicy targetPolicy = UnitOrderTargetPolicy::Explicit;
 };
 
 struct InteractIntent
@@ -119,6 +163,8 @@ using Intent = std::variant<
     MoveIntent,
     AttackIntent,
     SetDefenceIntent,
+    SelectArmyUnitsIntent,
+    IssueUnitOrderIntent,
     InteractIntent,
     AdvanceDialogueIntent,
     SelectDialogueChoiceIntent,

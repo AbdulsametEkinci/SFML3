@@ -40,7 +40,7 @@ bool EntityCollisionPolicy::pushOutAtLevel(
 
     bool corrected = false;
     sf::Vector2f center = collider.centerAt(position);
-    const sf::Vector2f radii = collider.size * 0.5f;
+    const sf::Vector2f authoredRadii = collider.size * 0.5f;
     for (const CollisionBodyView& candidate : m_bodies)
     {
         if (candidate.id == body.id ||
@@ -98,9 +98,9 @@ bool EntityCollisionPolicy::pushOutAtLevel(
             if (const std::optional<sf::Vector2f> correction =
                     CollisionGeometryQueries::pushEllipseOutOfEllipse(
                         center,
-                        radii,
+                        ellipseRadiiAgainst(body, candidate),
                         other.centerAt(candidate.position),
-                        other.size * 0.5f))
+                        ellipseRadiiAgainst(candidate, body)))
             {
                 position += *correction;
                 center += *correction;
@@ -117,7 +117,7 @@ bool EntityCollisionPolicy::pushOutAtLevel(
                         CollisionGeometryQueries::
                             pushEllipseOutOfRectangle(
                                 center,
-                                radii,
+                                authoredRadii,
                                 cell.boundsAt(
                                     candidate.position)))
                 {
@@ -139,7 +139,7 @@ bool EntityCollisionPolicy::pushOutAtLevel(
             if (const std::optional<sf::Vector2f> correction =
                     CollisionGeometryQueries::pushEllipseOutOfEllipse(
                         center,
-                        radii,
+                        authoredRadii,
                         guard.centerAt(candidate.position),
                         guard.size * 0.5f))
             {

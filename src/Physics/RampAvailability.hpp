@@ -1,17 +1,13 @@
 #pragma once
 
+#include "../World/RampTraversalDirection.hpp"
+
 enum class RampBlockedZone
 {
     None,
     Entrance,
     Corridor,
     Exit,
-};
-
-enum class RampTraversalDirection
-{
-    LowerToUpper,
-    UpperToLower,
 };
 
 struct RampBlockage

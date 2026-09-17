@@ -190,6 +190,13 @@ struct ResourceDepositPopupState
     float elapsed = 0.0f;
 };
 
+struct ArmyRosterEntryState
+{
+    EntityId entity;
+    EntityKind kind = EntityKind::Unknown;
+    bool selected = false;
+};
+
 struct WorldSnapshot
 {
     RenderSnapshot render;
@@ -198,5 +205,6 @@ struct WorldSnapshot
     CameraTarget camera;
     ResourceStockpileState resources;
     std::vector<ResourceDepositPopupState> resourceDepositPopups;
+    std::vector<ArmyRosterEntryState> armyRoster;
 };
 }

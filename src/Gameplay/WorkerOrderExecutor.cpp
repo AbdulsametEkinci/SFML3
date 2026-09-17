@@ -21,7 +21,13 @@ void WorkerOrderExecutor::execute(EntityId worker,
     {
         state.cycle.finish(context.dt);
         state.isMoving = false;
-        context.outIntents.emplace_back(MoveIntent{worker, {}});
+        context.outIntents.emplace_back(
+            MoveIntent{
+                worker,
+                {},
+                1.0f,
+                MoveIntentAuthority::WorkerOrder,
+            });
     }
     else if (const auto* gather = orders.get<GatherResourceOrder>())
         GatherOrderExecutor{}.execute(worker, *gather, context);

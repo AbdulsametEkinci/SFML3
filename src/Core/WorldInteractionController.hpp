@@ -5,6 +5,9 @@
 
 #include <SFML/System/Vector2.hpp>
 
+#include <optional>
+#include <vector>
+
 namespace Rendering
 {
 struct RenderScene;
@@ -29,6 +32,10 @@ public:
         sf::Vector2f position,
         Gameplay::GameSession& session);
 
+    [[nodiscard]] std::optional<UnitOrderKind> contextualUnitOrderAt(
+        sf::Vector2f position,
+        const Gameplay::GameSession& session) const;
+
     [[nodiscard]] bool cancelBuildingPlacement(
         Gameplay::GameSession& session);
     [[nodiscard]] bool isInteractiveAt(
@@ -40,9 +47,21 @@ public:
     void cancel(Gameplay::GameSession& session);
 
 private:
+    struct CommandTarget
+    {
+        UnitOrderKind order = UnitOrderKind::AttackTarget;
+        EntityId target;
+    };
+
+    [[nodiscard]] std::optional<CommandTarget> commandTargetAt(
+        sf::Vector2f position,
+        const Gameplay::GameSession& session) const;
+    [[nodiscard]] static std::vector<EntityId> selectedArmy(
+        const Gameplay::GameSession& session);
     static void enqueue(
         const UI::WorldUiAction& action,
         Gameplay::GameSession& session);
 
     UI::WorldUiInteraction m_interaction;
+    std::optional<CommandTarget> m_capturedCommandTarget;
 };

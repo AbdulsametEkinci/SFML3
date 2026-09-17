@@ -25,6 +25,7 @@ public:
 
     [[nodiscard]] InputEventResult handleEvent(const sf::Event& event);
     [[nodiscard]] InputSnapshot captureSnapshot();
+    [[nodiscard]] bool additiveSelectionHeld() const;
     void reset();
 
 private:
@@ -49,9 +50,10 @@ private:
     EdgeButton m_primaryDefend;
     EdgeButton m_primaryInteract;
     EdgeButton m_debugUnitAttack;
-    EdgeButton m_debugUnitDefend;
     EdgeButton m_archerAttack;
     EdgeButton m_toggleDebug;
+    bool m_leftShiftDown = false;
+    bool m_rightShiftDown = false;
     std::array<bool, 3> m_levelOverrideDown{};
     std::optional<int> m_pendingLevelOverride;
 };

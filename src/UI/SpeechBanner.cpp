@@ -337,6 +337,11 @@ bool SpeechBanner::isPointerInteractive() const
     return false;
 }
 
+bool SpeechBanner::blocksUnderlyingInput() const
+{
+    return m_visible;
+}
+
 bool SpeechBanner::acceptsInput() const
 {
     return m_visible && !m_closing && m_transitionProgress >= 1.0f;

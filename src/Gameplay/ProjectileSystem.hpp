@@ -29,6 +29,17 @@ struct ProjectileLaunchRequest
     int sourceDepth = 0;
 };
 
+// Read-only tactical projection of one live projectile. AI may react to this
+// fact, but collision and ProjectileSystem still decide what body is hit.
+struct ProjectileThreatSnapshot
+{
+    std::uint32_t projectileId = 0;
+    EntityId source;
+    EntityId intendedTarget;
+    sf::Vector2f position;
+    float remainingFlightTime = 0.0f;
+};
+
 // Lightweight gameplay projectile pool. Projectiles are transient combat
 // deliveries rather than selectable world entities, so they do not enter the
 // entity/component registry or movement collision response.
@@ -39,6 +50,9 @@ public:
 
     [[nodiscard]] std::uint32_t launch(
         const ProjectileLaunchRequest& request);
+
+    void collectThreats(
+        std::vector<ProjectileThreatSnapshot>& outThreats) const;
 
     void update(
         float dt,

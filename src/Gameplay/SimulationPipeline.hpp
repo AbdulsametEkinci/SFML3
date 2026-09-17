@@ -1,6 +1,9 @@
 #pragma once
 
 #include "AiIntentSystem.hpp"
+#include "CombatAiIntentSystem.hpp"
+#include "CombatNavigationSystem.hpp"
+#include "CombatSteeringSystem.hpp"
 #include "ControlAssignments.hpp"
 #include "BuildingPlacementState.hpp"
 #include "DialogueSessionState.hpp"
@@ -12,6 +15,7 @@
 #include "ResourceStockpile.hpp"
 #include "ResourceProfileCatalog.hpp"
 #include "SelectionState.hpp"
+#include "UnitOrderSystem.hpp"
 #include "../Input/InputSnapshot.hpp"
 #include "../Navigation/NavigationSystem.hpp"
 #include "../World/EntityCommandBuffer.hpp"
@@ -59,6 +63,10 @@ private:
     WorkerAcquisitionQueue m_workerAcquisitions;
     PlayerIntentSystem m_playerIntents;
     AiIntentSystem m_aiIntents;
+    CombatAiIntentSystem m_combatAiIntents;
+    CombatNavigationSystem m_combatNavigation;
+    CombatSteeringSystem m_combatSteering;
+    UnitOrderSystem m_unitOrders;
     ProjectileSystem m_projectiles;
     Navigation::NavigationSurfaceCache m_navigationSurfaces;
     World::EntityCommandBuffer m_structuralCommands;

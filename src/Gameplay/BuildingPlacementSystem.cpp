@@ -26,7 +26,8 @@ void BuildingPlacementSystem::apply(
 {
     for (const Intent& intent : intents)
     {
-        if (std::holds_alternative<SelectEntityIntent>(intent))
+        if (std::holds_alternative<SelectEntityIntent>(intent) ||
+            std::holds_alternative<SelectArmyUnitsIntent>(intent))
         {
             if (state.phase != BuildingPlacementPhase::Inactive)
             {

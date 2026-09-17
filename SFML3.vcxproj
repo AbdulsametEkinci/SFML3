@@ -169,6 +169,12 @@
     <ClCompile Include="src\Gameplay\CollisionBodyAdapter.cpp" />
     <ClCompile Include="src\Gameplay\ActionSystem.cpp" />
     <ClCompile Include="src\Gameplay\AiIntentSystem.cpp" />
+    <ClCompile Include="src\Gameplay\CombatAiIntentSystem.cpp" />
+    <ClCompile Include="src\Gameplay\CombatNavigationSystem.cpp" />
+    <ClCompile Include="src\Gameplay\CombatSpatialPolicy.cpp" />
+    <ClCompile Include="src\Gameplay\CombatSteeringSystem.cpp" />
+    <ClCompile Include="src\Gameplay\CombatTargetingPolicy.cpp" />
+    <ClCompile Include="src\Gameplay\UnitOrderSystem.cpp" />
     <ClCompile Include="src\Gameplay\EntityStateSystem.cpp" />
     <ClCompile Include="src\Gameplay\ExternalMotionSystem.cpp" />
     <ClCompile Include="src\Gameplay\GameSession.cpp" />
@@ -251,6 +257,7 @@
     <ClCompile Include="src\Rendering\WorldRenderer.cpp" />
     <ClCompile Include="src\Rendering\WorldTextureStore.cpp" />
     <ClCompile Include="src\Rendering\WorldDebugRenderer.cpp" />
+    <ClCompile Include="src\UI\ArmyRosterHud.cpp" />
     <ClCompile Include="src\UI\Button.cpp" />
     <ClCompile Include="src\UI\ButtonVisual.cpp" />
     <ClCompile Include="src\UI\HorizontalThreeSlice.cpp" />
@@ -317,6 +324,12 @@
     <ClInclude Include="src\Gameplay\BuildingPlacementValidator.hpp" />
     <ClInclude Include="src\Gameplay\ActionSystem.hpp" />
     <ClInclude Include="src\Gameplay\AiIntentSystem.hpp" />
+    <ClInclude Include="src\Gameplay\CombatAiIntentSystem.hpp" />
+    <ClInclude Include="src\Gameplay\CombatNavigationSystem.hpp" />
+    <ClInclude Include="src\Gameplay\CombatSpatialPolicy.hpp" />
+    <ClInclude Include="src\Gameplay\CombatSteeringSystem.hpp" />
+    <ClInclude Include="src\Gameplay\CombatTargetingPolicy.hpp" />
+    <ClInclude Include="src\Gameplay\UnitOrderSystem.hpp" />
     <ClInclude Include="src\Gameplay\EntityStateSystem.hpp" />
     <ClInclude Include="src\Gameplay\ExternalMotionSystem.hpp" />
     <ClInclude Include="src\Gameplay\ControlAssignments.hpp" />
@@ -363,6 +376,13 @@
     <ClInclude Include="src\Entity\BuildingComponent.hpp" />
     <ClInclude Include="src\Entity\DamageReceiverComponent.hpp" />
     <ClInclude Include="src\Entity\CollisionComponent.hpp" />
+    <ClInclude Include="src\Entity\CombatAiComponent.hpp" />
+    <ClInclude Include="src\Entity\CombatSpatialSlotComponent.hpp" />
+    <ClInclude Include="src\Entity\NavigationGoalComponent.hpp" />
+    <ClInclude Include="src\Entity\SteeringRequestComponent.hpp" />
+    <ClInclude Include="src\Entity\SteeringStateComponent.hpp" />
+    <ClInclude Include="src\Entity\UnitOrderComponent.hpp" />
+    <ClInclude Include="src\Entity\UnitOrderKind.hpp" />
     <ClInclude Include="src\Entity\Collider.hpp" />
     <ClInclude Include="src\Entity\EntityFactory.hpp" />
     <ClInclude Include="src\Entity\EntityAssemblyProfile.hpp" />
@@ -384,6 +404,7 @@
     <ClInclude Include="src\Entity\PawnComponent.hpp" />
     <ClInclude Include="src\Entity\ProjectileKind.hpp" />
     <ClInclude Include="src\Entity\RampTraversalComponent.hpp" />
+    <ClInclude Include="src\Entity\RampTrafficPolicy.hpp" />
     <ClInclude Include="src\Entity\ResourceKind.hpp" />
     <ClInclude Include="src\Entity\ResourceSourceComponent.hpp" />
     <ClInclude Include="src\Entity\TransformComponent.hpp" />
@@ -487,6 +508,7 @@
     <ClInclude Include="src\UI\ToolSlotControl.hpp" />
     <ClInclude Include="src\UI\BuildChoiceControl.hpp" />
     <ClInclude Include="src\UI\SelectionControl.hpp" />
+    <ClInclude Include="src\UI\ArmyRosterHud.hpp" />
     <ClInclude Include="src\UI\Button.hpp" />
     <ClInclude Include="src\UI\MouseCursor.hpp" />
     <ClInclude Include="src\UI\ScreenUi.hpp" />
@@ -498,6 +520,7 @@
     <ClInclude Include="src\Validation\GameplayValidation.hpp" />
     <ClInclude Include="src\World\EntityId.hpp" />
     <ClInclude Include="src\World\RampId.hpp" />
+    <ClInclude Include="src\World\RampTraversalDirection.hpp" />
     <ClInclude Include="src\World\WorldGeometry.hpp" />
     <ClInclude Include="src\World\ComponentRegistry.hpp" />
     <ClInclude Include="src\World\EntityRegistry.hpp" />

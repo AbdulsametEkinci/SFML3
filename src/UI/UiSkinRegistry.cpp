@@ -129,6 +129,36 @@ UiSkinRegistry::UiSkinRegistry()
             {{0, 0}, {64, 64}},
         });
     m_sprites.emplace(
+        SkinId::AttackOrderIcon,
+        SpriteSkin{
+            "Assets/UI Elements/UI Elements/Icons/Icon_05.png",
+            {{0, 0}, {64, 64}},
+        });
+    m_sprites.emplace(
+        SkinId::DefenceOrderIcon,
+        SpriteSkin{
+            "Assets/UI Elements/UI Elements/Icons/Icon_06.png",
+            {{0, 0}, {64, 64}},
+        });
+    m_sprites.emplace(
+        SkinId::WarriorAvatar,
+        SpriteSkin{
+            "Assets/UI Elements/UI Elements/Human Avatars/Avatars_01.png",
+            {{0, 0}, {256, 256}},
+        });
+    m_sprites.emplace(
+        SkinId::LancerAvatar,
+        SpriteSkin{
+            "Assets/UI Elements/UI Elements/Human Avatars/Avatars_02.png",
+            {{0, 0}, {256, 256}},
+        });
+    m_sprites.emplace(
+        SkinId::ArcherAvatar,
+        SpriteSkin{
+            "Assets/UI Elements/UI Elements/Human Avatars/Avatars_03.png",
+            {{0, 0}, {256, 256}},
+        });
+    m_sprites.emplace(
         SkinId::Icon09,
         SpriteSkin{
             "Assets/UI Elements/UI Elements/Icons/Icon_09.png",
@@ -180,6 +210,20 @@ UiSkinRegistry::UiSkinRegistry()
             "Assets/UI Elements/UI Elements/Cursors/Cursor_02.png",
             {{0, 0}, {64, 64}},
             {25.0f, 17.0f},
+        });
+    m_mouseCursors.emplace(
+        SkinId::AttackOrderIcon,
+        MouseCursorSkin{
+            "Assets/UI Elements/UI Elements/Icons/Icon_05.png",
+            {{0, 0}, {64, 64}},
+            {32.0f, 32.0f},
+        });
+    m_mouseCursors.emplace(
+        SkinId::DefenceOrderIcon,
+        MouseCursorSkin{
+            "Assets/UI Elements/UI Elements/Icons/Icon_06.png",
+            {{0, 0}, {64, 64}},
+            {32.0f, 32.0f},
         });
 
     m_placementCursors.emplace(

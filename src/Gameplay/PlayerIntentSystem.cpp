@@ -21,7 +21,12 @@ void PlayerIntentSystem::collect(
     if (primary)
     {
         outIntents.emplace_back(
-            MoveIntent{primary, input.primaryMovement});
+            MoveIntent{
+                primary,
+                input.primaryMovement,
+                1.0f,
+                MoveIntentAuthority::PlayerControl,
+            });
         if (input.primaryAttackPressed)
         {
             outIntents.emplace_back(
@@ -56,7 +61,12 @@ void PlayerIntentSystem::collect(
     if (debugUnit)
     {
         outIntents.emplace_back(
-            MoveIntent{debugUnit, input.debugUnitMovement});
+            MoveIntent{
+                debugUnit,
+                input.debugUnitMovement,
+                1.0f,
+                MoveIntentAuthority::PlayerControl,
+            });
         if (input.debugUnitAttackPressed)
         {
             outIntents.emplace_back(
@@ -73,7 +83,12 @@ void PlayerIntentSystem::collect(
     if (archer)
     {
         outIntents.emplace_back(
-            MoveIntent{archer, input.archerMovement});
+            MoveIntent{
+                archer,
+                input.archerMovement,
+                1.0f,
+                MoveIntentAuthority::PlayerControl,
+            });
         if (input.archerAttackPressed)
         {
             outIntents.emplace_back(
@@ -83,12 +98,6 @@ void PlayerIntentSystem::collect(
                     directionIntent(input.archerMovement),
                 });
         }
-        outIntents.emplace_back(
-            SetDefenceIntent{
-                debugUnit,
-                input.debugUnitDefenceHeld,
-                directionIntent(input.debugUnitMovement),
-            });
     }
 }
 }

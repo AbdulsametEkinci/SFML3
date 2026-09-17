@@ -21,9 +21,11 @@ public:
         const CollisionBodyView& agent,
         EntityId destination,
         const std::vector<GridCell>& destinationGoals,
+        std::optional<RampId> convoyRamp,
         const std::vector<CollisionBodyView>& bodies,
         const CollisionWorld& collisionWorld)
         : m_grid(grid),
+          m_agent(agent),
           m_blocked(
               static_cast<std::size_t>(grid.width * grid.height),
               0)
@@ -47,6 +49,16 @@ public:
             if (obstacle.id == destination)
             {
                 destinationBody = &obstacle;
+                continue;
+            }
+
+            if (convoyRamp && canShareRampConvoy(agent, obstacle) &&
+                (obstacle.activeRampId == convoyRamp ||
+                 collisionWorld.overlapsRamp(
+                     obstacle,
+                     obstacle.position,
+                     *convoyRamp)))
+            {
                 continue;
             }
 
@@ -98,9 +110,7 @@ private:
         }
         if (obstacle.collision->ellipse)
         {
-            markEllipse(
-                *obstacle.collision->ellipse,
-                obstacle.position);
+            markEllipse(obstacle);
         }
         if (obstacle.collision->tileMask)
         {
@@ -138,14 +148,18 @@ private:
         }
     }
 
-    void markEllipse(
-        const EllipseCollider& obstacle,
-        sf::Vector2f obstaclePosition)
+    void markEllipse(const CollisionBodyView& obstacleBody)
     {
+        const EllipseCollider& obstacle =
+            *obstacleBody.collision->ellipse;
+        const sf::Vector2f agentRadii =
+            ellipseRadiiAgainst(m_agent, obstacleBody);
+        const sf::Vector2f obstacleRadii =
+            ellipseRadiiAgainst(obstacleBody, m_agent);
         const sf::Vector2f obstacleCenter =
-            obstacle.centerAt(obstaclePosition);
+            obstacle.centerAt(obstacleBody.position);
         const sf::Vector2f combinedRadii =
-            m_agentRadii + obstacle.size * 0.5f;
+            agentRadii + obstacleRadii;
         const sf::FloatRect pivotBounds{
             obstacleCenter - combinedRadii -
                 m_agentCollider->localCenter,
@@ -153,13 +167,16 @@ private:
         };
         markCells(
             pivotBounds,
-            [this, obstacleCenter, &obstacle](sf::Vector2f pivot)
+            [this,
+             agentRadii,
+             obstacleCenter,
+             obstacleRadii](sf::Vector2f pivot)
             {
                 return CollisionGeometryQueries::ellipsesOverlap(
                     m_agentCollider->centerAt(pivot),
-                    m_agentRadii,
+                    agentRadii,
                     obstacleCenter,
-                    obstacle.size * 0.5f);
+                    obstacleRadii);
             });
     }
 
@@ -183,6 +200,7 @@ private:
     }
 
     const LevelGrid& m_grid;
+    CollisionBodyView m_agent;
     const EllipseCollider* m_agentCollider = nullptr;
     sf::Vector2f m_agentRadii;
     std::vector<std::uint8_t> m_blocked;
@@ -195,7 +213,8 @@ bool sameRequest(
     return left.destination == right.destination &&
            left.destinationPosition == right.destinationPosition &&
            left.level == right.level &&
-           left.goals == right.goals;
+           left.goals == right.goals &&
+           left.convoyRamp == right.convoyRamp;
 }
 }
 
@@ -464,13 +483,14 @@ RouteSearchResult RoutePlanner::requestImpl(
         *levelGrid,
         agentBody,
         collisionWorld);
-search->obstacles = std::make_unique<AgentObstacleMask>(
-    *levelGrid,
-    search->body,
-    request.destination,
-    request.goals,
-    collisionWorld.bodies(),
-    collisionWorld);
+    search->obstacles = std::make_unique<AgentObstacleMask>(
+        *levelGrid,
+        search->body,
+        request.destination,
+        request.goals,
+        request.convoyRamp,
+        collisionWorld.bodies(),
+        collisionWorld);
     const auto canTraverse =
         [&search](GridCell cell)
     {

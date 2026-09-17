@@ -18,14 +18,26 @@ void WorkerApproach::idle(EntityId worker, const WorkerApproachContext& context)
                 context.navigationGrid, context.collisionWorld, body, *agent, context.dt))
         {
             state.isMoving = true;
-            context.outIntents.emplace_back(MoveIntent{worker,
-                context.navigation.movementDirection(*agent,
+            context.outIntents.emplace_back(MoveIntent{
+                worker,
+                context.navigation.movementDirection(
+                    *agent,
                     components.getTransform(worker)->position,
-                    components.getMotion(worker)->speed, context.dt)});
+                    components.getMotion(worker)->speed,
+                    context.dt),
+                1.0f,
+                MoveIntentAuthority::WorkerOrder,
+            });
             return;
         }
     }
-    context.outIntents.emplace_back(MoveIntent{worker, {}});
+    context.outIntents.emplace_back(
+        MoveIntent{
+            worker,
+            {},
+            1.0f,
+            MoveIntentAuthority::WorkerOrder,
+        });
 }
 
 WorkerApproachResult WorkerApproach::advance(
@@ -52,7 +64,13 @@ WorkerApproachResult WorkerApproach::advance(
         if (agent->isRampTransitioning()) agent->clearDestination();
         else agent->clearRoute();
         state.isMoving = false;
-        context.outIntents.emplace_back(MoveIntent{worker, {}});
+        context.outIntents.emplace_back(
+            MoveIntent{
+                worker,
+                {},
+                1.0f,
+                MoveIntentAuthority::WorkerOrder,
+            });
         return WorkerApproachResult::Arrived;
     }
 
@@ -61,7 +79,13 @@ WorkerApproachResult WorkerApproach::advance(
         // Target movement is an automatic interruption, not a user cancellation.
         state.cycle.finish(context.dt);
         state.isMoving = false;
-        context.outIntents.emplace_back(MoveIntent{worker, {}});
+        context.outIntents.emplace_back(
+            MoveIntent{
+                worker,
+                {},
+                1.0f,
+                MoveIntentAuthority::WorkerOrder,
+            });
         return WorkerApproachResult::Moving;
     }
 
@@ -80,11 +104,18 @@ WorkerApproachResult WorkerApproach::advance(
     if (status == Navigation::RouteSearchStatus::Unreachable)
         return WorkerApproachResult::Unreachable;
     state.isMoving = status != Navigation::RouteSearchStatus::Pending;
-    context.outIntents.emplace_back(MoveIntent{worker, state.isMoving
-        ? context.navigation.movementDirection(*agent,
-            components.getTransform(worker)->position,
-            components.getMotion(worker)->speed, context.dt)
-        : sf::Vector2f{}});
+    context.outIntents.emplace_back(MoveIntent{
+        worker,
+        state.isMoving
+            ? context.navigation.movementDirection(
+                  *agent,
+                  components.getTransform(worker)->position,
+                  components.getMotion(worker)->speed,
+                  context.dt)
+            : sf::Vector2f{},
+        1.0f,
+        MoveIntentAuthority::WorkerOrder,
+    });
     return WorkerApproachResult::Moving;
 }
 }

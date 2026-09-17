@@ -88,6 +88,8 @@ void AiIntentSystem::collect(
                     position,
                     motion->speed,
                     dt),
+                1.0f,
+                MoveIntentAuthority::ScriptedRoute,
             });
     }
 }

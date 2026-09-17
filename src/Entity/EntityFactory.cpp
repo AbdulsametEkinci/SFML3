@@ -72,6 +72,10 @@ void applyProfile(
     {
         registry.set<WorkerComponent>(id, WorkerComponent{});
     }
+    if (profile.combatAi)
+    {
+        registry.set<CombatAiComponent>(id, CombatAiComponent{});
+    }
     if (profile.workerInventoryCapacity)
     {
         registry.set<WorkerInventoryComponent>(
@@ -81,8 +85,10 @@ void applyProfile(
     }
     if (profile.navigationAgent)
     {
+        NavigationAgentComponent agent;
+        agent.rampTraffic = profile.rampTraffic;
         registry.set<NavigationAgentComponent>(
-            id, NavigationAgentComponent{});
+            id, std::move(agent));
     }
     if (profile.agentOrders)
     {

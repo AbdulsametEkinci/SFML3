@@ -63,7 +63,12 @@ WorldSnapshot WorldSnapshotBuilder::build(
         }
         const bool isUnconstructedBuilding =
             building && !building->isConstructed();
-        const bool selected = id == request.selectedEntity;
+        const bool selected =
+            id == request.selectedEntity ||
+            std::find(
+                request.selectedEntities.begin(),
+                request.selectedEntities.end(),
+                id) != request.selectedEntities.end();
         const bool showPawnTools =
             selected && request.pawnToolPaletteOpen;
         const bool showBuildingMenu =
@@ -127,6 +132,17 @@ WorldSnapshot WorldSnapshotBuilder::build(
                           faction->color}
                     : std::nullopt,
             });
+
+        if (isArmyUnitKind(registry.kind(id)) &&
+            faction && faction->color == PlayerColor::Blue &&
+            components.getCombatAi(id) &&
+            !components.getGarrisoned(id) &&
+            components.getHealth(id) &&
+            !components.getHealth(id)->depleted())
+        {
+            result.armyRoster.push_back(
+                {id, registry.kind(id), selected});
+        }
 
         DebugEntityState debugState;
         debugState.id = id;

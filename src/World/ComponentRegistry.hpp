@@ -7,6 +7,8 @@
 #include "../Entity/AttackComponent.hpp"
 #include "../Entity/BuildingComponent.hpp"
 #include "../Entity/CollisionComponent.hpp"
+#include "../Entity/CombatAiComponent.hpp"
+#include "../Entity/CombatSpatialSlotComponent.hpp"
 #include "../Entity/DialogueComponent.hpp"
 #include "../Entity/DamageReceiverComponent.hpp"
 #include "../Entity/DefenceComponent.hpp"
@@ -20,11 +22,15 @@
 #include "../Entity/LevelComponent.hpp"
 #include "../Entity/MotionComponent.hpp"
 #include "../Entity/NavigationAgentComponent.hpp"
+#include "../Entity/NavigationGoalComponent.hpp"
 #include "../Entity/OrderComponent.hpp"
 #include "../Entity/PawnComponent.hpp"
 #include "../Entity/RampTraversalComponent.hpp"
 #include "../Entity/ResourceSourceComponent.hpp"
+#include "../Entity/SteeringRequestComponent.hpp"
+#include "../Entity/SteeringStateComponent.hpp"
 #include "../Entity/TransformComponent.hpp"
+#include "../Entity/UnitOrderComponent.hpp"
 #include "../Entity/WorkerComponent.hpp"
 #include "../Entity/WorkerInventoryComponent.hpp"
 
@@ -200,6 +206,8 @@ public:
     SFML3_COMPONENT_ACCESSORS(Transform, TransformComponent)
     SFML3_COMPONENT_ACCESSORS(Level, LevelComponent)
     SFML3_COMPONENT_ACCESSORS(Collision, CollisionComponent)
+    SFML3_COMPONENT_ACCESSORS(CombatAi, CombatAiComponent)
+    SFML3_COMPONENT_ACCESSORS(CombatSpatialSlot, CombatSpatialSlotComponent)
     SFML3_COMPONENT_ACCESSORS(Action, ActionComponent)
     SFML3_COMPONENT_ACCESSORS(RampTraversal, RampTraversalComponent)
     SFML3_COMPONENT_ACCESSORS(Facing, FacingComponent)
@@ -219,10 +227,14 @@ public:
     SFML3_COMPONENT_ACCESSORS(Knockback, KnockbackComponent)
     SFML3_COMPONENT_ACCESSORS(Pawn, PawnComponent)
     SFML3_COMPONENT_ACCESSORS(ResourceSource, ResourceSourceComponent)
+    SFML3_COMPONENT_ACCESSORS(SteeringRequest, SteeringRequestComponent)
+    SFML3_COMPONENT_ACCESSORS(SteeringState, SteeringStateComponent)
     SFML3_COMPONENT_ACCESSORS(Worker, WorkerComponent)
     SFML3_COMPONENT_ACCESSORS(WorkerInventory, WorkerInventoryComponent)
     SFML3_COMPONENT_ACCESSORS(NavigationAgent, NavigationAgentComponent)
+    SFML3_COMPONENT_ACCESSORS(NavigationGoal, NavigationGoalComponent)
     SFML3_COMPONENT_ACCESSORS(Order, OrderComponent)
+    SFML3_COMPONENT_ACCESSORS(UnitOrder, UnitOrderComponent)
     SFML3_COMPONENT_ACCESSORS(Dialogue, DialogueComponent)
 
 #undef SFML3_COMPONENT_ACCESSORS
@@ -259,6 +271,8 @@ private:
         SparseComponentPool<TransformComponent>,
         SparseComponentPool<LevelComponent>,
         SparseComponentPool<CollisionComponent>,
+        SparseComponentPool<CombatAiComponent>,
+        SparseComponentPool<CombatSpatialSlotComponent>,
         SparseComponentPool<ActionComponent>,
         SparseComponentPool<RampTraversalComponent>,
         SparseComponentPool<FacingComponent>,
@@ -279,10 +293,14 @@ private:
         SparseComponentPool<KnockbackComponent>,
         SparseComponentPool<PawnComponent>,
         SparseComponentPool<ResourceSourceComponent>,
+        SparseComponentPool<SteeringRequestComponent>,
+        SparseComponentPool<SteeringStateComponent>,
         SparseComponentPool<WorkerComponent>,
         SparseComponentPool<WorkerInventoryComponent>,
         SparseComponentPool<NavigationAgentComponent>,
+        SparseComponentPool<NavigationGoalComponent>,
         SparseComponentPool<OrderComponent>,
+        SparseComponentPool<UnitOrderComponent>,
         SparseComponentPool<DialogueComponent>>;
 
     template<typename Component>
