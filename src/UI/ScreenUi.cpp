@@ -13,6 +13,7 @@ bool ScreenUi::initialize(sf::RenderWindow& window)
 
     if (!m_assets.loadMouseCursor(SkinId::Cursor01) ||
         !m_assets.loadMouseCursor(SkinId::Cursor02) ||
+        !m_assets.loadMouseCursor(SkinId::Cursor03) ||
         !m_assets.loadMouseCursor(SkinId::AttackOrderIcon) ||
         !m_assets.loadMouseCursor(SkinId::DefenceOrderIcon) ||
         !m_assets.loadSprite(SkinId::Icon09))
@@ -295,6 +296,14 @@ void ScreenUi::update(const sf::RenderWindow& window, float dt)
         else if (m_commandCursorMode == CommandCursorMode::Defence)
         {
             cursorSkin = SkinId::DefenceOrderIcon;
+        }
+        else if (m_commandCursorMode == CommandCursorMode::MoveAllowed)
+        {
+            cursorSkin = SkinId::Cursor02;
+        }
+        else if (m_commandCursorMode == CommandCursorMode::MoveBlocked)
+        {
+            cursorSkin = SkinId::Cursor03;
         }
     }
     if (cursorSkin != m_activeCursorSkin)

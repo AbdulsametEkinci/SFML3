@@ -187,7 +187,11 @@ bool GameApplication::handleWorldUiEvent(const sf::Event& event)
     {
         if (pressed->button == sf::Mouse::Button::Right)
         {
-            const bool handled = m_game.cancelBuildingPlacement();
+            bool handled = m_game.cancelBuildingPlacement();
+            if (!handled)
+            {
+                handled = m_game.clearArmySelection();
+            }
             if (handled) m_game.playUiClick();
             return handled;
         }
@@ -323,14 +327,24 @@ void GameApplication::update(float dt)
             roster.push_back({unit.entity, unit.kind, unit.selected});
         }
         m_screenUi.setArmyRoster(std::move(roster));
-        const std::optional<UnitOrderKind> contextualOrder =
-            m_game.contextualUnitOrderAt(mouseWorld);
-        m_screenUi.setCommandCursor(
-            !contextualOrder
-                ? UI::CommandCursorMode::None
-                : *contextualOrder == UnitOrderKind::AttackTarget
-                      ? UI::CommandCursorMode::Attack
-                      : UI::CommandCursorMode::Defence);
+        switch (m_game.commandCursorAt(mouseWorld))
+        {
+        case WorldCommandCursorMode::Attack:
+            m_screenUi.setCommandCursor(UI::CommandCursorMode::Attack);
+            break;
+        case WorldCommandCursorMode::Defence:
+            m_screenUi.setCommandCursor(UI::CommandCursorMode::Defence);
+            break;
+        case WorldCommandCursorMode::MoveAllowed:
+            m_screenUi.setCommandCursor(UI::CommandCursorMode::MoveAllowed);
+            break;
+        case WorldCommandCursorMode::MoveBlocked:
+            m_screenUi.setCommandCursor(UI::CommandCursorMode::MoveBlocked);
+            break;
+        default:
+            m_screenUi.setCommandCursor(UI::CommandCursorMode::None);
+            break;
+        }
 
         // Presentation follows gameplay, matching a Unity LateUpdate camera.
         m_camera.update(m_game.cameraTarget().position, dt);

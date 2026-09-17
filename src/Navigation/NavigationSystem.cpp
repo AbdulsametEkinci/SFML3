@@ -292,8 +292,9 @@ bool System::prepareDestination(
     const RouteRequest& request,
     NavigationAgentComponent& agent)
 {
-    if (!request.destination || request.goals.empty() ||
-        !grid.findLevel(request.level))
+    if ((!request.destination &&
+         !request.allowsPositionOnlyDestination) ||
+        request.goals.empty() || !grid.findLevel(request.level))
     {
         cancel(agentBody.id);
         return false;
@@ -872,6 +873,7 @@ RouteSearchStatus System::planRampApproach(
             ? rampApproachCells(*entranceLevel, entrance, agentBody)
             : std::vector<GridCell>{},
         ramp->id,
+        request.allowsPositionOnlyDestination,
     };
     const RouteSearchStatus status = planLocal(
         grid,

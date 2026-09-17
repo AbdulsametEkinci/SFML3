@@ -23,6 +23,7 @@ constexpr float guardResumeMargin = 42.0f;
 constexpr float guardArrivalSlowdownDistance = 56.0f;
 constexpr float archerKiteDistance = 220.0f;
 constexpr float archerKiteReleaseDistance = 310.0f;
+constexpr float archerPursuitDistance = 420.0f;
 constexpr float archerRetreatDistance = 156.0f;
 constexpr float scoreEpsilon = 0.001f;
 
@@ -360,6 +361,7 @@ void CombatAiIntentSystem::collect(
             const UnitOrderComponent& order)
         {
         if (m_targeting.activeArmyUnit(actor, entities, components) &&
+            order.kind != UnitOrderKind::MoveToPosition &&
             order.orderId != 0 &&
             std::find(orderIds.begin(), orderIds.end(), order.orderId) ==
                 orderIds.end())
@@ -827,13 +829,22 @@ void CombatAiIntentSystem::collect(
                     continue;
                 }
 
+                // The projectile's authored 512 px legality radius is wider
+                // than the desired tactical band. Without this pursuit
+                // threshold an Archer can keep shooting while a target walks
+                // away and only starts following after losing range entirely.
+                const bool archerShouldPursue =
+                    memberKind == EntityKind::Archer &&
+                    targetDistance > archerPursuitDistance;
                 const std::optional<CombatTargetSnapshot> inRange =
-                    m_targeting.inAttackRange(
-                        member,
-                        ai.target,
-                        entities,
-                        components,
-                        collisionWorld);
+                    archerShouldPursue
+                        ? std::nullopt
+                        : m_targeting.inAttackRange(
+                              member,
+                              ai.target,
+                              entities,
+                              components,
+                              collisionWorld);
                 if (inRange)
                 {
                     ai.attackRangeGraceRemaining = 0.12f;
@@ -849,7 +860,8 @@ void CombatAiIntentSystem::collect(
                     continue;
                 }
 
-                if (ai.attackRangeGraceRemaining > 0.0f &&
+                if (!archerShouldPursue &&
+                    ai.attackRangeGraceRemaining > 0.0f &&
                     m_targeting.inAttackRange(
                         member,
                         ai.target,

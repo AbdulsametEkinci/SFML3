@@ -75,6 +75,9 @@ struct RouteRequest
     // While approaching this ramp, same-team Convoy bodies touching the
     // portal are a physical queue, not static A* obstacles.
     std::optional<RampId> convoyRamp;
+    // Ground orders have no entity to exempt from obstacle checks. All
+    // existing target-based navigation keeps requiring a live handle.
+    bool allowsPositionOnlyDestination = false;
 };
 
 struct RoutePlan

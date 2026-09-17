@@ -26,6 +26,7 @@ public:
     [[nodiscard]] bool worldPointerReleased(sf::Vector2f position);
     void worldPointerMoved(sf::Vector2f position);
     [[nodiscard]] bool cancelBuildingPlacement();
+    [[nodiscard]] bool clearArmySelection();
     [[nodiscard]] bool isWorldUiInteractive(sf::Vector2f position) const;
     void cancelWorldPointer();
 
@@ -64,7 +65,7 @@ public:
         bool allOfKind);
     [[nodiscard]] const std::vector<Presentation::ArmyRosterEntryState>&
     armyRoster() const;
-    [[nodiscard]] std::optional<UnitOrderKind> contextualUnitOrderAt(
+    [[nodiscard]] WorldCommandCursorMode commandCursorAt(
         sf::Vector2f position) const;
     void playUiClick();
 

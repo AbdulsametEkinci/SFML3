@@ -190,6 +190,7 @@ void SimulationPipeline::update(
         collisionWorld,
         frame.dt,
         intents);
+    m_moveOrders.resolve(world, intents);
     m_combatNavigation.resolve(
         world,
         m_navigation,

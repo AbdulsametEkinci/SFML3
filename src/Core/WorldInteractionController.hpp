@@ -13,6 +13,15 @@ namespace Rendering
 struct RenderScene;
 }
 
+enum class WorldCommandCursorMode
+{
+    None,
+    Attack,
+    Defence,
+    MoveAllowed,
+    MoveBlocked,
+};
+
 // Bridges presentation-owned world UI hit testing to typed gameplay intents.
 // It owns no gameplay state; GameSession remains the authoritative receiver.
 class WorldInteractionController
@@ -32,11 +41,13 @@ public:
         sf::Vector2f position,
         Gameplay::GameSession& session);
 
-    [[nodiscard]] std::optional<UnitOrderKind> contextualUnitOrderAt(
+    [[nodiscard]] WorldCommandCursorMode commandCursorAt(
         sf::Vector2f position,
         const Gameplay::GameSession& session) const;
 
     [[nodiscard]] bool cancelBuildingPlacement(
+        Gameplay::GameSession& session);
+    [[nodiscard]] bool clearArmySelection(
         Gameplay::GameSession& session);
     [[nodiscard]] bool isInteractiveAt(
         sf::Vector2f position,
@@ -53,7 +64,16 @@ private:
         EntityId target;
     };
 
+    struct GroundTarget
+    {
+        sf::Vector2f position;
+        int level = 0;
+    };
+
     [[nodiscard]] std::optional<CommandTarget> commandTargetAt(
+        sf::Vector2f position,
+        const Gameplay::GameSession& session) const;
+    [[nodiscard]] std::optional<GroundTarget> groundTargetAt(
         sf::Vector2f position,
         const Gameplay::GameSession& session) const;
     [[nodiscard]] static std::vector<EntityId> selectedArmy(
@@ -64,4 +84,5 @@ private:
 
     UI::WorldUiInteraction m_interaction;
     std::optional<CommandTarget> m_capturedCommandTarget;
+    std::optional<GroundTarget> m_capturedGroundTarget;
 };

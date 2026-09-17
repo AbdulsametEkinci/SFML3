@@ -26,4 +26,12 @@ struct UnitOrderComponent
     // and pursuit to the actor's local area.
     std::optional<float> engagementRadius;
     UnitOrderTargetPolicy targetPolicy = UnitOrderTargetPolicy::Explicit;
+    // Position orders deliberately carry no target EntityId. The clicked
+    // objective and the actor's immutable formation slot remain distinct so
+    // local fallback never deforms the rest of the group.
+    sf::Vector2f moveDestinationPosition;
+    int moveDestinationLevel = 0;
+    sf::Vector2f moveFormationPosition;
+    sf::Vector2f assignedMovePosition;
+    std::uint8_t moveFallbackIndex = 0;
 };

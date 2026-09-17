@@ -45,6 +45,8 @@ enum class CommandCursorMode
     None,
     Attack,
     Defence,
+    MoveAllowed,
+    MoveBlocked,
 };
 
 struct ScreenUiEventResult

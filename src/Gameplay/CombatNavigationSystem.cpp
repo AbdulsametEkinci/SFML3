@@ -311,7 +311,10 @@ void CombatNavigationSystem::resolve(
         agent.update(dt);
         const bool ownsCurrentOrder =
             goal.ownerOrderId != 0 && goal.ownerOrderId == order.orderId;
-        if (!goal.active || !ownsCurrentOrder || !goal.destination)
+        const bool requiresEntityDestination =
+            goal.kind != NavigationGoalKind::MoveOrder;
+        if (!goal.active || !ownsCurrentOrder ||
+            (requiresEntityDestination && !goal.destination))
         {
             cancelRoute(actor, navigation, agent);
             goal.status = NavigationGoalStatus::Inactive;
@@ -438,12 +441,14 @@ void CombatNavigationSystem::resolve(
             return;
         }
 
-        const Navigation::RouteRequest request{
+        Navigation::RouteRequest request{
             goal.destination,
             routePosition,
             goal.level,
             m_goals,
         };
+        request.allowsPositionOnlyDestination =
+            goal.kind == NavigationGoalKind::MoveOrder;
         const Navigation::RouteSearchStatus status = navigation.plan(
             navigationGrid,
             collisionWorld,

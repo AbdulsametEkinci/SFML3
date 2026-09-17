@@ -235,12 +235,14 @@ RouteSearchStatus HierarchicalRoutePlanner::validateNextLeg(
         projectedBody.level = leg.level;
         projectedBody.activeRampId.reset();
         projectedBody.rampDirection.reset();
-        const RouteRequest legRequest{
+        RouteRequest legRequest{
             destinationRequest.destination,
             destinationRequest.destinationPosition,
             leg.level,
             std::move(goals),
         };
+        legRequest.allowsPositionOnlyDestination =
+            destinationRequest.allowsPositionOnlyDestination;
         const RouteSearchResult result = m_routePlanner.requestProjected(
             *m_grid,
             collisionWorld,

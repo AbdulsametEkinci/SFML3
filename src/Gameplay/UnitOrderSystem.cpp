@@ -1,5 +1,7 @@
 #include "UnitOrderSystem.hpp"
 
+#include "MoveFormationPolicy.hpp"
+
 #include "../Entity/CombatAiComponent.hpp"
 #include "../Entity/CombatSpatialSlotComponent.hpp"
 #include "../Entity/FactionComponent.hpp"
@@ -218,8 +220,90 @@ void UnitOrderSystem::apply(
     ComponentRegistry& components = world.components();
     for (const Intent& value : intents)
     {
+        if (const auto* move =
+                std::get_if<IssueUnitMoveOrderIntent>(&value))
+        {
+            const Navigation::LevelGrid* destinationGrid =
+                world.navigationGrid().findLevel(move->destinationLevel);
+            if (!destinationGrid ||
+                !destinationGrid->isTerrainWalkable(
+                    destinationGrid->worldToCell(move->destination)))
+            {
+                continue;
+            }
+
+            std::vector<EntityId> actors;
+            actors.reserve(move->actors.size());
+            for (EntityId actor : move->actors)
+            {
+                if (std::find(actors.begin(), actors.end(), actor) ==
+                        actors.end() &&
+                    activeCombatUnit(actor, entities, components))
+                {
+                    actors.push_back(actor);
+                }
+            }
+            std::sort(
+                actors.begin(),
+                actors.end(),
+                [](EntityId left, EntityId right)
+                {
+                    return left.value < right.value;
+                });
+            const std::vector<MoveFormationAssignment> formation =
+                MoveFormationPolicy::assign(
+                    actors,
+                    move->destination,
+                    entities,
+                    components);
+            if (formation.empty())
+            {
+                continue;
+            }
+
+            const std::uint64_t orderId = m_nextOrderId++;
+            for (std::size_t index = 0; index < actors.size(); ++index)
+            {
+                const EntityId actor = actors[index];
+                const auto assignment = std::find_if(
+                    formation.begin(),
+                    formation.end(),
+                    [actor](const MoveFormationAssignment& candidate)
+                    {
+                        return candidate.actor == actor;
+                    });
+                if (assignment == formation.end())
+                {
+                    continue;
+                }
+                const RolePlacement placement = rolePlacement(
+                    actor,
+                    actors,
+                    entities);
+                UnitOrderComponent order{
+                    orderId,
+                    UnitOrderKind::MoveToPosition,
+                    {},
+                    move->destination,
+                    move->destinationLevel,
+                    placement.index,
+                    placement.count,
+                    std::nullopt,
+                    UnitOrderTargetPolicy::Explicit,
+                };
+                order.moveDestinationPosition = move->destination;
+                order.moveDestinationLevel = move->destinationLevel;
+                order.moveFormationPosition = assignment->position;
+                order.assignedMovePosition = assignment->position;
+                components.set<UnitOrderComponent>(actor, order);
+                resetOrderHandoffs(actor, components);
+            }
+            continue;
+        }
+
         const auto* command = std::get_if<IssueUnitOrderIntent>(&value);
-        if (!command || !command->target)
+        if (!command || !command->target ||
+            command->order == UnitOrderKind::MoveToPosition)
         {
             continue;
         }
@@ -295,6 +379,52 @@ void UnitOrderSystem::maintainAutonomousDefaults(
 {
     EntityRegistry& entities = world.entities();
     ComponentRegistry& components = world.components();
+
+    // Arrival completes the explicit ground order. UnitOrderSystem remains
+    // the sole owner of strategic order ids and restores normal autonomous
+    // combat without teaching navigation about combat policy.
+    std::vector<std::uint64_t> completedMoveOrders;
+    components.each<CombatAiComponent, UnitOrderComponent>(
+        [&](EntityId actor,
+            const CombatAiComponent&,
+            const UnitOrderComponent& order)
+        {
+        const NavigationGoalComponent* goal =
+            components.getNavigationGoal(actor);
+        if (activeCombatUnit(actor, entities, components) &&
+            order.kind == UnitOrderKind::MoveToPosition && goal &&
+            goal->ownerOrderId == order.orderId &&
+            goal->kind == NavigationGoalKind::MoveOrder &&
+            goal->status == NavigationGoalStatus::Arrived &&
+            std::find(
+                completedMoveOrders.begin(),
+                completedMoveOrders.end(),
+                order.orderId) == completedMoveOrders.end())
+        {
+            completedMoveOrders.push_back(order.orderId);
+        }
+        });
+    for (std::uint64_t completedOrderId : completedMoveOrders)
+    {
+        std::vector<EntityId> arrivedMembers;
+        components.each<CombatAiComponent, UnitOrderComponent>(
+            [&](EntityId actor,
+                const CombatAiComponent&,
+                const UnitOrderComponent& order)
+            {
+            const NavigationGoalComponent* goal =
+                components.getNavigationGoal(actor);
+            if (order.orderId == completedOrderId &&
+                order.kind == UnitOrderKind::MoveToPosition && goal &&
+                goal->status == NavigationGoalStatus::Arrived &&
+                activeCombatUnit(actor, entities, components))
+            {
+                arrivedMembers.push_back(actor);
+            }
+            });
+        assignAutonomousOrder(std::move(arrivedMembers), world);
+    }
+
     std::vector<EntityId> blueWithoutOrder;
     std::vector<EntityId> redWithoutOrder;
     for (EntityId actor : entities.ids())

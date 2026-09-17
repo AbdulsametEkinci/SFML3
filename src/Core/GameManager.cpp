@@ -180,14 +180,14 @@ GameManager::armyRoster() const
     return m_presenter.snapshot().armyRoster;
 }
 
-std::optional<UnitOrderKind> GameManager::contextualUnitOrderAt(
+WorldCommandCursorMode GameManager::commandCursorAt(
     sf::Vector2f position) const
 {
     if (!m_loaded || m_session.isDialogueActive())
     {
-        return std::nullopt;
+        return WorldCommandCursorMode::None;
     }
-    return m_worldInteraction.contextualUnitOrderAt(position, m_session);
+    return m_worldInteraction.commandCursorAt(position, m_session);
 }
 
 void GameManager::playUiClick()
@@ -234,6 +234,12 @@ bool GameManager::cancelBuildingPlacement()
 {
     return m_loaded && !m_session.isDialogueActive() &&
            m_worldInteraction.cancelBuildingPlacement(m_session);
+}
+
+bool GameManager::clearArmySelection()
+{
+    return m_loaded && !m_session.isDialogueActive() &&
+           m_worldInteraction.clearArmySelection(m_session);
 }
 
 bool GameManager::isWorldUiInteractive(sf::Vector2f position) const

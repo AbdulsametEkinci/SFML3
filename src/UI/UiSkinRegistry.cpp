@@ -212,6 +212,13 @@ UiSkinRegistry::UiSkinRegistry()
             {25.0f, 17.0f},
         });
     m_mouseCursors.emplace(
+        SkinId::Cursor03,
+        MouseCursorSkin{
+            "Assets/UI Elements/UI Elements/Cursors/Cursor_03.png",
+            {{0, 0}, {64, 64}},
+            {25.0f, 17.0f},
+        });
+    m_mouseCursors.emplace(
         SkinId::AttackOrderIcon,
         MouseCursorSkin{
             "Assets/UI Elements/UI Elements/Icons/Icon_05.png",

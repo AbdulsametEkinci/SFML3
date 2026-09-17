@@ -4,6 +4,7 @@ enum class UnitOrderKind
 {
     AttackTarget,
     GuardTarget,
+    MoveToPosition,
 };
 
 // Explicit orders preserve the entity chosen by the player. Autonomous orders

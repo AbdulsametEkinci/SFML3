@@ -214,7 +214,9 @@ bool sameRequest(
            left.destinationPosition == right.destinationPosition &&
            left.level == right.level &&
            left.goals == right.goals &&
-           left.convoyRamp == right.convoyRamp;
+           left.convoyRamp == right.convoyRamp &&
+           left.allowsPositionOnlyDestination ==
+               right.allowsPositionOnlyDestination;
 }
 }
 

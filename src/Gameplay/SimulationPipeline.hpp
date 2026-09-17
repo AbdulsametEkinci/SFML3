@@ -4,6 +4,7 @@
 #include "CombatAiIntentSystem.hpp"
 #include "CombatNavigationSystem.hpp"
 #include "CombatSteeringSystem.hpp"
+#include "MoveOrderExecutionSystem.hpp"
 #include "ControlAssignments.hpp"
 #include "BuildingPlacementState.hpp"
 #include "DialogueSessionState.hpp"
@@ -66,6 +67,7 @@ private:
     CombatAiIntentSystem m_combatAiIntents;
     CombatNavigationSystem m_combatNavigation;
     CombatSteeringSystem m_combatSteering;
+    MoveOrderExecutionSystem m_moveOrders;
     UnitOrderSystem m_unitOrders;
     ProjectileSystem m_projectiles;
     Navigation::NavigationSurfaceCache m_navigationSurfaces;

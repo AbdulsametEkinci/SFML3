@@ -16,6 +16,7 @@ enum class NavigationGoalKind
     Evade,
     Kite,
     LastKnownTarget,
+    MoveOrder,
 };
 
 enum class NavigationGoalStatus

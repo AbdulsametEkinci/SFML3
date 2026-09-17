@@ -99,8 +99,22 @@ bool WorldInteractionController::pointerPressed(
             Gameplay::ConfirmBuildingPlacementIntent{position});
         return true;
     }
+    m_capturedGroundTarget.reset();
     m_capturedCommandTarget = commandTargetAt(position, session);
     if (m_capturedCommandTarget)
+    {
+        m_interaction.cancel();
+        return true;
+    }
+    // Real entity/UI controls retain selection priority. WorldUiInteraction
+    // also synthesizes an empty-space deselect target, so that fallback must
+    // run only after a selected army gets a chance to issue a ground order.
+    if (m_interaction.isInteractiveAt(position, scene, snapshot))
+    {
+        return m_interaction.pointerPressed(position, scene, snapshot);
+    }
+    m_capturedGroundTarget = groundTargetAt(position, session);
+    if (m_capturedGroundTarget)
     {
         m_interaction.cancel();
         return true;
@@ -139,6 +153,25 @@ bool WorldInteractionController::pointerReleased(
         m_capturedCommandTarget.reset();
         return true;
     }
+    if (m_capturedGroundTarget)
+    {
+        const std::optional<GroundTarget> released =
+            groundTargetAt(position, session);
+        if (released)
+        {
+            const std::vector<EntityId> actors = selectedArmy(session);
+            if (!actors.empty())
+            {
+                session.enqueue(Gameplay::IssueUnitMoveOrderIntent{
+                    actors,
+                    released->position,
+                    released->level,
+                });
+            }
+        }
+        m_capturedGroundTarget.reset();
+        return true;
+    }
     const UI::WorldUiReleaseResult result =
         m_interaction.pointerReleased(position, scene, snapshot);
     if (!result.action)
@@ -150,20 +183,30 @@ bool WorldInteractionController::pointerReleased(
     return true;
 }
 
-std::optional<UnitOrderKind>
-WorldInteractionController::contextualUnitOrderAt(
+WorldCommandCursorMode WorldInteractionController::commandCursorAt(
     sf::Vector2f position,
     const Gameplay::GameSession& session) const
 {
     if (session.buildingPlacement().isPositioning())
     {
-        return std::nullopt;
+        return WorldCommandCursorMode::None;
+    }
+    const std::vector<EntityId> actors = selectedArmy(session);
+    if (actors.empty())
+    {
+        return WorldCommandCursorMode::None;
     }
     const std::optional<CommandTarget> target =
         commandTargetAt(position, session);
-    return target
-        ? std::optional<UnitOrderKind>{target->order}
-        : std::nullopt;
+    if (target)
+    {
+        return target->order == UnitOrderKind::AttackTarget
+            ? WorldCommandCursorMode::Attack
+            : WorldCommandCursorMode::Defence;
+    }
+    return groundTargetAt(position, session)
+        ? WorldCommandCursorMode::MoveAllowed
+        : WorldCommandCursorMode::MoveBlocked;
 }
 
 void WorldInteractionController::pointerMoved(
@@ -186,6 +229,18 @@ bool WorldInteractionController::cancelBuildingPlacement(
     return true;
 }
 
+bool WorldInteractionController::clearArmySelection(
+    Gameplay::GameSession& session)
+{
+    if (selectedArmy(session).empty())
+    {
+        return false;
+    }
+    reset();
+    session.enqueue(Gameplay::SelectEntityIntent{});
+    return true;
+}
+
 bool WorldInteractionController::isInteractiveAt(
     sf::Vector2f position,
     const Rendering::RenderScene& scene,
@@ -201,6 +256,7 @@ void WorldInteractionController::reset()
 {
     m_interaction.cancel();
     m_capturedCommandTarget.reset();
+    m_capturedGroundTarget.reset();
 }
 
 std::vector<EntityId> WorldInteractionController::selectedArmy(
@@ -296,6 +352,39 @@ WorldInteractionController::commandTargetAt(
             bestLevel = level->current;
             bestSortY = transform->position.y;
         }
+    }
+    return best;
+}
+
+std::optional<WorldInteractionController::GroundTarget>
+WorldInteractionController::groundTargetAt(
+    sf::Vector2f position,
+    const Gameplay::GameSession& session) const
+{
+    if (selectedArmy(session).empty())
+    {
+        return std::nullopt;
+    }
+
+    const Navigation::Grid& navigation =
+        session.world().navigationGrid();
+    std::optional<GroundTarget> best;
+    for (const TerrainCollisionGrid& terrain :
+         session.world().terrainCollision().levels())
+    {
+        const Navigation::LevelGrid* level =
+            navigation.findLevel(terrain.level);
+        if (!level)
+        {
+            continue;
+        }
+        const GridCell cell = level->worldToCell(position);
+        if (!level->inside(cell) || !level->isTerrainWalkable(cell) ||
+            (best && best->level >= level->level))
+        {
+            continue;
+        }
+        best = GroundTarget{position, level->level};
     }
     return best;
 }

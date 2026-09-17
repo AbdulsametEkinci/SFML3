@@ -90,6 +90,16 @@ struct IssueUnitOrderIntent
     UnitOrderTargetPolicy targetPolicy = UnitOrderTargetPolicy::Explicit;
 };
 
+// A ground command is position-owned rather than disguised as an entity
+// command. UnitOrderSystem validates the captured actors and assigns their
+// stable formation destinations.
+struct IssueUnitMoveOrderIntent
+{
+    std::vector<EntityId> actors;
+    sf::Vector2f destination;
+    int destinationLevel = 0;
+};
+
 struct InteractIntent
 {
     EntityId actor;
@@ -165,6 +175,7 @@ using Intent = std::variant<
     SetDefenceIntent,
     SelectArmyUnitsIntent,
     IssueUnitOrderIntent,
+    IssueUnitMoveOrderIntent,
     InteractIntent,
     AdvanceDialogueIntent,
     SelectDialogueChoiceIntent,

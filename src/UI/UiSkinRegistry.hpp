@@ -27,6 +27,7 @@ enum class SkinId
     GoldResourceIcon,
     Cursor01,
     Cursor02,
+    Cursor03,
     AttackOrderIcon,
     DefenceOrderIcon,
     WarriorAvatar,
