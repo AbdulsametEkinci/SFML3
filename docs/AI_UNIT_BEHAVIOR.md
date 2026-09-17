@@ -2,11 +2,30 @@
 
 ## Status
 
-This document is the target design for friendly and enemy combat-unit AI.
-The hold-based stance, defender-owned response profiles, independent attack
-cadence, and Lancer guard collision/depenetration exist today. The army orders,
-formation behavior, target assignment, and tactical decision systems described
-below are planned work.
+This document records both the implemented MVP and the next data-driven
+iterations for friendly and enemy combat-unit AI. The current implementation
+has per-entity persistent orders, multi-selection through the unit roster,
+Attack/Defence targeting cursors, friendly guard anchors, role-relative
+formation slots, soft autonomous target-assignment pressure, incremental A*,
+direct-attack defence reactions, Lancer guard collision, committed/smoothed
+Guard slots, direct route steering, arrival slowdown, and Archer kite
+commitment. Friendly unit bodies collide in runtime physics, while tactical
+steering does not add a second repulsion controller. Guard slots expose a
+53x37 stationary navigation ellipse (the Warrior body plus five pixels per
+full axis), and combat A* treats the current friendly bodies as query-time
+obstacles so route planning and runtime collision agree. A moving anchor uses
+role-independent synchronized cohesion with per-unit detached route recovery;
+a stationary anchor returns to the facing-relative combat formation.
+Red units receive the same runtime Attack order
+through a temporary level bootstrap, with a local 420 px engagement radius so
+they do not pursue the Hero from anywhere on the map. Player-issued direct
+Attack orders remain unrestricted. Active projectiles expose immutable
+threat snapshots, so a Warrior samples one deterministic guard reaction per
+incoming Arrow without taking projectile collision authority away from the
+projectile system.
+
+Still planned: catalog-owned AI tuning profiles, level-JSON enemy order
+composition, and spatially indexed perception.
 
 ## Combat contract established before AI
 
@@ -37,6 +56,11 @@ Initial tuning is deliberately catalog-owned and easy to revise:
 
 Lancer's three 100 ms attack frames determine its 0.30 s action duration. Its
 slower 0.90 s cadence is independent, so combat tuning does not retime frames.
+
+Current catalog movement speeds are Hero 220, Lancer 160, Warrior 170, and
+Archer 155 pixels/second. A synchronized escort derives an effective multiplier
+that matches anchor travel speed without mutating catalog data. A detached unit
+uses a bounded 12% recovery margin until it rejoins the group.
 
 Normal unit-versus-unit damage is defender-owned:
 
@@ -89,11 +113,11 @@ changing the resolver contract.
 
 ## Design goals
 
-- The player and level data can issue two army doctrines: `Attack` and
-  `Defence`.
-- A doctrine constrains a unit's purpose; it does not directly select its
+- The player and level data can issue two persistent unit orders: `AttackTarget`
+  and `GuardTarget`.
+- An order constrains a unit's purpose; it does not directly select its
   animation or force it to attack/guard every frame.
-- Every unit makes small tactical decisions inside its current doctrine and
+- Every unit makes small tactical decisions inside its current order and
   emits the same semantic gameplay intents as player-controlled units.
 - Friendly and enemy armies use the same runtime behavior systems. Their
   orders, faction, target priorities, and defence anchor differ only by data.
@@ -109,7 +133,7 @@ The design deliberately separates four concepts:
 
 | Concept | Example | Owner |
 | --- | --- | --- |
-| Doctrine/order | All Blue Lancers defend the Hero | UI or level-authored order system |
+| Strategic order | These selected Blue units guard the Hero | UI or level-authored order system |
 | Tactical state | This Lancer must return to its formation slot | Combat AI system |
 | Intent | Move, attack this entity, hold/release defence | Existing gameplay intent pipeline |
 | Outcome | Attack blocked, chip damage, knockback, death | Collision/defence/attack systems |
@@ -120,7 +144,7 @@ The intended flow is:
 UI command or authored level order
                  |
                  v
-        Group doctrine state
+     UnitOrderComponent per actor
                  |
                  v
  perception -> tactical decision -> target/slot reservation
@@ -146,74 +170,78 @@ Craig Reynolds.
 Components remain data-only. Exact names may change during implementation, but
 the ownership should follow these shapes.
 
-### Group doctrine
+### Persistent selected-unit order
 
 ```cpp
-enum class UnitDoctrine
+enum class UnitOrderKind
 {
-    Attack,
-    Defence
+    AttackTarget,
+    GuardTarget
 };
 
-struct ArmyGroupKey
+struct UnitOrderComponent
 {
-    PlayerColor faction;
-    EntityKind unitKind;
-    // A future authored group/tag can be added without changing the command.
-};
-
-struct ArmyDoctrine
-{
-    UnitDoctrine doctrine = UnitDoctrine::Defence;
-    std::optional<EntityId> anchor;
-    std::uint64_t revision = 0;
+    std::uint64_t orderId;
+    UnitOrderKind kind;
+    EntityId target;
+    sf::Vector2f lastKnownTargetPosition;
+    int lastKnownTargetLevel;
+    std::size_t roleSlotIndex;
+    std::size_t roleSlotCount;
 };
 ```
 
-`ArmyDoctrineState` is shared army-level state keyed by `ArmyGroupKey`; it is
-not copied into UI widgets. A command updates the state, and currently alive
-units observe its revision. Newly spawned units inherit their group's current
-doctrine automatically.
+The component is data-only and belongs to each commanded actor. Units selected
+together share `orderId`; stable per-role slot indices keep formation ownership
+deterministic. Tactical target or stance changes never overwrite this strategic
+order. Newly spawned units do not inherit an order implicitly: a production or
+level-composition policy must deliberately add them to an existing group or
+issue a new command.
 
 The input command should be semantic:
 
 ```cpp
-struct AssignUnitDoctrineIntent
+struct IssueUnitOrderIntent
 {
-    PlayerColor faction;
-    EntityKind unitKind;
-    UnitDoctrine doctrine;
-    std::optional<EntityRef> defenceAnchor;
+    std::vector<EntityId> actors;
+    UnitOrderKind order;
+    EntityId target;
 };
 ```
 
-`EntityRef` is an authoring/runtime boundary. UI can already provide a concrete
-entity. Level data can provide a stable entity tag or group ID, which level
-composition resolves to an `EntityId`. Core AI should not search for strings.
+The packet captures selected IDs when the world target is confirmed.
+`UnitOrderSystem` validates faction/target legality and writes components; UI
+never edits ECS storage. Level data will use stable tags/group IDs that level
+composition resolves to concrete IDs before emitting the same intent. Core AI
+does not search strings.
 
 ### Per-unit tactical state
 
 ```cpp
-enum class TacticalMode
+enum class CombatTacticalMode
 {
-    AcquireTarget,
-    ApproachTarget,
-    MaintainRange,
-    AttackTarget,
-    HoldDefence,
+    Idle,
     FollowAnchor,
-    MoveToFormationSlot,
-    Recover
+    ApproachTarget,
+    AttackTarget,
+    HoldPosition,
+    DefendAgainstThreat,
+    EvadeThreat,
+    KiteRetreat
 };
 
-struct AiTacticalState
+struct CombatAiComponent
 {
-    TacticalMode mode = TacticalMode::AcquireTarget;
-    std::optional<EntityId> target;
-    std::optional<FormationSlotId> slot;
-    float decisionCooldown = 0.0f;
-    float commitmentRemaining = 0.0f;
-    std::uint64_t observedDoctrineRevision = 0;
+    EntityId target;
+    EntityId threat;
+    std::uint64_t observedOrderId = 0;
+    CombatTacticalMode mode = CombatTacticalMode::Idle;
+    sf::Vector2f committedDestination;
+    float destinationLockRemaining = 0.0f;
+    float defenceHoldRemaining = 0.0f;
+    float evadeRemaining = 0.0f;
+    std::uint32_t observedProjectileThreatId = 0;
+    bool projectileDefenceAccepted = false;
 };
 ```
 
@@ -238,24 +266,25 @@ guard reaction chance, lead time, minimum hold, and cooldown
 formation role and spacing
 ```
 
-These values belong in the catalog later. They must not become `if Lancer` or
-`if Red` branches inside AI systems. Unit speed, attack speed, damage, and
-attack geometry stay in their existing motion/attack profiles; AI reads them
-instead of duplicating them.
+These values belong in the catalog next. The MVP keeps its explicit role
+switches centralized inside the tactical policy and contains no faction branch;
+they must not leak into movement, combat resolution, UI, or level code. Unit
+speed, attack speed, damage, and attack geometry already stay in their existing
+motion/attack profiles instead of being duplicated by AI.
 
 ## Shared tactical update
 
 The combat AI update is a small hierarchical state machine with scored choices,
 not one large behavior tree and not unconstrained randomness:
 
-1. Resolve the current group doctrine and anchor.
+1. Resolve the actor's persistent order and optional guard anchor.
 2. Validate the existing target, formation slot, and reservations.
 3. Build a local perception snapshot through spatial queries.
-4. Run the doctrine-specific decision policy.
+4. Run the order-specific decision policy.
 5. Emit at most the necessary semantic intent changes.
 6. Let movement, action, defence, projectile, and attack systems resolve them.
 
-Forced transitions such as target death, doctrine revision, invalid anchor, or
+Forced transitions such as target death, order replacement, invalid anchor, or
 being displaced outside the leash happen immediately. Ordinary target scoring
 can run at a lower frequency and be staggered by entity ID. Movement and active
 attacks continue to update every simulation tick.
@@ -265,16 +294,22 @@ should be a separate system (for example `CombatAiIntentSystem`) or a separate
 policy module behind it, so route playback does not grow into a monolithic AI
 class.
 
-## Attack doctrine
+## Attack order
 
 An attacking group advances and fights, but each unit still preserves its role.
+Player-issued direct target orders pursue the selected entity. Authored or AI
+orders may additionally provide an engagement radius; those units acquire and
+pursue only targets currently inside their local radius and hold position when
+none is present.
 
 General loop:
 
-1. Keep the current target while it remains valid and is not substantially
-   worse than a new candidate.
-2. Otherwise acquire a target using role priority, distance, threat, and target
-   assignment capacity.
+1. For an `Explicit` authored order, keep the commanded entity until it becomes
+   invalid; target scoring and assignment pressure cannot redirect the order.
+   Player focus-fire uses `FocusThenAutonomous`: kill the clicked entity first,
+   then continue through nearby enemies without requiring another click.
+2. For an `Autonomous` order, keep or acquire a target using role priority,
+   distance, threat, and soft assignment pressure.
 3. Move to effective attack range.
 4. Face and emit `AttackIntent` when action state/cooldown permits.
 5. Recover, maintain spacing, and reassess after the attack commitment ends.
@@ -283,7 +318,9 @@ Role rules:
 
 - Lancer priority: enemy Lancer, then enemy Warrior. Other hostile entities are
   fallbacks, not invalid targets.
-- Warrior priority: enemy Archer, then enemy Warrior. A defended Lancer receives
+- Warrior priority: enemy Warrior, then enemy Archer. A nearby Lancer remains a
+  legal fallback, but incoming Lancer attacks can trigger Guard/evade behavior.
+  A defended Lancer receives
   a large negative suitability score because repeatedly walking into its guard
   line is not useful.
 - Archer keeps a preferred range. It approaches when too far, attacks inside
@@ -295,25 +332,44 @@ Priority is a weight, not a hard filter. If the preferred role is unavailable,
 full, unreachable, or outside the combat leash, the unit must choose another
 valid enemy. This prevents idle units and matchup deadlocks.
 
-## Defence doctrine
+## Guard order
 
-Defence requires an anchor entity. The friendly default is the Hero, but this
-default is resolved when the command is composed, not hard-coded in AI. An
-enemy group can defend a Castle, Tower, commander, point entity, or another
-authored anchor using the same data and systems.
+Guard requires a living friendly anchor entity. The contextual cursor and
+gameplay validator accept only the Hero or a building, so army units and Pawns
+cannot accidentally become moving Guard anchors.
 
 ### Formation
 
-Formation slots are generated relative to the anchor's position and facing:
+Guard formation has two spatial phases:
 
-- Lancers occupy the front line.
-- Warriors occupy the second line and fill front-line gaps when necessary.
-- Archers occupy rear/side slots near the anchor.
+- When movement begins, each unit captures its current role-independent offset
+  and translates it with the anchor while cohesion remains valid. This restores
+  simultaneous open-field motion without forcing front/side units behind it.
+- Level divergence, a 360-pixel anchor gap, or 96 pixels of formation error
+  detaches only that unit. It independently routes into the anchor's 240-pixel
+  rejoin area, then accepts its current position as the new natural offset.
+- When the anchor settles, the original facing-relative formation returns:
+  Lancers in front, Warriors behind them, and Archers at the rear.
+- Stationary per-role slot ownership remains deterministic.
 
-Each slot has one owner. `FormationAssignmentSystem` assigns and releases slots;
-individual units do not all calculate the same destination independently.
-Movement uses arrival near the slot and local separation from neighbors. This
-keeps the formation coherent without forcing units onto rails.
+The formation does not snap toward whichever hostile happens to be nearest on
+each frame. Its heading follows the anchor through angular smoothing and a
+small dead zone. Every unit also retains a filtered Guard-slot destination;
+minor anchor motion therefore does not invalidate locomotion or reverse the
+unit's steering every tick.
+
+Each slot has one owner. `CombatSpatialPolicy` assigns and releases slots;
+individual units do not all calculate a new destination independently.
+Movement uses arrival near the slot, while the steering layer filters only the
+chosen path direction and speed. It does not add neighbor repulsion that can
+fight the slot owner. Synchronized cohesion uses direct collider-aware steering
+when a same-level line is clear. Walls, corridors, friendly bodies, different
+levels, and ramps detach the affected unit into A*, whose moving target is
+updated in 32-pixel increments. Arrival requires both distance and
+collision-level agreement.
+Stationary slots use the precise 53x37 ellipse, progressively slow during final
+approach, and stop inside a settle/resume hysteresis band. A settled unit
+remains Idle unless a concrete threat policy requests defence.
 
 ### Following a retreating anchor
 
@@ -355,24 +411,46 @@ Weights come from the behavior profile. A target switch occurs only when the
 new score exceeds the current score by `switchMargin`, except when the current
 target becomes invalid.
 
-### Preventing the whole army from attacking one entity
+### Explicit focus fire and autonomous distribution
 
-`CombatTargetAssignmentSystem` owns reservations, similar in purpose to pawn
-work reservations:
+There is no hard attacker-count limit:
 
-- A target normally accepts at most two assigned attackers.
-- A reservation is refreshed while the attacker remains committed.
-- It is released on death, doctrine change, target change, invalid path, or
-  leash violation.
-- Capacity is configurable by target/role; large buildings can accept more.
-- Capacity creates a score penalty or ordinary rejection while alternatives
-  exist.
-- If no other reachable hostile target exists, overflow is permitted rather
-  than leaving units idle forever.
+- Every unit in an `Explicit` order retains its authored target.
+- Every unit in a player `FocusThenAutonomous` order first targets the clicked
+  entity, then resumes autonomous proximity-dominant acquisition after it dies.
+- `Autonomous` acquisition subtracts a score penalty for each existing
+  assignment, spreading units when useful without rejecting a target.
+- Assignment bookkeeping is released on death, order change, target change,
+  invalid path, or leash violation.
+- Physical crowding around one target is solved by stable engagement slots,
+  not by silently changing the player's target.
 
-The last rule is essential for `Lancer vs Lancer` and final-target scenarios.
-Reservations coordinate choices; they must never make a living target
-permanently untargetable.
+### Smooth movement/combat V2
+
+The implemented pipeline is:
+
+1. **Order resolver (event-driven):** validates a new Attack/Guard packet once
+   and creates one persistent group order. Explicit target identity is immutable.
+2. **Per-agent navigation:** each member follows one cached A* route to its
+   stable slot. Moving goals are coarse-tracked instead of repathed per pixel.
+3. **Stable slot assignment:** travel formation slots, Guard slots, and combat
+   engagement slots have one owner and a lease. A slot changes only when the
+   order/target becomes invalid or a measured threshold is exceeded.
+4. **Local steering (every fixed tick):** follows the selected route direction
+   directly and ignores only sub-three-degree direction noise.
+   Steering cannot choose a target, stance, or new slot.
+5. **Physics collision:** the collider policy remains authoritative, including
+   collision between friendly unit bodies. No AI-side neighbor push,
+   left/right yield, or second collision simulation fights navigation.
+6. **Action commitment:** attack wind-up, impact, recovery, Guard intercept, and
+   return-to-slot are committed states. Decision code cannot interrupt them
+   except for death, a new player order, or an invalid target.
+
+Recommended update rates are: movement integration every fixed tick, local
+steering every fixed tick, target perception at 5-8 Hz with ID staggering, and
+group-route refresh only after destination-cell/obstruction changes. For the
+expected army size, the existing hierarchical A* can remain; a full flow-field
+implementation is unnecessary until profiling shows much larger groups.
 
 ## Combat balance and deadlock prevention
 
@@ -393,10 +471,10 @@ Target priorities encourage this cycle; combat geometry and resolver profiles
 create it. They are separate. Changing a priority must not silently change
 damage rules.
 
-Two Lancers must not both hold defence forever. Doctrine is not identical to
+Two Lancers must not both hold defence forever. A Guard order is not identical to
 stance. Recommended MVP rule:
 
-- Defence doctrine strongly prefers guarding against a threatening Warrior.
+- Guard order strongly prefers guarding against a threatening Warrior.
 - Against another Lancer in counter range, a defender may enter a committed
   counterattack window after a minimum guard time.
 - Guard/counter decisions have minimum durations and cooldowns.
@@ -414,14 +492,12 @@ Every Warrior scanning every Arrow every tick would approach `units x
 projectiles` work and would also create perfect, robotic reactions. Projectile
 threat detection should be centralized.
 
-Recommended MVP:
+Implemented MVP:
 
-1. Projectile launch registers an `IncomingThreat` containing projectile ID,
-   intended target, estimated impact time, and attack direction.
-2. `AiThreatSystem` evaluates that threat once for the intended defender.
-3. A defence-capable unit samples one deterministic reaction result for this
-   threat using profile values such as awareness, reaction chance, lead time,
-   and cooldown.
+1. `ProjectileSystem` exposes a read-only `ProjectileThreatSnapshot` containing
+   projectile ID, intended target, current position, and remaining flight time.
+2. Combat AI orders these snapshots by intended target and impact time.
+3. A Warrior samples one deterministic reaction result for that projectile ID.
 4. If accepted and still tactically legal, it schedules/requests
    `SetDefenceIntent` before impact.
 5. The decision remains stable until the threat resolves; it is not rerolled.
@@ -502,24 +578,27 @@ Rear or otherwise unguarded attacks use ordinary attack-resolution rules.
 
 ## UI command flow
 
-There is no individual-unit selection in the first version.
-
-- The top HUD shows Warrior, Lancer, and Archer icons.
-- The count below each icon is a read model of alive, player-owned units.
-- Selecting an available unit type reveals `Attack` and `Defence` actions.
-- Choosing an action emits one `AssignUnitDoctrineIntent` for the faction and
-  unit kind.
-- The UI never loops over entities or edits AI components directly.
-- A group with zero alive units can be hidden or disabled.
-
-The current doctrine should remain visible on the icon. Because doctrine state
-belongs to the army/session rather than existing units, newly spawned units of
-that type can join the selected behavior without another click.
+- The top roster shows one 64x64 avatar button for each living Blue Warrior,
+  Lancer, and Archer.
+- A click replaces selection; Shift-click toggles one unit; double-click
+  selects every living Blue unit of that role. Shift-double-click adds a role.
+- Selected buttons and world entities read the same `SelectionState` and use a
+  selected tint/marker.
+- No command-mode key is required. With at least one army unit selected,
+  hovering a living hostile entity changes the mouse to `Icon_05`; clicking it
+  emits one immutable Attack packet for the selected IDs.
+- Hovering the friendly Hero or a living friendly building changes the mouse to
+  `Icon_06`; clicking it emits the Guard packet. Friendly army units and Pawns
+  remain ordinary world targets and never show the Guard cursor.
+- Empty/invalid world space uses the ordinary cursor and emits no army order.
+  Screen UI controls retain their ordinary hover cursor.
+- UI only emits selection/order requests. `UnitOrderSystem` performs all live
+  entity, faction, target, health, and garrison validation.
 
 ## Level-authored enemy behavior
 
-Enemy setup should enter through the same group-doctrine command/state used by
-the player UI. Example catalog shape:
+Enemy setup should resolve authored groups into the same `IssueUnitOrderIntent`
+used by the player UI. Example level-flow shape:
 
 ```json
 {
@@ -527,15 +606,16 @@ the player UI. Example catalog shape:
     {
       "id": "red_front_line",
       "faction": "Red",
-      "unitKind": "Lancer",
-      "doctrine": "Defence",
-      "anchor": { "entityTag": "red_castle" }
+      "members": { "entityTag": "red_front_line" },
+      "order": "GuardTarget",
+      "target": { "entityTag": "red_castle" }
     },
     {
       "id": "red_archers",
       "faction": "Red",
-      "unitKind": "Archer",
-      "doctrine": "Attack"
+      "members": { "entityTag": "red_archers" },
+      "order": "AttackTarget",
+      "target": { "entityTag": "blue_hero" }
     }
   ]
 }
@@ -543,8 +623,8 @@ the player UI. Example catalog shape:
 
 LDtk owns entity placement and stable tags/group membership. Level-flow JSON
 owns encounter policy and references those tags. Level composition validates
-and resolves references once. Combat AI then sees faction, group doctrine, and
-an optional concrete anchor; it does not know which file supplied them.
+and resolves references once. Combat AI then sees only per-entity order data
+and concrete IDs; it does not know which file supplied them.
 
 This supports the example encounter of three Red Lancers defending a line in
 front of a Castle while two Red Archers attack, without a bespoke `Level1AI`
@@ -552,14 +632,13 @@ system.
 
 ## System boundaries
 
-- `ArmyDoctrineSystem`: accepts group doctrine intents and owns current
-  faction/kind/group orders.
-- `CombatPerceptionSystem`: produces local hostile/threat facts using spatial
-  queries.
-- `CombatTargetAssignmentSystem`: owns attacker reservations and target
-  capacity.
-- `FormationAssignmentSystem`: generates and reserves slots around an anchor.
-- `CombatAiIntentSystem`: chooses tactical state and emits ordinary intents.
+- `SelectionSystem`: owns the mixed-role selected-ID set; UI sends gestures.
+- `UnitOrderSystem`: validates command packets and writes persistent data-only
+  `UnitOrderComponent` values.
+- `CombatAiIntentSystem`: currently coordinates local perception, soft target
+  assignment pressure, stable role slots, tactical state, and ordinary intent
+  emission. Perception/assignment can be extracted behind the same boundary
+  when battle size justifies a spatial index.
 - Steering/pathfinding: turns destinations into legal movement while preserving
   arrival and local separation.
 - `DefenceSystem`: owns persistent stance state and facing.
@@ -577,7 +656,7 @@ system.
 - Run expensive perception/target scoring at a lower fixed cadence (for example
   5-10 Hz) with entity-ID phase staggering.
 - Use spatial queries rather than scanning every entity.
-- Immediately invalidate targets/slots from authoritative entity and doctrine
+- Immediately invalidate targets/slots from authoritative entity and order
   changes.
 - Cache current target and local facts for the short decision interval.
 - Seed any allowed reaction variation from stable simulation values. Do not use
@@ -586,25 +665,36 @@ system.
   simulation tick.
 
 Full ORCA/RVO crowd avoidance is intentionally not an MVP dependency. Arrival,
-slot reservation, local separation, existing pathfinding, and one-time
-depenetration are enough for the expected army size. Reciprocal collision
-avoidance remains a later option if dense crowds expose unsolved oscillation or
-blocking.
+slot reservation, cached per-agent routes, existing pathfinding, and the authoritative
+physics policy are enough for the expected army size. Reciprocal collision
+avoidance remains a later option only if profiling demonstrates dense-crowd
+blocking that cannot be solved by formation spacing and authored topology.
 
-## Recommended implementation order
+## Implementation sequence
 
-1. Add doctrine/profile/tactical-state data and the group doctrine intent.
-2. Add target scoring and expiring target reservations.
-3. Implement Attack doctrine for Lancer and Warrior through existing intents.
-4. Add Archer preferred-range behavior using the same target assignment.
-5. Add anchor-relative formation slots and Defence follow/settle hysteresis.
-6. Add local defence engagement and guaranteed return-to-slot behavior.
-7. Implement Lancer guard collider activation/depenetration and tuned combat
-   outcomes.
-8. Add centralized projectile threats and one-decision-per-threat reactions.
-9. Add the unit-type HUD command panel.
-10. Load enemy group orders and anchors from level data, then tune profile
-    values from real battles.
+Completed in the MVP:
+
+1. Persistent selected-unit order data and semantic command intent.
+2. Per-entity roster, Shift selection, role double-click, and command cursors.
+3. Explicit target policy, soft autonomous assignment scoring, Attack
+   execution, and fallback.
+4. Anchor-relative Guard slots, local engagement, follow/settle hysteresis,
+   Lancer line holding, and direct-swing defence reaction.
+5. Archer minimum-range kite commitment.
+6. Coarse moving-target route tracking, bounded incremental A*, direct-path
+   validation, direct route steering, and friendly/hostile/static collision.
+7. Immutable live-projectile threat snapshots and one deterministic Warrior
+   guard decision per incoming Arrow.
+
+Next iterations:
+
+1. Move role ranges, weights, formation offsets, and reaction probabilities to
+   catalog-owned `AiBehaviorProfile` data.
+2. Replace broad entity scans with a shared spatial perception query when
+   measured battle size warrants it.
+3. Resolve enemy group orders and anchor tags from level-flow JSON instead of
+   the temporary Red-unit bootstrap.
+4. Tune values from battle playtests before considering ORCA/RVO.
 
 Each step should reach the same endpoint: AI emits intents; existing gameplay
 systems validate and execute them. No phase should add an AI-only damage,
@@ -620,9 +710,10 @@ movement, or animation path.
   reachable hostile when those candidates are unavailable.
 - An Attack-order Warrior prefers an Archer and does not endlessly press into
   a defending Lancer if another valid target exists.
-- No ordinary target has more than two assigned attackers while alternative
-  targets are available.
-- The final remaining target can receive overflow attackers, so combat ends.
+- Every selected unit preserves an explicit clicked target; no attacker-count
+  rule silently redirects it.
+- Autonomous groups may distribute through soft score pressure without making
+  any living target unavailable.
 - Lancer-versus-Lancer defence cannot become permanent mutual guarding.
 - A Warrior reacts to an incoming Arrow at most once for that projectile; the
   result is reproducible.
@@ -633,6 +724,17 @@ movement, or animation path.
 
 ## Research references
 
+- Dave Pottinger, [Coordinated Unit
+  Movement](https://www.gamedeveloper.com/programming/coordinated-unit-movement):
+  path execution, deterministic collision priority, and retaining avoidance
+  decisions across simulation frames.
+- Frank Cheng, [Pathing in Age of Empires IV: Flow Fields and Steering
+  Behaviors](https://www.gdcvault.com/play/1028036/): hierarchical A*, shared
+  flow information, and local steering as separate pathing layers.
+- World's Edge, [Age of Empires II: DE Update
+  81058](https://www.ageofempires.com/news/age-of-empires-ii-definitive-edition-update-81058/):
+  formation straight-line pathing, waypoint smoothing, bump backtracking, and
+  collision stutter fixes.
 - Craig W. Reynolds, [Steering Behaviors for Autonomous
   Characters](https://www.red3d.com/cwr/steer/gdc99/): action-selection,
   steering, and locomotion layers; arrival, separation, leader following, and
