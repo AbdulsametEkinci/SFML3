@@ -94,7 +94,7 @@
       "kind": "Hero",
       "assembly": {
         "movementSpeed": 220.0,
-        "health": 100.0,
+        "health": 1000.0,
         "collision": { "size": [48.0, 32.0], "offset": [0.0, 0.0] },
         "interactRange": { "size": [128.0, 128.0], "offset": [0.0, -32.0] },
         "orientations": { "interaction": "MirrorHorizontal", "attackRange": "MirrorHorizontal", "damageArea": "MirrorHorizontal" },
@@ -192,7 +192,7 @@
     {
       "kind": "Lancer",
       "assembly": {
-        "movementSpeed": 180.0,
+        "movementSpeed": 160.0,
         "health": 100.0,
         "collision": { "size": [32.0, 16.0], "offset": [0.0, 0.0] },
         "interactRange": { "size": [128.0, 128.0], "offset": [0.0, -32.0] },
@@ -263,7 +263,7 @@
       "assembly": {
         "movementSpeed": 155.0,
         "health": 100.0,
-        "collision": { "size": [48.0, 32.0], "offset": [0.0, 0.0] },
+        "collision": { "size": [32.0, 16.0], "offset": [0.0, 0.0] },
         "interactRange": { "size": [128.0, 128.0], "offset": [0.0, -32.0] },
         "capabilities": { "combatAi": true, "navigationAgent": true, "rampTraffic": "Convoy" },
         "orientations": { "interaction": "MirrorHorizontal", "attackRange": "MirrorHorizontal", "damageArea": "MirrorHorizontal" },
